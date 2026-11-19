@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { hasPostChanged, type ComparablePostState } from '~/core/postDirtyCheck';
+import { detectImageFormatFromBuffer } from '../../server/utils/media';
+
+describe('core/postDirtyCheck', () => {
+  const basePost: ComparablePostState = {
+    title: 'چک برگشتی',
+    slug: 'check-bounce',
+    content: '<p>متن کامل</p>',
+    excerpt: 'خلاصه سئو',
+    thumbnail: '/uploads/a.webp',
+    status: 'published',
+    approved: true,
+    videoLink: null,
+    redirectUrl: null,
+    categoryIds: [3, 1],
+  };
+
+  it('returns false when scalar values and category set are identical regardless of order', () => {
+    expect(
+      hasPostChanged(basePost, {
+        title: ' چک برگشتی ',
+        slug: 'check-bounce',
+        content: '<p>متن کامل</p>',
+        excerpt: 'خلاصه سئو',
+        thumbnail: '/uploads/a.webp',
+        status: 'published',
+        approved: true,
+        videoLink: null,
+        redirectUrl: null,
+        categoryIds: [1, 3, 1],
+      }),
+    ).toBe(false);
+  });
+
+  it('returns true when categories or scalar fields change', () => {
+    expect(
+      hasPostChanged(basePost, {
+        ...basePost,
+        categoryIds: [1, 2],
+      }),
+    ).toBe(true);
+
+    expect(
+      hasPostChanged(basePost, {
+        ...basePost,
+        status: 'draft',
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('server/utils/media magic bytes', () => {
+  it('detects JPEG, PNG, GIF and WebP signatures and rejects fake files', () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const gif = Buffer.from('GIF89a000000', 'ascii');
+    const webp = Buffer.from('RIFF0000WEBP', 'ascii');
+    const fakeSvg = Buffer.from('<svg onload=alert(1)>', 'utf8');
+
+    expect(detectImageFormatFromBuffer(jpeg)).toBe('jpeg');
+    expect(detectImageFormatFromBuffer(png)).toBe('png');
+    expect(detectImageFormatFromBuffer(gif)).toBe('gif');
+    expect(detectImageFormatFromBuffer(webp)).toBe('webp');
+    expect(detectImageFormatFromBuffer(fakeSvg)).toBeNull();
+  });
+});
