@@ -23,5 +23,8 @@ logs
 .env.*
 !.env.example
 
+# Database backup outputs
+backups/*.sql
+
 # FastAgent artifacts
 .fastagent/
