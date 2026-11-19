@@ -1,0 +1,100 @@
+import { normalizeInput } from '~/core/normalize';
+import { LoginInputSchema, type LoginInput, type SessionDto } from '~/domain/auth';
+
+export function useAuth() {
+  const session = useState<SessionDto>('auth-session', () => ({
+    authenticated: false,
+    role: null,
+  }));
+  const isHydrated = useState<boolean>('auth-hydrated', () => false);
+  const isSubmitting = useState<boolean>('auth-submitting', () => false);
+  const authError = useState<string | null>('auth-error', () => null);
+
+  const isAuthenticated = computed(() => session.value.authenticated && session.value.role === 'admin');
+
+  async function fetchSession(force = false): Promise<SessionDto> {
+    if (isHydrated.value && !force) {
+      return session.value;
+    }
+
+    try {
+      const requestFetch = useRequestFetch();
+      const data = await requestFetch<SessionDto>('/api/auth/session');
+      session.value = data;
+      isHydrated.value = true;
+      return data;
+    } catch {
+      session.value = { authenticated: false, role: null };
+      isHydrated.value = true;
+      return session.value;
+    }
+  }
+
+  async function login(input: LoginInput): Promise<boolean> {
+    if (isSubmitting.value) {
+      return false;
+    }
+
+    authError.value = null;
+    const normalized = {
+      password: normalizeInput(input.password),
+      rememberMe: input.rememberMe,
+    };
+
+    const parsed = LoginInputSchema.safeParse(normalized);
+    if (!parsed.success) {
+      authError.value = parsed.error.issues[0]?.message || 'لطفاً رمز عبور را وارد کنید.';
+      return false;
+    }
+
+    isSubmitting.value = true;
+    try {
+      const result = await $fetch<SessionDto>('/api/auth/login', {
+        method: 'POST',
+        body: parsed.data,
+      });
+      session.value = result;
+      isHydrated.value = true;
+      await navigateTo('/admin/statistics');
+      return true;
+    } catch (error: unknown) {
+      const fetchError = error as { data?: { message?: string }; message?: string };
+      authError.value = fetchError?.data?.message || 'خطا در برقراری ارتباط با سرور احراز هویت.';
+      return false;
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
+  async function logout(): Promise<void> {
+    if (isSubmitting.value) {
+      return;
+    }
+
+    isSubmitting.value = true;
+    try {
+      await $fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      session.value = { authenticated: false, role: null };
+      isHydrated.value = true;
+      isSubmitting.value = false;
+      await navigateTo('/');
+    }
+  }
+
+  function clearError(): void {
+    authError.value = null;
+  }
+
+  return {
+    session: readonly(session),
+    isAuthenticated,
+    isHydrated: readonly(isHydrated),
+    isSubmitting: readonly(isSubmitting),
+    authError: readonly(authError),
+    fetchSession,
+    login,
+    logout,
+    clearError,
+  };
+}
