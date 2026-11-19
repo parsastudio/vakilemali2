@@ -84,8 +84,6 @@ export default defineEventHandler(async (event) => {
     return inserted.id;
   });
 
-  await invalidatePublicContentCaches();
-
   await invalidateForPostMutation({
     newSlug: parsed.data.slug,
     categoryIds: parsed.data.categoryIds,

@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
       }
 
       setResponseHeader(event, 'Content-Type', mimeType);
-      setResponseHeader(event, 'Content-Length', String(fileStat.size));
+      setResponseHeader(event, 'Content-Length', fileStat.size);
       setResponseHeader(event, 'ETag', etag);
       setResponseHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable');
       setResponseHeader(event, 'X-Content-Type-Options', 'nosniff');

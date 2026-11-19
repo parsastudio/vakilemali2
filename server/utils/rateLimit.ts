@@ -41,7 +41,7 @@ export async function enforceRateLimit(
   const evaluation = evaluateRateLimit(current, policy);
 
   if (!evaluation.allowed) {
-    setResponseHeader(event, 'Retry-After', String(evaluation.retryAfterSeconds));
+    setResponseHeader(event, 'Retry-After', evaluation.retryAfterSeconds);
     throw createError({
       statusCode: 429,
       statusMessage: 'Too Many Requests',

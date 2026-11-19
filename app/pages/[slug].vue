@@ -62,7 +62,6 @@ const ogImage = computed(() => {
 useSeoMeta({
   title: () => post.value?.title ?? config.public.siteName,
   description: () => description.value,
-  keywords: () => terms.value.map((t) => t.name).join(', '),
   robots: 'index, follow',
   ogTitle: () => post.value?.title ?? '',
   ogDescription: () => description.value,
@@ -78,6 +77,12 @@ useSeoMeta({
 });
 
 useHead(() => ({
+  meta: [
+    {
+      name: 'keywords',
+      content: terms.value.map((t) => t.name).join(', '),
+    },
+  ],
   link: [{ rel: 'canonical', href: canonicalUrl.value }],
   script: post.value
     ? [
