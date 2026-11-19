@@ -59,6 +59,10 @@ export default defineNuxtConfig({
       cache: {
         driver: 'memory',
       },
+      isr: {
+        driver: 'fs',
+        base: './storage/isr-cache',
+      },
     },
   },
 });

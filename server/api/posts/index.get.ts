@@ -19,10 +19,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const { page, limit, sort, category } = parsed.data;
-  const offset = (page - 1) * limit;
-  const db = getDb();
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
 
-  let termFilterId: number | null = null;
+  const computeArchive = async () => {
+    const offset = (page - 1) * limit;
+    const db = getDb();
+
+    let termFilterId: number | null = null;
   if (category) {
     const isNumericId = /^\d+$/.test(category);
     const [matchedTerm] = await db
@@ -93,13 +96,21 @@ export default defineEventHandler(async (event) => {
   const total = countRow?.total ?? 0;
   const totalPages = Math.ceil(total / limit);
 
-  return ArchivePostsDtoSchema.parse({
-    posts: rows.map(toPostCardDto),
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-    },
-  });
+    return ArchivePostsDtoSchema.parse({
+      posts: rows.map(toPostCardDto),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    });
+  };
+
+  if (sort === 'random') {
+    return computeArchive();
+  }
+
+  const archiveKey = `data:articles:${buildArticlesArchiveQueryHash({ page, limit, sort, category })}`;
+  return getTimelessCached(archiveKey, computeArchive);
 });

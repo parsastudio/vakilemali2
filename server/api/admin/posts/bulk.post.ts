@@ -16,7 +16,17 @@ export default defineEventHandler(async (event) => {
   const { action, postIds } = parsed.data;
   const db = getDb();
 
-  await db.transaction(async (tx) => {
+  const affected = await db.transaction(async (tx) => {
+    const postRows = await tx
+      .select({ slug: schema.posts.slug })
+      .from(schema.posts)
+      .where(inArray(schema.posts.id, postIds));
+
+    const termRows = await tx
+      .select({ termId: schema.postTerms.termId })
+      .from(schema.postTerms)
+      .where(inArray(schema.postTerms.postId, postIds));
+
     if (action === 'delete') {
       await tx.delete(schema.posts).where(inArray(schema.posts.id, postIds));
     } else {
@@ -27,9 +37,14 @@ export default defineEventHandler(async (event) => {
         })
         .where(inArray(schema.posts.id, postIds));
     }
+
+    return {
+      slugs: postRows.map((r) => r.slug),
+      categoryIds: termRows.map((t) => t.termId),
+    };
   });
 
-  await invalidatePublicContentCaches();
+  await invalidateForPostsBulk(affected.slugs, affected.categoryIds);
 
   return {
     success: true,

@@ -11,7 +11,13 @@ export default defineEventHandler(async (event) => {
   const termId = idParsed.data;
 
   const db = getDb();
-  const deleted = await db.transaction(async (tx) => {
+  const affectedSlugs = await db.transaction(async (tx) => {
+    const connectedPosts = await tx
+      .select({ slug: schema.posts.slug })
+      .from(schema.posts)
+      .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
+      .where(eq(schema.postTerms.termId, termId));
+
     await tx
       .update(schema.terms)
       .set({ parentId: null })
@@ -22,14 +28,18 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.terms.id, termId))
       .returning({ id: schema.terms.id });
 
-    return rows.length > 0;
+    if (rows.length === 0) {
+      return null;
+    }
+
+    return connectedPosts.map((p) => p.slug);
   });
 
-  if (!deleted) {
+  if (affectedSlugs === null) {
     throw createError({ statusCode: 404, message: 'دسته‌بندی مورد نظر یافت نشد.' });
   }
 
-  await invalidatePublicContentCaches();
+  await invalidateForTermMutation(affectedSlugs);
 
   return {
     success: true,

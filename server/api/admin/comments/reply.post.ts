@@ -50,6 +50,16 @@ export default defineEventHandler(async (event) => {
     status: 'approved',
   });
 
+  const [postRow] = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .where(eq(schema.posts.id, parsed.data.postId))
+    .limit(1);
+
+  if (postRow) {
+    await invalidateForCommentMutation([{ postId: parsed.data.postId, slug: postRow.slug }]);
+  }
+
   return {
     success: true,
     message: 'پاسخ شما با موفقیت ثبت و تایید شد.',

@@ -15,10 +15,11 @@ export default defineEventHandler(async (event) => {
   const db = getDb();
 
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8');
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=3600, stale-while-revalidate=600');
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
 
   try {
-    const [postRows, [latestRow]] = await Promise.all([
+    return await getTimelessCached(ISR_KEYS.sitemapData, async () => {
+      const [postRows, [latestRow]] = await Promise.all([
       db
         .select({
           slug: schema.posts.slug,
@@ -64,10 +65,11 @@ export default defineEventHandler(async (event) => {
       )
       .join('\n');
 
-    return `<?xml version="1.0" encoding="UTF-8"?>
+      return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlNodes}
 </urlset>`;
+    });
   } catch {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

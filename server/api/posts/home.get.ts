@@ -2,9 +2,9 @@ import { desc, sql } from 'drizzle-orm';
 import { HomePostsDtoSchema } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
 
-  return getCachedOrCompute(CACHE_KEYS.homePosts, 300, async () => {
+  return getTimelessCached(ISR_KEYS.homeData, async () => {
     const db = getDb();
 
     const selectFields = {

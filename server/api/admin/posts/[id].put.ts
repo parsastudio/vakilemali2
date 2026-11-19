@@ -88,7 +88,11 @@ export default defineEventHandler(async (event) => {
     );
 
     if (!changed) {
-      return { changed: false };
+      return {
+        changed: false,
+        oldSlug: current.slug,
+        affectedCategoryIds: currentCategoryIds,
+      };
     }
 
     await tx
@@ -119,11 +123,19 @@ export default defineEventHandler(async (event) => {
       );
     }
 
-    return { changed: true };
+    return {
+      changed: true,
+      oldSlug: current.slug,
+      affectedCategoryIds: Array.from(new Set([...currentCategoryIds, ...uniqueCats])),
+    };
   });
 
   if (result.changed) {
-    await invalidatePublicContentCaches();
+    await invalidateForPostMutation({
+      oldSlug: result.oldSlug,
+      newSlug: parsed.data.slug,
+      categoryIds: result.affectedCategoryIds,
+    });
   }
 
   return {

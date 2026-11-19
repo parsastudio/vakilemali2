@@ -43,9 +43,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, message: 'نامک انتخاب‌شده تکراری است.' });
   }
 
-  await db.transaction(async (tx) => {
+  const mutationInfo = await db.transaction(async (tx) => {
     const [existing] = await tx
-      .select({ id: schema.posts.id })
+      .select({ id: schema.posts.id, slug: schema.posts.slug })
       .from(schema.posts)
       .where(eq(schema.posts.id, postId))
       .limit(1);
@@ -53,6 +53,11 @@ export default defineEventHandler(async (event) => {
     if (!existing) {
       throw createError({ statusCode: 404, message: 'نوشته یافت نشد.' });
     }
+
+    const prevTerms = await tx
+      .select({ termId: schema.postTerms.termId })
+      .from(schema.postTerms)
+      .where(eq(schema.postTerms.postId, postId));
 
     await tx
       .update(schema.posts)
@@ -74,9 +79,18 @@ export default defineEventHandler(async (event) => {
         })),
       );
     }
+
+    return {
+      oldSlug: existing.slug,
+      affectedCategoryIds: Array.from(new Set([...prevTerms.map((t) => t.termId), ...uniqueCats])),
+    };
   });
 
-  await invalidatePublicContentCaches();
+  await invalidateForPostMutation({
+    oldSlug: mutationInfo.oldSlug,
+    newSlug: parsed.data.slug,
+    categoryIds: mutationInfo.affectedCategoryIds,
+  });
 
   return {
     success: true,

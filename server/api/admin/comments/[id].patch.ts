@@ -38,10 +38,20 @@ export default defineEventHandler(async (event) => {
       content: parsed.data.content,
     })
     .where(eq(schema.comments.id, idParsed.data))
-    .returning({ id: schema.comments.id });
+    .returning({ id: schema.comments.id, postId: schema.comments.postId });
 
   if (!updated) {
     throw createError({ statusCode: 404, message: 'دیدگاه مورد نظر یافت نشد.' });
+  }
+
+  const [postRow] = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .where(eq(schema.posts.id, updated.postId))
+    .limit(1);
+
+  if (postRow) {
+    await invalidateForCommentMutation([{ postId: updated.postId, slug: postRow.slug }]);
   }
 
   return {

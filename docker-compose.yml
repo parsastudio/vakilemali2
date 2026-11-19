@@ -34,6 +34,7 @@ services:
       NUXT_PUBLIC_LAWYER_PHONE: ${NUXT_PUBLIC_LAWYER_PHONE:-09002450090}
     volumes:
       - uploads_data:/app/storage/uploads
+      - isr_cache_data:/app/storage/isr-cache
 
   nginx:
     image: nginx:1.27-alpine
@@ -49,3 +50,4 @@ services:
 volumes:
   pg_data:
   uploads_data:
+  isr_cache_data:

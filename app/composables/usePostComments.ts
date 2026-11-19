@@ -13,15 +13,30 @@ export interface CommentSubmitPayload {
   content: string;
 }
 
-export function usePostComments(postId: Ref<number | null>) {
-  const flatComments = ref<CommentListResponseDto['comments']>([]);
-  const totalCount = ref(0);
+export function usePostComments(
+  postId: Ref<number | null>,
+  initialData?: Ref<CommentListResponseDto | null | undefined>,
+) {
+  const flatComments = ref<CommentListResponseDto['comments']>(initialData?.value?.comments ?? []);
+  const totalCount = ref(initialData?.value?.totalCount ?? 0);
   const isLoading = ref(false);
   const error = ref<string | null>(null);
   const isSubmitting = ref(false);
   const submitMessage = ref<{ success: boolean; text: string } | null>(null);
 
   const commentTree = computed<CommentTreeNode[]>(() => buildCommentTree(flatComments.value));
+
+  if (initialData) {
+    watch(
+      () => initialData.value,
+      (next) => {
+        if (next) {
+          flatComments.value = next.comments;
+          totalCount.value = next.totalCount;
+        }
+      },
+    );
+  }
 
   async function fetchComments(): Promise<void> {
     if (!postId.value) return;

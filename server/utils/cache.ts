@@ -1,45 +1,154 @@
-interface CachedEnvelope<T> {
-  value: T;
-  expiresAt: number;
+import { createHash } from 'node:crypto';
+import { and, eq, inArray } from 'drizzle-orm';
+
+export interface CachedHtmlPage {
+  html: string;
+  etag: string;
+  generatedAt: number;
 }
 
-export const CACHE_KEYS = {
-  homePosts: 'page:home-posts',
-  publicTerms: 'page:public-terms',
-  sitemapXml: 'page:sitemap-xml',
+export const ISR_KEYS = {
+  homePage: 'page:home:index',
+  homeData: 'data:home:index',
+  termsData: 'data:terms:index',
+  sitemapData: 'data:sitemap:xml',
 } as const;
 
-export async function getCachedOrCompute<T>(
+export function isIsrEnabledForRuntime(): boolean {
+  if (process.env.NUXT_DISABLE_ISR === 'true') {
+    return false;
+  }
+  return process.env.NODE_ENV === 'production' || process.env.NUXT_ENABLE_ISR === 'true';
+}
+
+export async function getTimelessCached<T>(
   key: string,
-  ttlSeconds: number,
   compute: () => Promise<T>,
 ): Promise<T> {
-  const storage = useStorage('cache');
-  const now = Date.now();
-
-  const cached = await storage.getItem<CachedEnvelope<T>>(key);
-  if (cached && cached.expiresAt > now) {
-    return cached.value;
+  const storage = useStorage('isr');
+  const existing = await storage.getItem<T>(key);
+  if (existing !== null && existing !== undefined) {
+    return existing;
   }
 
   const fresh = await compute();
-  await storage.setItem(
-    key,
-    {
-      value: fresh,
-      expiresAt: now + ttlSeconds * 1000,
-    } satisfies CachedEnvelope<T>,
-    { ttl: ttlSeconds },
-  );
-
+  await storage.setItem(key, fresh as object);
   return fresh;
 }
 
-export async function invalidatePublicContentCaches(): Promise<void> {
-  const storage = useStorage('cache');
+export async function getIsrHtmlPage(key: string): Promise<CachedHtmlPage | null> {
+  const storage = useStorage('isr');
+  const entry = await storage.getItem<CachedHtmlPage>(key);
+  if (!entry || typeof entry.html !== 'string' || !entry.html) {
+    return null;
+  }
+  return entry;
+}
+
+export async function saveIsrHtmlPage(key: string, html: string): Promise<void> {
+  const storage = useStorage('isr');
+  const etag = `W/"${createHash('sha256').update(html, 'utf8').digest('hex').slice(0, 16)}"`;
+  await storage.setItem(key, {
+    html,
+    etag,
+    generatedAt: Date.now(),
+  } satisfies CachedHtmlPage);
+}
+
+async function removeByPrefix(prefix: string): Promise<void> {
+  const storage = useStorage('isr');
+  const keys = await storage.getKeys(prefix);
+  if (keys.length === 0) return;
+  await Promise.all(keys.map((key) => storage.removeItem(key)));
+}
+
+export async function invalidatePostSlugs(slugs: readonly string[]): Promise<void> {
+  const storage = useStorage('isr');
+  const uniqueSlugs = Array.from(new Set(slugs.map((s) => s.trim()).filter(Boolean)));
+  if (uniqueSlugs.length === 0) return;
+
+  await Promise.all(
+    uniqueSlugs.flatMap((slug) => [
+      storage.removeItem(buildPostPageIsrKey(slug)),
+      storage.removeItem(buildPostDataIsrKey(slug)),
+    ]),
+  );
+}
+
+export async function invalidateGlobalListCaches(): Promise<void> {
+  const storage = useStorage('isr');
   await Promise.all([
-    storage.removeItem(CACHE_KEYS.homePosts),
-    storage.removeItem(CACHE_KEYS.publicTerms),
-    storage.removeItem(CACHE_KEYS.sitemapXml),
+    storage.removeItem(ISR_KEYS.homePage),
+    storage.removeItem(ISR_KEYS.homeData),
+    storage.removeItem(ISR_KEYS.sitemapData),
+    removeByPrefix('page:articles'),
+    removeByPrefix('data:articles'),
   ]);
+}
+
+async function findSlugsForCategories(categoryIds: readonly number[]): Promise<string[]> {
+  const uniqueIds = Array.from(new Set(categoryIds.filter((id) => id > 0)));
+  if (uniqueIds.length === 0) return [];
+
+  const db = getDb();
+  const rows = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
+    .where(and(inArray(schema.postTerms.termId, uniqueIds), eq(schema.posts.status, 'published')));
+
+  return rows.map((r) => r.slug);
+}
+
+export async function invalidateForPostMutation(options: {
+  oldSlug?: string | null;
+  newSlug?: string | null;
+  categoryIds?: readonly number[];
+}): Promise<void> {
+  const relatedSlugs = await findSlugsForCategories(options.categoryIds ?? []);
+  const allSlugs = [
+    ...(options.oldSlug ? [options.oldSlug] : []),
+    ...(options.newSlug ? [options.newSlug] : []),
+    ...relatedSlugs,
+  ];
+
+  await Promise.all([invalidatePostSlugs(allSlugs), invalidateGlobalListCaches()]);
+}
+
+export async function invalidateForPostsBulk(
+  slugs: readonly string[],
+  categoryIds: readonly number[],
+): Promise<void> {
+  const relatedSlugs = await findSlugsForCategories(categoryIds);
+  await Promise.all([
+    invalidatePostSlugs([...slugs, ...relatedSlugs]),
+    invalidateGlobalListCaches(),
+  ]);
+}
+
+export async function invalidateForTermMutation(affectedPostSlugs: readonly string[] = []): Promise<void> {
+  const storage = useStorage('isr');
+  await Promise.all([
+    storage.removeItem(ISR_KEYS.termsData),
+    invalidatePostSlugs(affectedPostSlugs),
+    invalidateGlobalListCaches(),
+  ]);
+}
+
+export async function invalidateForCommentMutation(
+  targets: ReadonlyArray<{ postId: number; slug: string }>,
+): Promise<void> {
+  const storage = useStorage('isr');
+  const uniquePostIds = Array.from(new Set(targets.map((t) => t.postId)));
+  const uniqueSlugs = Array.from(new Set(targets.map((t) => t.slug)));
+
+  await Promise.all([
+    ...uniquePostIds.map((postId) => storage.removeItem(buildCommentsDataIsrKey(postId))),
+    invalidatePostSlugs(uniqueSlugs),
+  ]);
+}
+
+export async function purgeAllIsrCache(): Promise<void> {
+  const storage = useStorage('isr');
+  await storage.clear();
 }

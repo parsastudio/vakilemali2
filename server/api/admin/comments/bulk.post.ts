@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { BulkCommentsActionSchema } from '~/domain/commentAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -16,7 +16,16 @@ export default defineEventHandler(async (event) => {
   const { action, commentIds } = parsed.data;
   const db = getDb();
 
-  await db.transaction(async (tx) => {
+  const affectedTargets = await db.transaction(async (tx) => {
+    const targets = await tx
+      .selectDistinct({
+        postId: schema.comments.postId,
+        slug: schema.posts.slug,
+      })
+      .from(schema.comments)
+      .innerJoin(schema.posts, eq(schema.comments.postId, schema.posts.id))
+      .where(inArray(schema.comments.id, commentIds));
+
     if (action === 'delete') {
       await tx.delete(schema.comments).where(inArray(schema.comments.id, commentIds));
     } else {
@@ -25,7 +34,11 @@ export default defineEventHandler(async (event) => {
         .set({ status: action })
         .where(inArray(schema.comments.id, commentIds));
     }
+
+    return targets;
   });
+
+  await invalidateForCommentMutation(affectedTargets);
 
   return {
     success: true,

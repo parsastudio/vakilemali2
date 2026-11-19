@@ -20,7 +20,16 @@ export default defineEventHandler(async (event) => {
       ),
     );
 
-  await invalidatePublicContentCaches();
+  const [postRow] = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .where(eq(schema.posts.id, postIdParsed.data))
+    .limit(1);
+
+  await invalidateForPostMutation({
+    oldSlug: postRow?.slug,
+    categoryIds: [termIdParsed.data],
+  });
 
   return { success: true };
 });

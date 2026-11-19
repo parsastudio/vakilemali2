@@ -23,10 +23,12 @@ logs
 .env.*
 !.env.example
 
-# Database backup outputs & uploaded runtime media
+# Database backup outputs, uploaded runtime media & ISR disk cache
 backups/*.sql
 storage/uploads/*
 !storage/uploads/.gitkeep
+storage/isr-cache/*
+!storage/isr-cache/.gitkeep
 
 # FastAgent artifacts
 .fastagent/

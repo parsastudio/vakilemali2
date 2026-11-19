@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { PositiveIdSchema } from '~/domain/common';
 import { TermPostLinkInputSchema } from '~/domain/termAdmin';
 
@@ -24,7 +25,16 @@ export default defineEventHandler(async (event) => {
     })
     .onConflictDoNothing();
 
-  await invalidatePublicContentCaches();
+  const [postRow] = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .where(eq(schema.posts.id, bodyParsed.data.postId))
+    .limit(1);
+
+  await invalidateForPostMutation({
+    newSlug: postRow?.slug,
+    categoryIds: [termIdParsed.data],
+  });
 
   return { success: true };
 });

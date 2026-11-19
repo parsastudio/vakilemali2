@@ -2,9 +2,9 @@ import { asc } from 'drizzle-orm';
 import { buildTermTree } from '~/core/treeBuilder';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
 
-  return getCachedOrCompute(CACHE_KEYS.publicTerms, 600, async () => {
+  return getTimelessCached(ISR_KEYS.termsData, async () => {
     const db = getDb();
 
     const rows = await db

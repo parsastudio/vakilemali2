@@ -16,7 +16,7 @@ ENV NODE_ENV=production
 ENV NITRO_HOST=0.0.0.0
 ENV NITRO_PORT=3000
 
-RUN mkdir -p /app/storage/uploads && chown -R node:node /app
+RUN mkdir -p /app/storage/uploads /app/storage/isr-cache && chown -R node:node /app
 COPY --from=builder --chown=node:node /app/.output ./
 
 USER node

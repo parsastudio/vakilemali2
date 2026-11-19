@@ -14,12 +14,15 @@ export default defineEventHandler(async (event) => {
     decodedSlug = rawSlug;
   }
 
-  const db = getDb();
-  const [post] = await db
-    .select()
-    .from(schema.posts)
-    .where(eq(schema.posts.slug, decodedSlug))
-    .limit(1);
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+
+  return getTimelessCached(buildPostDataIsrKey(decodedSlug), async () => {
+    const db = getDb();
+    const [post] = await db
+      .select()
+      .from(schema.posts)
+      .where(eq(schema.posts.slug, decodedSlug))
+      .limit(1);
 
   if (!post) {
     throw createError({ statusCode: 404, message: 'مقاله مورد نظر یافت نشد.' });
@@ -126,10 +129,11 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return PostPageResponseDtoSchema.parse({
-    redirectTo: null,
-    post: toPostDetailDto(post),
-    terms: termRows.map(toTermPublicDto),
-    relatedPosts: relatedList,
+    return PostPageResponseDtoSchema.parse({
+      redirectTo: null,
+      post: toPostDetailDto(post),
+      terms: termRows.map(toTermPublicDto),
+      relatedPosts: relatedList,
+    });
   });
 });

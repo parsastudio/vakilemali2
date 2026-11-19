@@ -2,6 +2,7 @@
 import { CalendarDays, FolderOpen, User } from 'lucide-vue-next';
 import { processArticleHtml, stripHtmlToText } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd } from '~/core/schemaOrg';
+import type { CommentListResponseDto } from '~/domain/comment';
 import type { PostPageResponseDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -97,12 +98,19 @@ useHead(() => ({
 
 const { setEditPostId } = useCurrentEditPost();
 const postIdRef = computed(() => post.value?.id ?? null);
-const commentsState = usePostComments(postIdRef);
+
+const { data: initialCommentsData } = await useFetch<CommentListResponseDto>(
+  () => `/api/comments/post/${post.value!.id}`,
+  {
+    key: `post-comments-${post.value.id}`,
+  },
+);
+
+const commentsState = usePostComments(postIdRef, initialCommentsData);
 
 onMounted(() => {
   if (post.value?.id) {
     setEditPostId(post.value.id);
-    commentsState.fetchComments();
     $fetch(`/api/posts/${post.value.id}/view`, { method: 'POST' }).catch(() => undefined);
   }
 });

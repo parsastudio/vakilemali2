@@ -59,7 +59,7 @@ export default defineEventHandler(async (event) => {
     })
     .returning({ id: schema.terms.id });
 
-  await invalidatePublicContentCaches();
+  await invalidateForTermMutation();
 
   return {
     success: true,

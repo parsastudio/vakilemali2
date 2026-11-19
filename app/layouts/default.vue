@@ -16,13 +16,15 @@ function handleCloseSearch(): void {
 
 <template>
   <div class="flex min-h-screen flex-col bg-background text-foreground">
-    <LayoutAdminBar
-      :authenticated="isAuthenticated"
-      :edit-post-id="editPostId"
-      :is-logging-out="isSubmitting"
-      :current-path="route.path"
-      @logout="logout"
-    />
+    <ClientOnly>
+      <LayoutAdminBar
+        :authenticated="isAuthenticated"
+        :edit-post-id="editPostId"
+        :is-logging-out="isSubmitting"
+        :current-path="route.path"
+        @logout="logout"
+      />
+    </ClientOnly>
 
     <LayoutTopBar />
 

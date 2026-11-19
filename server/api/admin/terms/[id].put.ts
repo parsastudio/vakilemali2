@@ -69,6 +69,12 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const connectedPosts = await db
+    .select({ slug: schema.posts.slug })
+    .from(schema.posts)
+    .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
+    .where(eq(schema.postTerms.termId, termId));
+
   await db
     .update(schema.terms)
     .set({
@@ -78,7 +84,7 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(schema.terms.id, termId));
 
-  await invalidatePublicContentCaches();
+  await invalidateForTermMutation(connectedPosts.map((p) => p.slug));
 
   return {
     success: true,

@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
   if (
     rawPath.startsWith('/api/') ||
     rawPath.startsWith('/_nuxt/') ||
+    rawPath.startsWith('/uploads/') ||
     rawPath.startsWith('/admin') ||
     rawPath === '/login' ||
     rawPath === '/sitemap.xml' ||
