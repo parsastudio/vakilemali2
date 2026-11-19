@@ -122,50 +122,48 @@ onBeforeUnmount(() => {
 
 <template>
   <NuxtErrorBoundary>
-    <div v-if="post" class="w-full pb-20">
-      <article class="mx-auto w-full bg-surface px-4 py-8 sm:my-6 sm:max-w-4xl sm:rounded-2xl sm:border sm:border-border sm:px-10 sm:py-12 sm:shadow-card">
-        <div v-if="post.thumbnail" class="mb-10 flex w-full justify-center">
-          <div class="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-elevated sm:max-w-lg">
-            <div class="relative aspect-square w-full">
-              <UiAppImage
-                :src="post.thumbnail"
-                :alt="post.title"
-                priority
-                img-class="h-full w-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <header class="mb-8">
-          <div v-if="terms.length > 0" class="mb-4 flex flex-wrap items-center gap-2 text-sm font-bold text-secondary">
-            <FolderOpen class="h-4 w-4" />
+    <div v-if="post" class="w-full pb-24">
+      <article class="mx-auto w-full max-w-3xl px-4 pt-10 pb-8 sm:px-6 md:pt-14">
+        <header class="mb-10">
+          <div v-if="terms.length > 0" class="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold text-accent">
+            <FolderOpen class="h-3.5 w-3.5" />
             <template v-for="(cat, idx) in terms" :key="cat.id">
               <NuxtLink :to="`/articles?category=${cat.slug}`" class="transition-colors hover:text-primary">
                 {{ cat.name }}
               </NuxtLink>
-              <span v-if="idx < terms.length - 1">،</span>
+              <span v-if="idx < terms.length - 1" class="text-muted-foreground">•</span>
             </template>
           </div>
 
-          <h1 class="mb-6 text-2xl font-bold leading-snug text-primary md:text-4xl">
+          <h1 class="mb-6 text-2xl font-bold leading-[1.4] text-primary sm:text-3xl md:text-4xl">
             {{ post.title }}
           </h1>
 
-          <div class="flex flex-wrap items-center gap-5 border-b border-border pb-6 text-sm text-muted-foreground">
-            <div class="flex items-center gap-2">
-              <CalendarDays class="h-4 w-4" />
-              <time :datetime="displayDate">{{ formattedDate }}</time>
+          <div class="flex flex-wrap items-center gap-4 border-y border-border py-3.5 text-xs text-muted-foreground sm:text-sm">
+            <div class="flex items-center gap-1.5 font-medium text-foreground">
+              <User class="h-4 w-4 text-accent" />
+              <span>{{ config.public.lawyerName }} (وکیل پایه یک)</span>
             </div>
 
-            <span class="hidden h-1 w-1 rounded-full bg-border sm:inline-block" />
+            <span class="h-3.5 w-px bg-border" />
 
             <div class="flex items-center gap-1.5">
-              <User class="h-4 w-4" />
-              <span>{{ config.public.lawyerName }}</span>
+              <CalendarDays class="h-4 w-4" />
+              <time :datetime="displayDate">به‌روزرسانی: {{ formattedDate }}</time>
             </div>
           </div>
         </header>
+
+        <div v-if="post.thumbnail" class="mb-10 flex w-full justify-center">
+          <div class="relative aspect-square w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle">
+            <UiAppImage
+              :src="post.thumbnail"
+              :alt="post.title"
+              priority
+              img-class="h-full w-full object-cover"
+            />
+          </div>
+        </div>
 
         <BlogLazyVideoEmbed v-if="post.videoLink" :embed-html="post.videoLink" />
 
@@ -174,7 +172,7 @@ onBeforeUnmount(() => {
         <div class="article-prose" v-html="processed.html" />
       </article>
 
-      <div class="mx-auto w-full px-4 sm:max-w-4xl sm:px-0">
+      <div class="mx-auto w-full max-w-3xl px-4 sm:px-6">
         <CtaConsultationCta
           :phone-number="config.public.lawyerPhone"
           :eitaa-id="config.public.eitaaId"
@@ -183,9 +181,9 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <div class="mx-auto mt-10 w-full space-y-12 px-4 sm:max-w-4xl sm:px-0">
-        <section v-if="relatedPosts.length > 0">
-          <h2 class="mb-6 text-center text-2xl font-bold text-primary">مطالب پیشنهادی</h2>
+      <div class="mx-auto mt-12 w-full max-w-3xl space-y-14 px-4 sm:px-6">
+        <section v-if="relatedPosts.length > 0" class="border-t border-border pt-10">
+          <h2 class="mb-6 text-xl font-bold text-primary">نوشتارهای مرتبط</h2>
           <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <BlogPostCard v-for="rel in relatedPosts" :key="rel.id" :post="rel" />
           </div>
