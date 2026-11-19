@@ -2,9 +2,6 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { aggregateJalaliContentTrend, shiftTehranDateKey } from '~/core/statsUtils';
 import { DashboardOverviewDtoSchema } from '~/domain/stats';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
-import { publishedMainPostWhere } from '../../../utils/postFilters';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

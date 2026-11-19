@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import { getDb, schema } from '../db';
 
 const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
   '/مدارک-لازم-برای-انحصار-وراثت-و-مراحل-قا': '/مراحل-و-مدارک-لازم-برای-انحصار-وراثت',

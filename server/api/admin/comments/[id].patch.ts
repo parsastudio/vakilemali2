@@ -2,8 +2,6 @@ import { eq } from 'drizzle-orm';
 import { normalizeInput, normalizeText } from '~/core/normalize';
 import { PositiveIdSchema } from '~/domain/common';
 import { EditCommentInputSchema } from '~/domain/commentAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

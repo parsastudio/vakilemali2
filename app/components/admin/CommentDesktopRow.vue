@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { CheckCircle, Clock, CornerDownLeft, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
 import type { AdminCommentItemDto, AdminCommentTreeNode, CommentStatus } from '~/domain/commentAdmin';
 
 const props = withDefaults(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasPostChanged, type ComparablePostState } from '~/core/postDirtyCheck';
-import { detectImageFormatFromBuffer } from '../../server/utils/media';
+import { detectImageFormatFromBuffer } from '#server/utils/media';
 
 describe('core/postDirtyCheck', () => {
   const basePost: ComparablePostState = {

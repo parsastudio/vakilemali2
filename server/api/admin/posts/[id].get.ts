@@ -1,8 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { PositiveIdSchema } from '~/domain/common';
 import { AdminPostDetailDtoSchema } from '~/domain/postAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

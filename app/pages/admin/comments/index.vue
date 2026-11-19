@@ -9,8 +9,6 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
-import { toPersianDigits } from '~/core/normalize';
 import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,

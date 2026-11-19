@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { BookOpen, Clock, Eye, FileText, MessageSquare } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalize';
 import type { DashboardOverviewDto } from '~/domain/stats';
 
 definePageMeta({

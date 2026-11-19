@@ -2,8 +2,6 @@ import { desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { normalizeText } from '~/core/normalize';
 import { AdminTermItemDtoSchema } from '~/domain/termAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

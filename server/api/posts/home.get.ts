@@ -1,9 +1,5 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import { HomePostsDtoSchema } from '~/domain/post';
-import { getDb, schema } from '../../db';
-import { CACHE_KEYS, getCachedOrCompute } from '../../utils/cache';
-import { toPostCardDto } from '../../utils/dto';
-import { publishedMainPostWhere } from '../../utils/postFilters';
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=600');

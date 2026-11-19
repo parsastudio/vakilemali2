@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { SearchX } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalize';
 
 const props = defineProps<{
   error: {

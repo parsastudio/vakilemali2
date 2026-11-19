@@ -1,8 +1,5 @@
 import { PositiveIdSchema } from '~/domain/common';
 import { TermPostLinkInputSchema } from '~/domain/termAdmin';
-import { getDb, schema } from '../../../../db';
-import { requireAdmin } from '../../../../utils/auth';
-import { invalidatePublicContentCaches } from '../../../../utils/cache';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

@@ -9,7 +9,6 @@ import {
   type TooltipComponentOption,
 } from 'echarts/components';
 import VChart from 'vue-echarts';
-import { toPersianDigits } from '~/core/normalize';
 import type { TrafficTrendPoint } from '~/domain/stats';
 
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent]);

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { MailQuestion, Phone, Trash2 } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
-import { toPersianDigits } from '~/core/normalize';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 import type {
   AdminInquiriesResponseDto,

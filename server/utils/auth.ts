@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3';
 import { SignJWT, jwtVerify } from 'jose';
 import type { SessionDto } from '~/domain/auth';
-import { toSessionDto } from './dto';
+import { toSessionDto } from '#server/utils/dto';
 
 export const AUTH_COOKIE_NAME = 'vakilemali_admin_token';
 

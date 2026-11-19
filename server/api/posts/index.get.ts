@@ -1,9 +1,6 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { normalizeInput } from '~/core/normalize';
 import { ArchivePostsDtoSchema, PostQuerySchema } from '~/domain/post';
-import { getDb, schema } from '../../db';
-import { toPostCardDto } from '../../utils/dto';
-import { publishedMainPostWhere } from '../../utils/postFilters';
 
 export default defineEventHandler(async (event) => {
   const rawQuery = getQuery(event);

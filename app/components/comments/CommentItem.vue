@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Reply, User } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
 import type { CommentSubmitPayload } from '~/composables/usePostComments';
 import type { CommentTreeNode } from '~/domain/comment';
 

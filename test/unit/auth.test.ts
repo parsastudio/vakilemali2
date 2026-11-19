@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LoginInputSchema } from '~/domain/auth';
 import { evaluateRateLimit } from '~/core/rateLimit';
-import { hashPassword, verifyPassword } from '../../server/utils/password';
+import { hashPassword, verifyPassword } from '#server/utils/password';
 
 describe('server/utils/password', () => {
   it('hashes and verifies matching password using scrypt', async () => {

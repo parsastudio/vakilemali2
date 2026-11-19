@@ -14,8 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:backup-from-mysql": "tsx scripts/mysql-to-pg-backup.ts",
-    "auth:hash": "tsx scripts/hash-password.ts"
+    "db:backup-from-mysql": "tsx --tsconfig scripts/tsconfig.json scripts/mysql-to-pg-backup.ts",
+    "auth:hash": "tsx --tsconfig scripts/tsconfig.json scripts/hash-password.ts"
   },
   "dependencies": {
     "@nuxt/image": "^2.0.0",

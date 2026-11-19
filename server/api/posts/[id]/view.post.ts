@@ -2,8 +2,6 @@ import { and, eq, sql } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { PositiveIdSchema } from '~/domain/common';
 import { PostViewResultDtoSchema } from '~/domain/post';
-import { getDb, schema } from '../../../db';
-import { getAdminSession } from '../../../utils/auth';
 
 const VISITED_COOKIE = 'visited_posts';
 const BOT_REGEX =

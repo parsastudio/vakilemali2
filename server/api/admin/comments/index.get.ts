@@ -1,7 +1,5 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { AdminCommentsQuerySchema, AdminCommentsResponseDtoSchema } from '~/domain/commentAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

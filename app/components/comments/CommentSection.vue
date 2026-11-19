@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toPersianDigits } from '~/core/normalize';
 import type { CommentSubmitPayload } from '~/composables/usePostComments';
 import type { CommentTreeNode } from '~/domain/comment';
 

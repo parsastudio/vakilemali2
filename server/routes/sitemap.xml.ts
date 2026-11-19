@@ -1,6 +1,4 @@
 import { desc, max } from 'drizzle-orm';
-import { getDb, schema } from '../db';
-import { publishedPublicWhere } from '../utils/postFilters';
 
 function escapeXml(value: string): string {
   return value

@@ -2,8 +2,6 @@ import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { normalizeInput } from '~/core/normalize';
 import { formatShortJalaliDayMonth, resolveStatsDateRange } from '~/core/statsUtils';
 import { StatsListDtoSchema, StatsListQuerySchema } from '~/domain/stats';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

@@ -3,8 +3,6 @@ import { getTehranDateKey } from '~/core/date';
 import { formatShortJalaliDayMonth, shiftTehranDateKey } from '~/core/statsUtils';
 import { PositiveIdSchema } from '~/domain/common';
 import { PostChartSeriesDtoSchema, StatsPeriodSchema } from '~/domain/stats';
-import { getDb, schema } from '../../../../db';
-import { requireAdmin } from '../../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

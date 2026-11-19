@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { Edit, Eye, Filter, Layers, Plus, Search, Trash2, Zap } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
-import { toPersianDigits } from '~/core/normalize';
 import type {
   AdminPostListResponseDto,
   AdminPostStatus,

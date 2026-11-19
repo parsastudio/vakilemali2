@@ -12,7 +12,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-vue-next';
-import { normalizeSlug, toPersianDigits } from '~/core/normalize';
+import { normalizeSlug } from '~/core/normalize';
 import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
 import type { AdminTermItemDto } from '~/domain/termAdmin';
 

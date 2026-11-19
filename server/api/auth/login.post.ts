@@ -1,9 +1,5 @@
 import { normalizeInput } from '~/core/normalize';
 import { LoginInputSchema } from '~/domain/auth';
-import { setAdminAuthCookie, signAdminToken, getAdminPasswordHash } from '../../utils/auth';
-import { toSessionDto } from '../../utils/dto';
-import { verifyPassword } from '../../utils/password';
-import { clearRateLimit, enforceRateLimit } from '../../utils/rateLimit';
 
 export default defineEventHandler(async (event) => {
   await enforceRateLimit(event, {

@@ -1,6 +1,4 @@
 import { MediaUploadResponseDtoSchema } from '~/domain/media';
-import { requireAdmin } from '../../../utils/auth';
-import { processAndSaveUploadedImage } from '../../../utils/media';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

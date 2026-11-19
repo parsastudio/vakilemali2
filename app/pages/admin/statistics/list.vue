@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowUpRight, BarChart3, Calendar, Eye, TrendingUp } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalize';
 import type { PeriodPostStatItem, PostChartSeriesDto, StatsListDto, StatsPeriod } from '~/domain/stats';
 
 definePageMeta({

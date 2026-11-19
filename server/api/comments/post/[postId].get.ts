@@ -1,8 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { PositiveIdSchema } from '~/domain/common';
 import { CommentListResponseDtoSchema } from '~/domain/comment';
-import { getDb, schema } from '../../../db';
-import { toPublicCommentDto } from '../../../utils/dto';
 
 export default defineEventHandler(async (event) => {
   const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'postId'));

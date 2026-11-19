@@ -1,8 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { normalizeInput } from '~/core/normalize';
 import { AdminPostListResponseDtoSchema, AdminPostsQuerySchema } from '~/domain/postAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

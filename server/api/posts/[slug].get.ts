@@ -1,8 +1,5 @@
 import { and, desc, eq, ne, notInArray, sql } from 'drizzle-orm';
 import { PostPageResponseDtoSchema, type PostCardDto } from '~/domain/post';
-import { getDb, schema } from '../../db';
-import { toPostCardDto, toPostDetailDto, toTermPublicDto } from '../../utils/dto';
-import { publishedMainPostWhere } from '../../utils/postFilters';
 
 export default defineEventHandler(async (event) => {
   const rawSlug = getRouterParam(event, 'slug');

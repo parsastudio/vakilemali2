@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { CalendarDays, FolderOpen, User } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
 import { processArticleHtml, stripHtmlToText } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd } from '~/core/schemaOrg';
 import type { PostPageResponseDto } from '~/domain/post';

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toPersianDigits } from '~/core/normalize';
-
 defineProps<{
   title: string;
   value: number;

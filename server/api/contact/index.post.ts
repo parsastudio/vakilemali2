@@ -1,7 +1,5 @@
 import { normalizeInput, normalizePhoneNumber, normalizeText } from '~/core/normalize';
 import { CreateInquiryInputSchema, InquiryCreatedDtoSchema } from '~/domain/contact';
-import { getDb, schema } from '../../db';
-import { enforceRateLimit, resolveClientIp } from '../../utils/rateLimit';
 
 export default defineEventHandler(async (event) => {
   const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);

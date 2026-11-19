@@ -3,9 +3,6 @@ import { normalizeInput, normalizeSlug, normalizeText } from '~/core/normalize';
 import { wouldCreateTermCycle } from '~/core/treeBuilder';
 import { PositiveIdSchema } from '~/domain/common';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
-import { getDb, schema } from '../../../db';
-import { requireAdmin } from '../../../utils/auth';
-import { invalidatePublicContentCaches } from '../../../utils/cache';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);

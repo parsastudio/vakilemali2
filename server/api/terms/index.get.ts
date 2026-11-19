@@ -1,8 +1,5 @@
 import { asc } from 'drizzle-orm';
 import { buildTermTree } from '~/core/treeBuilder';
-import { getDb, schema } from '../../db';
-import { CACHE_KEYS, getCachedOrCompute } from '../../utils/cache';
-import { toTermPublicDto } from '../../utils/dto';
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');

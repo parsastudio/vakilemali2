@@ -19,8 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
-import { formatJalaliDate } from '~/core/date';
-import { normalizeSlug, toPersianDigits } from '~/core/normalize';
+import { normalizeSlug } from '~/core/normalize';
 import type { CommentStatus } from '~/domain/commentAdmin';
 import type {
   AdminPostDetailDto,

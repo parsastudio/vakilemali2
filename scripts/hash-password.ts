@@ -1,4 +1,4 @@
-import { hashPassword } from '../server/utils/password';
+import { hashPassword } from '#server/utils/password';
 
 async function main(): Promise<void> {
   const input = process.argv[2];

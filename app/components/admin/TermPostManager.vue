@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { FileText, Loader2, Plus, Search, Trash2 } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalize';
 import type { TermPostItemDto } from '~/domain/termAdmin';
 
 const props = defineProps<{

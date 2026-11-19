@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeft, Eye, Star } from 'lucide-vue-next';
-import { toPersianDigits } from '~/core/normalize';
 import type { TopPostStatItem } from '~/domain/stats';
 
 const props = defineProps<{
