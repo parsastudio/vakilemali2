@@ -20,65 +20,65 @@
 :root {
   color-scheme: light;
 
-  /* Core Brand & Surfaces */
-  --background: #f9fafb;
+  /* Core Editorial Legal Brand & Surfaces */
+  --background: #faf9f6;
   --surface: #ffffff;
-  --surface-subtle: #f3f4f6;
-  --foreground: #111827;
-  --primary: #1a2b4c;
-  --primary-light: #3f5fa7;
+  --surface-subtle: #f3f2ee;
+  --foreground: #18181b;
+  --primary: #0f1b2d;
+  --primary-light: #243b5c;
   --primary-foreground: #ffffff;
-  --secondary: #14532d;
+  --secondary: #1e3a2f;
   --secondary-foreground: #ffffff;
-  --accent: #c5892f;
-  --accent-hover: #b07825;
+  --accent: #a67c37;
+  --accent-hover: #8f682b;
   --accent-foreground: #ffffff;
-  --muted: #e5e7eb;
-  --muted-foreground: #6b7280;
-  --border: #e2e8f0;
+  --muted: #e7e5e0;
+  --muted-foreground: #57534e;
+  --border: #e6e4de;
 
   /* Semantic Status */
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-surface: #fef2f2;
   --destructive-border: #fecaca;
-  --success: #16a34a;
+  --success: #15803d;
   --success-surface: #f0fdf4;
   --success-border: #bbf7d0;
-  --warning: #d97706;
+  --warning: #b45309;
   --warning-surface: #fffbeb;
   --warning-border: #fde68a;
 
-  /* Dark CTA & Admin Shell Tokens */
-  --shell-dark: #0f172a;
-  --shell-dark-elevated: #1e293b;
+  /* Shell & Restrained Communication Tokens */
+  --shell-dark: #0f1b2d;
+  --shell-dark-elevated: #1a2942;
   --shell-dark-foreground: #f8fafc;
   --shell-dark-muted: #94a3b8;
-  --cta-eitaa-start: #e77d5d;
-  --cta-eitaa-end: #d85c3d;
-  --cta-whatsapp-start: #25d366;
-  --cta-whatsapp-end: #128c7e;
-  --cta-telegram: #3db4f2;
+  --cta-eitaa-start: #a67c37;
+  --cta-eitaa-end: #8f682b;
+  --cta-whatsapp-start: #1e3a2f;
+  --cta-whatsapp-end: #162b23;
+  --cta-telegram: #243b5c;
 
   /* Forms */
   --input-background: #ffffff;
-  --input-border: #d1d5db;
-  --input-focus: #1a2b4c;
-  --input-placeholder: #9ca3af;
+  --input-border: #d6d3cd;
+  --input-focus: #0f1b2d;
+  --input-placeholder: #a8a29e;
 
   /* Typography */
   --font-sans: "Vazir", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
-  --radius-sm: 0.375rem;
+  --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
+  --radius-2xl: 1.25rem;
 
-  /* Shadows */
-  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
-  --shadow-elevated: 0 12px 32px -8px rgb(15 23 42 / 0.14);
+  /* Whisper-Quiet Shadows */
+  --shadow-card: 0 1px 2px 0 rgb(15 27 45 / 0.04);
+  --shadow-elevated: 0 16px 40px -12px rgb(15 27 45 / 0.1);
 }
 
 @theme inline {

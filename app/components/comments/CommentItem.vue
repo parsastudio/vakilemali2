@@ -22,8 +22,8 @@ const isReplyingHere = computed(() => props.activeReplyId === props.comment.id);
 
 <template>
   <div
-    class="rounded-2xl border border-border border-r-4 border-r-primary/60 bg-surface p-5 shadow-card"
-    :class="comment.parentId ? 'mr-4 sm:mr-8 bg-surface-subtle/40' : ''"
+    class="rounded-xl border border-border bg-surface p-5"
+    :class="comment.parentId ? 'mr-4 border-r-2 border-r-accent bg-surface-subtle/50 sm:mr-8' : ''"
   >
     <div class="mb-3 flex items-center justify-between border-b border-border pb-2.5">
       <div class="flex items-center gap-2">

@@ -11,24 +11,23 @@ defineProps<{
   <nav
     v-if="items.length > 0"
     aria-label="فهرست مطالب مقاله"
-    class="my-8 rounded-2xl border border-border bg-surface-subtle/60 p-5 sm:p-6"
+    class="my-8 border-r-2 border-accent bg-surface-subtle/70 py-4 pr-5 pl-4"
   >
-    <div class="mb-4 flex items-center gap-2 text-base font-bold text-primary sm:text-lg">
-      <List class="h-5 w-5 text-accent" />
-      <span>فهرست مطالب</span>
+    <div class="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-muted-foreground">
+      <List class="h-4 w-4 text-accent" />
+      <span>فهرست عناوین این نوشتار</span>
     </div>
-    <ul class="space-y-2.5 pr-1">
+    <ul class="space-y-2">
       <li
         v-for="item in items"
         :key="item.id"
-        :class="item.level === 3 ? 'mr-5 text-sm' : 'text-sm font-bold sm:text-base'"
+        :class="item.level === 3 ? 'mr-4 text-xs' : 'text-sm font-medium'"
       >
         <a
           :href="`#${item.id}`"
-          class="flex items-center gap-2 text-muted-foreground transition-colors hover:text-primary"
+          class="block text-foreground/85 transition-colors hover:text-primary"
         >
-          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-          <span>{{ item.text }}</span>
+          {{ item.text }}
         </a>
       </li>
     </ul>

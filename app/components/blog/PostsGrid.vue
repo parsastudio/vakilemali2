@@ -25,14 +25,14 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div v-if="isLoading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+  <div v-if="isLoading" class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
     <div
       v-for="idx in skeletonCount"
       :key="idx"
-      class="flex animate-pulse flex-col gap-3 rounded-2xl border border-border bg-surface p-3"
+      class="flex animate-pulse flex-col gap-3"
     >
       <div class="aspect-square w-full rounded-xl bg-muted" />
-      <div class="h-4 w-16 rounded-full bg-muted" />
+      <div class="h-3 w-14 rounded bg-muted" />
       <div class="h-4 w-full rounded bg-muted" />
       <div class="h-4 w-2/3 rounded bg-muted" />
     </div>
@@ -54,7 +54,7 @@ const emit = defineEmits<{
     </template>
   </UiAppEmptyState>
 
-  <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+  <div v-else class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
     <BlogPostCard
       v-for="post in posts"
       :key="post.id"

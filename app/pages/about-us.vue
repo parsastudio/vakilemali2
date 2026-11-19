@@ -52,58 +52,60 @@ const specialties = [
 
 <template>
   <div class="min-h-screen bg-background text-foreground">
-    <section class="relative overflow-hidden bg-primary py-16 text-primary-foreground lg:py-24">
-      <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
-        <div class="order-2 text-center lg:order-1 lg:text-right">
-          <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/15 px-4 py-1.5 text-xs font-bold text-accent">
-            <span class="h-2 w-2 rounded-full bg-accent" />
-            <span>عضو کانون وکلا از سال ۱۳۹۰</span>
-          </div>
-
-          <h1 class="mb-6 text-3xl font-bold leading-tight md:text-5xl">
-            موسسه حقوقی <span class="text-accent">{{ config.public.siteName }}</span>
-          </h1>
-
-          <p class="mb-8 text-base leading-relaxed text-primary-foreground/90 md:text-xl">
-            ارائه راهکارهای حقوقی سریع و تضمینی در دعاوی مالی و ملکی تحت مدیریت مستقیم
-            <strong class="border-b-2 border-accent pb-0.5">{{ config.public.lawyerName }}</strong>
-            (وکیل پایه یک دادگستری، عضو کانون وکلای ایران).
+    <section class="border-b border-border bg-surface py-14 lg:py-20">
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+        <div class="order-2 lg:order-1 lg:col-span-7">
+          <p class="mb-3 text-xs font-bold text-accent">
+            عضو کانون وکلای دادگستری ایران از سال ۱۳۹۰
           </p>
 
-          <div class="flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
+          <h1 class="mb-5 text-3xl font-bold leading-snug text-primary md:text-5xl">
+            درباره موسسه حقوقی {{ config.public.siteName }}
+          </h1>
+
+          <p class="mb-8 text-base leading-8 text-muted-foreground md:text-lg">
+            ارائه راهکارهای حقوقی مستند و پیگیری تخصصی پرونده‌های مالی و ملکی تحت نظارت مستقیم
+            <strong class="text-primary">{{ config.public.lawyerName }}</strong>
+            (وکیل پایه یک دادگستری).
+          </p>
+
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <a
               :href="`tel:${config.public.lawyerPhone}`"
-              class="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 font-bold text-accent-foreground shadow-card transition-all hover:bg-accent-hover"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
             >
-              <PhoneCall class="h-5 w-5" />
-              <span>تماس با مدیریت ({{ config.public.lawyerPhone }})</span>
+              <PhoneCall class="h-4 w-4 text-accent" />
+              <span>تماس مستقیم ({{ config.public.lawyerPhone }})</span>
             </a>
 
-            <div class="inline-flex items-center justify-center gap-2 rounded-xl border border-primary-light/30 bg-primary-light/15 px-5 py-3.5 text-sm">
-              <CheckCircle2 class="h-5 w-5 text-accent" />
-              <span>+۹۵٪ موفقیت (آمار سامانه سنا)</span>
+            <div class="inline-flex items-center gap-2 text-sm font-medium text-secondary">
+              <CheckCircle2 class="h-4 w-4" />
+              <span>+۹۵٪ موفقیت مستند در سامانه سنا</span>
             </div>
           </div>
         </div>
 
-        <div class="order-1 mx-auto w-full max-w-md lg:order-2">
-          <div class="relative overflow-hidden rounded-3xl border-4 border-surface shadow-elevated">
-            <img
-              src="/uploads/lawyer-full.jpg"
-              :alt="`${config.public.lawyerName} - وکیل پایه یک دادگستری`"
-              class="h-auto w-full object-cover"
-            />
-            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-shell-dark via-shell-dark/70 to-transparent p-6 pt-20 text-center text-shell-dark-foreground lg:text-right">
-              <p class="text-xs font-bold text-accent">وکیل پایه یک دادگستری</p>
-              <p class="mt-1 text-2xl font-bold">{{ config.public.lawyerName }}</p>
+        <div class="order-1 mx-auto w-full max-w-sm lg:order-2 lg:col-span-5">
+          <div class="overflow-hidden rounded-2xl border border-border bg-background p-3">
+            <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
+              <UiAppImage
+                src="/uploads/lawyer-full.jpg"
+                :alt="`${config.public.lawyerName} - وکیل پایه یک دادگستری`"
+                priority
+                img-class="h-full w-full object-cover"
+              />
+            </div>
+            <div class="mt-3 px-1 pb-1">
+              <p class="text-base font-bold text-primary">{{ config.public.lawyerName }}</p>
+              <p class="text-xs text-muted-foreground">وکیل پایه یک دادگستری • مدیر موسسه</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="border-y border-border bg-surface">
-      <div class="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-x-reverse divide-border px-4 md:grid-cols-4">
+    <div class="border-b border-border bg-surface-subtle/50">
+      <div class="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-x-reverse divide-border px-4 md:grid-cols-4">
         <div
           v-for="item in [
             { label: 'سابقه وکیل سرپرست', val: '۱۳ سال' },
@@ -115,27 +117,25 @@ const specialties = [
           class="py-6 text-center"
         >
           <div class="mb-1 text-2xl font-bold text-primary md:text-3xl">{{ item.val }}</div>
-          <div class="text-xs font-medium text-muted-foreground md:text-sm">{{ item.label }}</div>
+          <div class="text-xs text-muted-foreground md:text-sm">{{ item.label }}</div>
         </div>
       </div>
     </div>
 
     <div class="mx-auto max-w-6xl px-4 py-16 md:py-20">
       <div class="mb-20">
-        <h2 class="mb-10 text-center text-2xl font-bold text-primary md:text-3xl">
-          مسیر پرونده شما در وکیل مالی
+        <h2 class="mb-8 text-2xl font-bold text-primary md:text-3xl">
+          روند پیگیری پرونده در دفتر وکیل مالی
         </h2>
-        <div class="grid gap-6 md:grid-cols-3">
+        <div class="grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-3">
           <div
             v-for="step in steps"
             :key="step.num"
-            class="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-card transition-colors hover:border-accent"
+            class="bg-surface p-6 md:p-8"
           >
-            <span class="pointer-events-none absolute top-2 left-4 text-5xl font-bold text-muted">
-              {{ step.num }}
-            </span>
-            <h3 class="relative z-10 mb-3 text-lg font-bold text-foreground">{{ step.title }}</h3>
-            <p class="relative z-10 text-sm leading-7 text-muted-foreground">{{ step.desc }}</p>
+            <span class="mb-3 block font-mono text-sm font-bold text-accent">{{ step.num }}</span>
+            <h3 class="mb-2 text-lg font-bold text-primary">{{ step.title }}</h3>
+            <p class="text-sm leading-7 text-muted-foreground">{{ step.desc }}</p>
           </div>
         </div>
       </div>
@@ -144,27 +144,27 @@ const specialties = [
         <div>
           <h2 class="mb-4 text-2xl font-bold text-primary md:text-3xl">تمرکز ما بر تخصص است</h2>
           <p class="mb-8 text-justify text-sm leading-8 text-muted-foreground md:text-base">
-            در موسسه وکیل مالی، تمرکز ما صرفاً بر پرونده‌هایی است که در آن‌ها تخصص مطلق داریم (ملک، چک، قرارداد و ارث). این استراتژی باعث شده تا نرخ موفقیت ما در این دعاوی به بیش از ۹۵ درصد برسد.
+            در موسسه وکیل مالی، تمرکز ما صرفاً بر پرونده‌هایی است که در آن‌ها تخصص و تجربه مستمر داریم (ملک، چک، قرارداد و ارث). این رویکرد سبب شده نرخ موفقیت پرونده‌ها به بیش از ۹۵ درصد برسد.
           </p>
 
-          <div class="flex flex-col gap-3">
+          <div class="divide-y divide-border rounded-2xl border border-border bg-surface">
             <NuxtLink
               v-for="item in specialties"
               :key="item.slug"
               :to="`/articles?category=${item.slug}`"
-              class="group flex items-center justify-between rounded-xl border border-border bg-surface p-4 shadow-card transition-all hover:border-accent"
+              class="group flex items-center justify-between p-4 transition-colors hover:bg-surface-subtle/60"
             >
-              <span class="flex items-center gap-3 text-sm font-bold text-foreground group-hover:text-accent">
-                <component :is="item.icon" class="h-5 w-5 text-accent" />
+              <span class="flex items-center gap-3 text-sm font-bold text-primary">
+                <component :is="item.icon" class="h-4 w-4 text-accent" />
                 <span>{{ item.label }}</span>
               </span>
-              <ChevronLeft class="h-5 w-5 text-muted-foreground transition-transform group-hover:-translate-x-1 group-hover:text-accent" />
+              <ChevronLeft class="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-x-1 group-hover:text-primary" />
             </NuxtLink>
           </div>
         </div>
 
-        <div class="flex flex-col overflow-hidden rounded-3xl bg-primary p-2 text-primary-foreground shadow-elevated">
-          <div class="h-64 w-full overflow-hidden rounded-2xl bg-surface-subtle">
+        <div class="overflow-hidden rounded-2xl border border-border bg-surface">
+          <div class="h-64 w-full bg-surface-subtle">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d259.00305089569133!2d51.44937662468776!3d35.749075571971765!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f8e040a5967f983%3A0x13f7ad187a22d3a5!2z2LPYp9iu2KrZhdin2YYg2b7Ysti02qnYp9mGINi02LHbjNi52KrbjA!5e1!3m2!1sfa!2sus!4v1765373414141!5m2!1sfa!2sus"
               class="h-full w-full border-0"
@@ -174,34 +174,30 @@ const specialties = [
             />
           </div>
 
-          <div class="p-6">
-            <div class="mb-5 flex items-start gap-3">
-              <MapPin class="mt-1 h-5 w-5 shrink-0 text-accent" />
-              <p class="text-sm leading-7 text-primary-foreground/90">
+          <div class="space-y-4 p-6">
+            <div class="flex items-start gap-3">
+              <MapPin class="mt-1 h-4 w-4 shrink-0 text-accent" />
+              <p class="text-sm leading-7 text-muted-foreground">
                 تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴
               </p>
             </div>
 
-            <div class="flex items-center gap-3 border-t border-primary-light/25 pt-5">
-              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <Phone class="h-5 w-5" />
-              </div>
-              <div>
-                <p class="text-xs text-primary-foreground/70">شماره تماس مستقیم</p>
-                <a
-                  :href="`tel:${config.public.lawyerPhone}`"
-                  dir="ltr"
-                  class="text-lg font-bold text-primary-foreground hover:text-accent"
-                >
-                  {{ config.public.lawyerPhone }}
-                </a>
-              </div>
+            <div class="flex items-center justify-between border-t border-border pt-4">
+              <span class="text-xs text-muted-foreground">تلفن مستقیم دفتر</span>
+              <a
+                :href="`tel:${config.public.lawyerPhone}`"
+                dir="ltr"
+                class="inline-flex items-center gap-2 text-base font-bold text-primary hover:text-accent"
+              >
+                <Phone class="h-4 w-4 text-accent" />
+                <span class="tabular-nums">{{ config.public.lawyerPhone }}</span>
+              </a>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="mt-14">
+      <div class="mt-12">
         <CtaConsultationCta
           :phone-number="config.public.lawyerPhone"
           :eitaa-id="config.public.eitaaId"

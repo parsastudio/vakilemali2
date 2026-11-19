@@ -38,9 +38,9 @@ watch(
 </script>
 
 <template>
-  <section id="comments" class="rounded-2xl border border-border bg-surface-subtle/50 p-5 sm:p-8">
-    <h2 class="mb-6 border-b-2 border-secondary/30 pb-3 text-2xl font-bold text-primary">
-      نظرات حقوقی ({{ toPersianDigits(totalCount) }})
+  <section id="comments" class="border-t border-border pt-10">
+    <h2 class="mb-6 text-xl font-bold text-primary sm:text-2xl">
+      پرسش و پاسخ حقوقی ({{ toPersianDigits(totalCount) }})
     </h2>
 
     <CommentsCommentForm

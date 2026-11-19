@@ -12,9 +12,9 @@ const emit = defineEmits<{
 
 const navLinks = [
   { href: '/', label: 'صفحه اصلی' },
-  { href: '/articles', label: 'مقالات حقوقی' },
-  { href: '/contact', label: 'تماس با ما' },
-  { href: '/about-us', label: 'درباره ما' },
+  { href: '/articles', label: 'مقالات و رویه‌ها' },
+  { href: '/about-us', label: 'درباره دفتر' },
+  { href: '/contact', label: 'درخواست مشاوره' },
 ];
 
 function onKeyDown(e: KeyboardEvent): void {
@@ -54,34 +54,36 @@ onBeforeUnmount(() => {
       class="fixed inset-0 z-50 flex flex-col bg-surface/98 backdrop-blur-lg"
     >
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
-        <h3 class="text-lg font-bold text-primary">دسترسی سریع</h3>
+        <span class="text-sm font-bold text-primary">فهرست صفحات</span>
         <button
           type="button"
           aria-label="بستن منو"
-          class="rounded-full border border-border p-2 text-foreground hover:bg-surface-subtle"
+          class="rounded-lg border border-border p-2 text-foreground hover:bg-surface-subtle"
           @click="emit('close')"
         >
           <X class="h-5 w-5" />
         </button>
       </div>
 
-      <nav class="flex flex-1 flex-col items-center justify-center gap-6 px-6">
-        <NuxtLink
-          v-for="link in navLinks"
-          :key="link.href"
-          :to="link.href"
-          class="text-xl font-bold text-foreground transition-colors hover:text-accent"
-          @click="emit('close')"
-        >
-          {{ link.label }}
-        </NuxtLink>
+      <nav class="flex flex-1 flex-col justify-between px-6 py-10">
+        <div class="divide-y divide-border border-y border-border">
+          <NuxtLink
+            v-for="link in navLinks"
+            :key="link.href"
+            :to="link.href"
+            class="block py-4 text-lg font-bold text-foreground transition-colors hover:text-accent"
+            @click="emit('close')"
+          >
+            {{ link.label }}
+          </NuxtLink>
+        </div>
 
         <a
           :href="`tel:${lawyerPhone}`"
-          class="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-base font-bold text-accent-foreground shadow-card"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground"
         >
-          <Phone class="h-5 w-5" />
-          <span dir="ltr">{{ lawyerPhone }}</span>
+          <Phone class="h-4 w-4 text-accent" />
+          <span dir="ltr" class="tabular-nums">{{ lawyerPhone }}</span>
         </a>
       </nav>
     </div>

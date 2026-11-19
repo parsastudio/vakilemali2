@@ -26,9 +26,9 @@ function handleCloseSearch(): void {
       />
     </ClientOnly>
 
-    <LayoutTopBar />
-
     <LayoutSiteHeader
+      :site-name="config.public.siteName"
+      :lawyer-name="config.public.lawyerName"
       :lawyer-phone="config.public.lawyerPhone"
       :current-path="route.path"
       @open-search="isSearchOpen = true"

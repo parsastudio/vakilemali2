@@ -72,19 +72,20 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
 
 <template>
   <NuxtErrorBoundary>
-    <section class="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
-      <div class="mb-8 text-center">
-        <h1 class="mb-3 text-3xl font-bold text-primary md:text-4xl">آرشیو مقالات</h1>
-        <p class="text-sm text-muted-foreground md:text-base">
-          جدیدترین مطالب حقوقی را در دسته‌بندی‌های مختلف جستجو و مطالعه کنید.
+    <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <header class="mb-10 border-b border-border pb-8">
+        <p class="mb-2 text-xs font-bold text-accent">بانک دانش حقوقی</p>
+        <h1 class="mb-2 text-3xl font-bold text-primary md:text-4xl">آرشیو مقالات و رویه‌های قضایی</h1>
+        <p class="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
+          راهنمای کاربردی پرونده‌های مالی، ملکی، قراردادها، ارث و امور خانواده به قلم مرضیه توانگر.
         </p>
-      </div>
+      </header>
 
-      <div class="mb-8 flex flex-col items-center justify-between gap-4 md:flex-row">
+      <div class="mb-10 flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
         <div class="relative w-full md:w-72">
           <button
             type="button"
-            class="flex w-full items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-bold text-foreground shadow-card"
+            class="flex w-full items-center justify-between rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary"
             @click="isDropdownOpen = !isDropdownOpen"
           >
             <span>{{ selectedCategoryName }}</span>
@@ -133,7 +134,7 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">
+        <div class="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
           <button
             v-for="opt in [
               { value: 'newest', label: 'جدیدترین' },
@@ -142,11 +143,11 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
             ] as const"
             :key="opt.value"
             type="button"
-            class="rounded-lg px-4 py-1.5 text-sm font-bold transition-colors"
+            class="rounded-md px-4 py-1.5 text-xs font-bold transition-colors sm:text-sm"
             :class="
               currentSort === opt.value
                 ? 'bg-primary text-primary-foreground'
-                : 'text-foreground hover:bg-surface-subtle'
+                : 'text-muted-foreground hover:text-foreground'
             "
             @click="updateQuery({ sort: opt.value, page: 1 })"
           >
