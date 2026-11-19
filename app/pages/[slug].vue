@@ -99,8 +99,6 @@ const { setEditPostId } = useCurrentEditPost();
 const postIdRef = computed(() => post.value?.id ?? null);
 const commentsState = usePostComments(postIdRef);
 
-const thumbFailed = ref(false);
-
 onMounted(() => {
   if (post.value?.id) {
     setEditPostId(post.value.id);
@@ -118,16 +116,14 @@ onBeforeUnmount(() => {
   <NuxtErrorBoundary>
     <div v-if="post" class="w-full pb-20">
       <article class="mx-auto w-full bg-surface px-4 py-8 sm:my-6 sm:max-w-4xl sm:rounded-2xl sm:border sm:border-border sm:px-10 sm:py-12 sm:shadow-card">
-        <div v-if="post.thumbnail && !thumbFailed" class="mb-10 flex w-full justify-center">
+        <div v-if="post.thumbnail" class="mb-10 flex w-full justify-center">
           <div class="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle shadow-elevated sm:max-w-lg">
             <div class="relative aspect-square w-full">
-              <NuxtImg
+              <UiAppImage
                 :src="post.thumbnail"
                 :alt="post.title"
-                preload
-                sizes="(max-width: 640px) 92vw, 520px"
-                class="h-full w-full object-cover"
-                @error="thumbFailed = true"
+                priority
+                img-class="h-full w-full object-cover"
               />
             </div>
           </div>

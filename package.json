@@ -18,7 +18,6 @@
     "auth:hash": "tsx --tsconfig scripts/tsconfig.json scripts/hash-password.ts"
   },
   "dependencies": {
-    "@nuxt/image": "^2.0.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.0",
     "@tiptap/extension-table": "^3.23.5",

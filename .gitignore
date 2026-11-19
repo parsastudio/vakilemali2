@@ -23,8 +23,10 @@ logs
 .env.*
 !.env.example
 
-# Database backup outputs
+# Database backup outputs & uploaded runtime media
 backups/*.sql
+storage/uploads/*
+!storage/uploads/.gitkeep
 
 # FastAgent artifacts
 .fastagent/

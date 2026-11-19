@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { hasPostChanged, type ComparablePostState } from '~/core/postDirtyCheck';
-import { detectImageFormatFromBuffer } from '#server/utils/media';
+import path from 'node:path';
+import {
+  detectImageFormatFromBuffer,
+  getImageMimeTypeForPath,
+  resolveSafeSubpath,
+} from '#server/utils/media';
 
 describe('core/postDirtyCheck', () => {
   const basePost: ComparablePostState = {
@@ -63,5 +68,17 @@ describe('server/utils/media magic bytes', () => {
     expect(detectImageFormatFromBuffer(gif)).toBe('gif');
     expect(detectImageFormatFromBuffer(webp)).toBe('webp');
     expect(detectImageFormatFromBuffer(fakeSvg)).toBeNull();
+  });
+
+  it('prevents path traversal and validates image mime extensions', () => {
+    const root = path.resolve('/app/storage/uploads');
+    expect(resolveSafeSubpath(root, '2026/11/photo.webp')).toBe(
+      path.resolve('/app/storage/uploads/2026/11/photo.webp'),
+    );
+    expect(resolveSafeSubpath(root, '../../etc/passwd')).toBeNull();
+    expect(resolveSafeSubpath(root, '../secret.png')).toBeNull();
+
+    expect(getImageMimeTypeForPath('2026/11/photo.webp')).toBe('image/webp');
+    expect(getImageMimeTypeForPath('evil.svg')).toBeNull();
   });
 });

@@ -16,9 +16,8 @@ ENV NODE_ENV=production
 ENV NITRO_HOST=0.0.0.0
 ENV NITRO_PORT=3000
 
-RUN mkdir -p /app/public/uploads && chown -R node:node /app
+RUN mkdir -p /app/storage/uploads && chown -R node:node /app
 COPY --from=builder --chown=node:node /app/.output ./
-COPY --from=builder --chown=node:node /app/public ./public
 
 USER node
 EXPOSE 3000

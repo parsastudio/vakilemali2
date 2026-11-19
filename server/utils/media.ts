@@ -1,6 +1,7 @@
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { H3Event } from 'h3';
 import sharp from 'sharp';
 import { normalizeSlug } from '~/core/normalize';
 import type { MediaFileDto } from '~/domain/media';
@@ -9,6 +10,19 @@ export type DetectedImageFormat = 'jpeg' | 'png' | 'gif' | 'webp';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_EXT_REGEX = /\.(jpg|jpeg|png|gif|webp)$/i;
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+};
+
+export function getImageMimeTypeForPath(filePath: string): string | null {
+  const ext = path.extname(filePath).toLowerCase();
+  return MIME_BY_EXT[ext] ?? null;
+}
 
 export function detectImageFormatFromBuffer(buffer: Buffer): DetectedImageFormat | null {
   if (buffer.length < 12) {
@@ -46,18 +60,43 @@ export function detectImageFormatFromBuffer(buffer: Buffer): DetectedImageFormat
   return null;
 }
 
-export function getUploadsDirectories(): { publicDir: string; uploadsDir: string } {
-  const publicDir = path.resolve(process.cwd(), 'public');
-  const uploadsDir = path.resolve(publicDir, 'uploads');
-  return { publicDir, uploadsDir };
+export function resolveUploadsRootDir(event?: H3Event): string {
+  let configured = '';
+  if (event && typeof useRuntimeConfig === 'function') {
+    configured = useRuntimeConfig(event).uploadsDir || '';
+  } else if (typeof useRuntimeConfig === 'function') {
+    try {
+      configured = useRuntimeConfig().uploadsDir || '';
+    } catch {
+      configured = '';
+    }
+  }
+
+  const rawDir = configured || process.env.NUXT_UPLOADS_DIR || './storage/uploads';
+  return path.resolve(process.cwd(), rawDir);
 }
 
-export async function scanUploadsDirectory(): Promise<MediaFileDto[]> {
-  const { publicDir, uploadsDir } = getUploadsDirectories();
+export function resolveSafeSubpath(rootDir: string, unsafeRelativePath: string): string | null {
+  const normalized = unsafeRelativePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!normalized || normalized.includes('\0')) {
+    return null;
+  }
+
+  const resolvedRoot = path.resolve(rootDir);
+  const candidate = path.resolve(resolvedRoot, normalized);
+  if (candidate !== resolvedRoot && !candidate.startsWith(`${resolvedRoot}${path.sep}`)) {
+    return null;
+  }
+
+  return candidate;
+}
+
+export async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]> {
+  const resolvedRoot = path.resolve(uploadsRoot);
 
   async function walk(dir: string): Promise<MediaFileDto[]> {
     const resolvedDir = path.resolve(dir);
-    if (resolvedDir !== uploadsDir && !resolvedDir.startsWith(`${uploadsDir}${path.sep}`)) {
+    if (resolvedDir !== resolvedRoot && !resolvedDir.startsWith(`${resolvedRoot}${path.sep}`)) {
       return [];
     }
 
@@ -71,11 +110,13 @@ export async function scanUploadsDirectory(): Promise<MediaFileDto[]> {
         if (entry.isFile() && ALLOWED_IMAGE_EXT_REGEX.test(entry.name)) {
           try {
             const info = await stat(fullPath);
-            const rel = path.relative(publicDir, fullPath).split(path.sep).join('/');
+            const rel = path.relative(resolvedRoot, fullPath).split(path.sep).join('/');
             return [
               {
-                url: `/${rel}`,
+                url: `/uploads/${rel}`,
+                relativePath: rel,
                 name: entry.name,
+                sizeBytes: info.size,
                 createdAt: info.mtime.toISOString(),
               },
             ];
@@ -90,7 +131,7 @@ export async function scanUploadsDirectory(): Promise<MediaFileDto[]> {
     return nested.flat();
   }
 
-  const files = await walk(uploadsDir);
+  const files = await walk(resolvedRoot);
   files.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return files;
 }
@@ -98,7 +139,8 @@ export async function scanUploadsDirectory(): Promise<MediaFileDto[]> {
 export async function processAndSaveUploadedImage(
   buffer: Buffer,
   originalFilename: string,
-): Promise<{ url: string; name: string }> {
+  uploadsRoot: string,
+): Promise<{ url: string; relativePath: string; name: string; sizeBytes: number }> {
   if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) {
     throw createError({
       statusCode: 400,
@@ -123,37 +165,54 @@ export async function processAndSaveUploadedImage(
   const now = new Date();
   const year = String(now.getUTCFullYear());
   const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const relativePath = `${year}/${month}/${finalName}`;
 
-  const { uploadsDir } = getUploadsDirectories();
-  const targetDir = path.resolve(uploadsDir, year, month);
-  if (!targetDir.startsWith(`${uploadsDir}${path.sep}`)) {
+  const targetFile = resolveSafeSubpath(uploadsRoot, relativePath);
+  if (!targetFile) {
     throw createError({ statusCode: 400, message: 'مسیر ذخیره‌سازی نامعتبر است.' });
   }
 
-  await mkdir(targetDir, { recursive: true });
-  const targetFile = path.resolve(targetDir, finalName);
-  if (!targetFile.startsWith(`${targetDir}${path.sep}`)) {
-    throw createError({ statusCode: 400, message: 'نام فایل نامعتبر است.' });
-  }
+  await mkdir(path.dirname(targetFile), { recursive: true });
 
   let outputBuffer: Buffer;
   if (format === 'gif') {
     outputBuffer = await sharp(buffer, { animated: true })
-      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .resize({ width: 1080, height: 1080, fit: 'inside', withoutEnlargement: true })
       .gif()
       .toBuffer();
   } else {
     outputBuffer = await sharp(buffer)
       .rotate()
-      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 84 })
+      .resize({ width: 1080, height: 1080, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 82, effort: 5 })
       .toBuffer();
   }
 
   await writeFile(targetFile, outputBuffer);
 
   return {
-    url: `/uploads/${year}/${month}/${finalName}`,
+    url: `/uploads/${relativePath}`,
+    relativePath,
     name: finalName,
+    sizeBytes: outputBuffer.length,
   };
+}
+
+export async function deleteUploadedFile(uploadsRoot: string, relativePath: string): Promise<boolean> {
+  const targetFile = resolveSafeSubpath(uploadsRoot, relativePath);
+  if (!targetFile) {
+    return false;
+  }
+
+  const mime = getImageMimeTypeForPath(targetFile);
+  if (!mime) {
+    return false;
+  }
+
+  try {
+    await unlink(targetFile);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -29,10 +29,22 @@ services:
       NUXT_DATABASE_URL: postgresql://vakilemali:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/vakilemali
       NUXT_ADMIN_AUTH_SECRET: ${NUXT_ADMIN_AUTH_SECRET}
       NUXT_ADMIN_PASSWORD_HASH: ${NUXT_ADMIN_PASSWORD_HASH}
+      NUXT_UPLOADS_DIR: /app/storage/uploads
       NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-https://vakilemali.com}
       NUXT_PUBLIC_LAWYER_PHONE: ${NUXT_PUBLIC_LAWYER_PHONE:-09002450090}
     volumes:
-      - uploads_data:/app/public/uploads
+      - uploads_data:/app/storage/uploads
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - uploads_data:/var/www/uploads:ro
 
 volumes:
   pg_data:

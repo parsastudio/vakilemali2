@@ -4,8 +4,6 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
-  modules: ['@nuxt/image'],
-
   css: ['~/assets/css/main.css'],
 
   vite: {
@@ -36,6 +34,7 @@ export default defineNuxtConfig({
     databaseUrl: '',
     adminPasswordHash: '',
     adminAuthSecret: '',
+    uploadsDir: './storage/uploads',
     public: {
       siteUrl: 'https://vakilemali.com',
       siteName: 'وکیل مالی',

@@ -13,9 +13,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const uploadsRoot = resolveUploadsRootDir(event);
   const saved = await processAndSaveUploadedImage(
     filePart.data,
     filePart.filename || 'upload-image',
+    uploadsRoot,
   );
 
   return MediaUploadResponseDtoSchema.parse(saved);
