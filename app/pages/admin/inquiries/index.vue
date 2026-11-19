@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { MailQuestion, Phone, Trash2 } from 'lucide-vue-next';
+import { formatJalaliDate } from '~/core/date';
+import { toPersianDigits } from '~/core/normalize';
+import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
+import type {
+  AdminInquiriesResponseDto,
+  InquiryStatus,
+  InquiryStatusFilter,
+} from '~/domain/contactAdmin';
+
+definePageMeta({
+  layout: 'admin',
+  middleware: 'admin',
+});
+
+useSeoMeta({
+  title: 'درخواست‌های مشاوره | پنل مدیریت وکیل مالی',
+  robots: 'noindex, nofollow',
+});
+
+const route = useRoute();
+const router = useRouter();
+const toast = useAdminToast();
+
+const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
+const currentStatus = computed<InquiryStatusFilter>(() => {
+  const s = route.query.status;
+  return s === 'new' || s === 'reviewed' || s === 'archived' ? s : 'all';
+});
+
+const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDto>(
+  '/api/admin/inquiries',
+  {
+    query: computed(() => ({
+      page: currentPage.value,
+      limit: 20,
+      status: currentStatus.value,
+    })),
+    watch: [currentPage, currentStatus],
+  },
+);
+
+const isLoading = computed(() => status.value === 'pending');
+const inquiries = computed(() => data.value?.inquiries ?? []);
+const isMutating = ref(false);
+
+function subjectLabel(key: string): string {
+  return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
+}
+
+function setStatusFilter(next: InquiryStatusFilter): void {
+  const query: Record<string, string> = {};
+  if (next !== 'all') query.status = next;
+  router.push({ path: '/admin/inquiries', query });
+}
+
+function goToPage(page: number): void {
+  const query: Record<string, string> = {};
+  if (currentStatus.value !== 'all') query.status = currentStatus.value;
+  if (page > 1) query.page = String(page);
+  router.push({ path: '/admin/inquiries', query });
+}
+
+async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void> {
+  if (isMutating.value) return;
+  isMutating.value = true;
+  try {
+    const res = await $fetch<{ message: string }>(`/api/admin/inquiries/${id}/status`, {
+      method: 'PATCH',
+      body: { status: nextStatus },
+    });
+    toast.success(res.message);
+    await refresh();
+  } catch {
+    toast.error('خطا در تغییر وضعیت درخواست.');
+  } finally {
+    isMutating.value = false;
+  }
+}
+
+async function deleteInquiry(id: number): Promise<void> {
+  if (isMutating.value) return;
+  if (!confirm('آیا از حذف این درخواست اطمینان دارید؟')) return;
+
+  isMutating.value = true;
+  try {
+    const res = await $fetch<{ message: string }>(`/api/admin/inquiries/${id}`, {
+      method: 'DELETE',
+    });
+    toast.success(res.message);
+    await refresh();
+  } catch {
+    toast.error('خطا در حذف درخواست.');
+  } finally {
+    isMutating.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="mx-auto max-w-7xl space-y-6">
+    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <h1 class="flex items-center gap-2.5 text-2xl font-bold text-primary md:text-3xl">
+          <MailQuestion class="h-7 w-7 text-accent" />
+          <span>درخواست‌های مشاوره</span>
+        </h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          پیام‌های ثبت‌شده از فرم صفحه تماس با ما
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">
+        <button
+          v-for="tab in [
+            { id: 'all', label: 'همه' },
+            { id: 'new', label: 'جدید' },
+            { id: 'reviewed', label: 'بررسی‌شده' },
+            { id: 'archived', label: 'بایگانی' },
+          ] as const"
+          :key="tab.id"
+          type="button"
+          class="rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors"
+          :class="
+            currentStatus === tab.id
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground'
+          "
+          @click="setStatusFilter(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+    </header>
+
+    <div v-if="isLoading" class="space-y-3">
+      <div v-for="i in 5" :key="i" class="h-24 animate-pulse rounded-2xl bg-muted" />
+    </div>
+
+    <UiAppErrorState v-else-if="error" message="خطا در دریافت درخواست‌ها." @retry="refresh" />
+
+    <UiAppEmptyState
+      v-else-if="inquiries.length === 0"
+      title="درخواستی یافت نشد"
+      description="در این وضعیت پیامی ثبت نشده است."
+    />
+
+    <div v-else class="space-y-4">
+      <div
+        v-for="item in inquiries"
+        :key="item.id"
+        class="rounded-2xl border border-border bg-surface p-5 shadow-card"
+      >
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <strong class="text-base text-primary">{{ item.name }}</strong>
+            <a
+              :href="`tel:${item.phone}`"
+              dir="ltr"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground"
+            >
+              <Phone class="h-3.5 w-3.5" />
+              <span>{{ toPersianDigits(item.phone) }}</span>
+            </a>
+            <span class="rounded-lg bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent">
+              {{ subjectLabel(item.subject) }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-muted-foreground">
+              {{ formatJalaliDate(item.createdAt, { includeTime: true }) }}
+            </span>
+            <select
+              :value="item.status"
+              :disabled="isMutating"
+              class="rounded-lg border border-input-border bg-surface-subtle px-2.5 py-1 text-xs font-bold text-foreground outline-none"
+              @change="updateStatus(item.id, ($event.target as HTMLSelectElement).value as InquiryStatus)"
+            >
+              <option value="new">جدید</option>
+              <option value="reviewed">بررسی‌شده</option>
+              <option value="archived">بایگانی</option>
+            </select>
+            <button
+              type="button"
+              :disabled="isMutating"
+              class="rounded-lg border border-destructive-border bg-destructive-surface p-1.5 text-destructive"
+              @click="deleteInquiry(item.id)"
+            >
+              <Trash2 class="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <p class="text-sm leading-7 text-foreground/90">{{ item.message }}</p>
+      </div>
+    </div>
+
+    <UiAppPagination
+      v-if="data"
+      :current-page="data.pagination.page"
+      :total-pages="data.pagination.totalPages"
+      @change="goToPage"
+    />
+  </div>
+</template>

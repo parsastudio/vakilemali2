@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm';
 import { BulkPostActionSchema } from '~/domain/postAdmin';
 import { getDb, schema } from '../../../db';
 import { requireAdmin } from '../../../utils/auth';
+import { invalidatePublicContentCaches } from '../../../utils/cache';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -30,6 +31,8 @@ export default defineEventHandler(async (event) => {
         .where(inArray(schema.posts.id, postIds));
     }
   });
+
+  await invalidatePublicContentCaches();
 
   return {
     success: true,

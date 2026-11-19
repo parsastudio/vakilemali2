@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vakilemali
+      POSTGRES_USER: vakilemali
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
+      TZ: UTC
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vakilemali -d vakilemali"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NUXT_DATABASE_URL: postgresql://vakilemali:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/vakilemali
+      NUXT_ADMIN_AUTH_SECRET: ${NUXT_ADMIN_AUTH_SECRET}
+      NUXT_ADMIN_PASSWORD_HASH: ${NUXT_ADMIN_PASSWORD_HASH}
+      NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-https://vakilemali.com}
+      NUXT_PUBLIC_LAWYER_PHONE: ${NUXT_PUBLIC_LAWYER_PHONE:-09002450090}
+    volumes:
+      - uploads_data:/app/public/uploads
+
+volumes:
+  pg_data:
+  uploads_data:

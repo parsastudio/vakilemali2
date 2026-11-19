@@ -23,7 +23,6 @@ import { formatJalaliDate } from '~/core/date';
 import { normalizeSlug, toPersianDigits } from '~/core/normalize';
 import type { CommentStatus } from '~/domain/commentAdmin';
 import type {
-  AdminPostComment,
   AdminPostDetailDto,
   AdminPostStatus,
   RedirectTargetDto,

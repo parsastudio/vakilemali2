@@ -1,14 +1,17 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { HomePostsDtoSchema } from '~/domain/post';
 import { getDb, schema } from '../../db';
+import { CACHE_KEYS, getCachedOrCompute } from '../../utils/cache';
 import { toPostCardDto } from '../../utils/dto';
 import { publishedMainPostWhere } from '../../utils/postFilters';
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
-  const db = getDb();
 
-  const selectFields = {
+  return getCachedOrCompute(CACHE_KEYS.homePosts, 300, async () => {
+    const db = getDb();
+
+    const selectFields = {
     id: schema.posts.id,
     title: schema.posts.title,
     slug: schema.posts.slug,
@@ -31,23 +34,24 @@ export default defineEventHandler(async (event) => {
     )`,
   };
 
-  const [latestRows, popularRows] = await Promise.all([
-    db
-      .select(selectFields)
-      .from(schema.posts)
-      .where(publishedMainPostWhere())
-      .orderBy(desc(schema.posts.createdAt))
-      .limit(12),
-    db
-      .select(selectFields)
-      .from(schema.posts)
-      .where(publishedMainPostWhere())
-      .orderBy(desc(schema.posts.viewCount), desc(schema.posts.createdAt))
-      .limit(12),
-  ]);
+    const [latestRows, popularRows] = await Promise.all([
+      db
+        .select(selectFields)
+        .from(schema.posts)
+        .where(publishedMainPostWhere())
+        .orderBy(desc(schema.posts.createdAt))
+        .limit(12),
+      db
+        .select(selectFields)
+        .from(schema.posts)
+        .where(publishedMainPostWhere())
+        .orderBy(desc(schema.posts.viewCount), desc(schema.posts.createdAt))
+        .limit(12),
+    ]);
 
-  return HomePostsDtoSchema.parse({
-    latest: latestRows.map(toPostCardDto),
-    popular: popularRows.map(toPostCardDto),
+    return HomePostsDtoSchema.parse({
+      latest: latestRows.map(toPostCardDto),
+      popular: popularRows.map(toPostCardDto),
+    });
   });
 });
