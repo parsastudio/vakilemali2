@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
                   type="text"
                   placeholder="جستجو در نام فایل..."
                   class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-                />
+                >
               </div>
 
               <div v-if="isLoading" class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5">
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
                         loading="lazy"
                         decoding="async"
                         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
+                      >
                     </button>
 
                     <button
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
                   accept="image/jpeg,image/png,image/gif,image/webp"
                   class="hidden"
                   @change="handleFileSelect"
-                />
+                >
 
                 <label
                   v-if="!previewUrl"
@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
                 </label>
 
                 <div v-else class="flex flex-col items-center gap-4">
-                  <img :src="previewUrl" alt="پیش‌نمایش" class="max-h-56 rounded-xl border border-border shadow-card" />
+                  <img :src="previewUrl" alt="پیش‌نمایش" class="max-h-56 rounded-xl border border-border shadow-card">
                   <div class="flex items-center gap-3">
                     <button
                       type="button"

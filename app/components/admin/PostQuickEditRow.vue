@@ -66,7 +66,7 @@ function handleSave(): void {
           required
           :disabled="isSubmitting"
           class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-        />
+        >
       </div>
 
       <div class="md:col-span-4">
@@ -78,7 +78,7 @@ function handleSave(): void {
           required
           :disabled="isSubmitting"
           class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
-        />
+        >
       </div>
 
       <div class="md:col-span-3">
@@ -116,7 +116,7 @@ function handleSave(): void {
             :checked="selectedCategoryIds.includes(cat.id)"
             class="h-4 w-4 accent-primary"
             @change="toggleCategory(cat.id)"
-          />
+          >
           <span>{{ cat.name }}</span>
         </label>
       </div>

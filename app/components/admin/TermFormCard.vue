@@ -60,7 +60,7 @@ function handleParentChange(e: Event): void {
             placeholder="مثال: دعاوی چک"
             class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
             @input="emit('update:name', ($event.target as HTMLInputElement).value)"
-          />
+          >
         </div>
 
         <div class="space-y-1.5">
@@ -77,7 +77,7 @@ function handleParentChange(e: Event): void {
             placeholder="category-slug"
             class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
             @input="emit('update:slug', ($event.target as HTMLInputElement).value)"
-          />
+          >
         </div>
 
         <div class="space-y-1.5">

@@ -50,7 +50,10 @@ const ALLOWED_TAG_ATTRS: Record<string, Set<string>> = {
 };
 
 function isUnsafeUri(rawValue: string): boolean {
-  const cleaned = rawValue.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+  const cleaned = Array.from(rawValue)
+    .filter((ch) => ch.charCodeAt(0) > 0x20)
+    .join('')
+    .toLowerCase();
   return (
     cleaned.startsWith('javascript:') ||
     cleaned.startsWith('data:') ||

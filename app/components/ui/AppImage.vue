@@ -34,7 +34,7 @@ watch(
     :fetchpriority="priority ? 'high' : 'auto'"
     :class="imgClass"
     @error="hasError = true"
-  />
+  >
   <div
     v-else
     class="flex h-full w-full items-center justify-center bg-surface-subtle text-muted-foreground"

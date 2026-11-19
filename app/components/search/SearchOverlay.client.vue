@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
               placeholder="جستجو در مقالات (مثلا: چک، طلاق، قرارداد...)"
               class="h-6 flex-1 border-none bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-input-placeholder sm:text-base"
               @input="emit('update:query', ($event.target as HTMLInputElement).value)"
-            />
+            >
 
             <Loader2 v-if="isLoading" class="h-5 w-5 shrink-0 animate-spin text-accent" />
             <button
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
                   :src="post.thumbnail"
                   :alt="post.title"
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+                >
                 <div v-else class="flex h-full w-full items-center justify-center text-muted-foreground">
                   <Search class="h-5 w-5 opacity-40" />
                 </div>

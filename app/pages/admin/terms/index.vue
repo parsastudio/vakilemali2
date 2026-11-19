@@ -204,7 +204,7 @@ async function handleDelete(id: number): Promise<void> {
                 type="text"
                 placeholder="جستجو در نام و اسلاگ..."
                 class="h-10 w-full rounded-xl border border-input-border bg-input-bg pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-              />
+              >
             </div>
           </div>
 

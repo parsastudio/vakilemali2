@@ -69,7 +69,7 @@ watch(
           placeholder="مثال: علی رضایی"
           class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-input-focus focus:ring-2 focus:ring-primary/15"
           @input="emit('clearFeedback')"
-        />
+        >
       </div>
 
       <div class="space-y-1.5">
@@ -85,7 +85,7 @@ watch(
           placeholder="name@example.com"
           class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left text-sm text-foreground outline-none focus:border-input-focus focus:ring-2 focus:ring-primary/15"
           @input="emit('clearFeedback')"
-        />
+        >
       </div>
     </div>
 

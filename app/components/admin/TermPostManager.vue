@@ -97,7 +97,7 @@ async function detachPost(postId: number): Promise<void> {
         type="text"
         placeholder="جستجو جهت اتصال نوشته..."
         class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-      />
+      >
       <Loader2 v-if="isSearching" class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 animate-spin text-accent" />
       <Search v-else class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 

@@ -64,7 +64,7 @@ export function normalizeThumbnailPath(rawPath: string | null | undefined): stri
 
 export function decodeLegacySlug(raw: string | null | undefined, fallbackTitle: string, fallbackPrefix: string, id: number): string {
   const trimmed = stripNullBytes((raw ?? '').trim());
-  let decoded = trimmed;
+  let decoded: string;
   try {
     decoded = decodeURIComponent(trimmed);
   } catch {

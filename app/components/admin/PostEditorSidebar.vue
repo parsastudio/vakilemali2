@@ -84,7 +84,7 @@ const filteredCategories = computed(() => {
             :disabled="isSubmitting"
             class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
             @input="emit('update:slug', ($event.target as HTMLInputElement).value)"
-          />
+          >
         </div>
 
         <div v-if="!isNewPost" class="space-y-2 rounded-xl border border-dashed border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
@@ -113,7 +113,7 @@ const filteredCategories = computed(() => {
           type="text"
           placeholder="جستجو در دسته‌بندی‌ها..."
           class="w-full rounded-xl border border-input-border bg-surface-subtle py-2 pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-        />
+        >
       </div>
 
       <div class="max-h-60 space-y-1 overflow-y-auto">
@@ -127,7 +127,7 @@ const filteredCategories = computed(() => {
             :checked="categoryIds.includes(cat.id)"
             class="h-4 w-4 accent-primary"
             @change="emit('toggleCategory', cat.id)"
-          />
+          >
           <span :class="categoryIds.includes(cat.id) ? 'font-bold text-primary' : 'text-foreground'">
             {{ cat.name }}
           </span>
@@ -148,7 +148,7 @@ const filteredCategories = computed(() => {
         placeholder="جستجوی عنوان مقاله مقصد یا درج مسیر..."
         class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
         @input="emit('update:redirectUrl', ($event.target as HTMLInputElement).value)"
-      />
+      >
 
       <div
         v-if="showRedirectDropdown"
@@ -181,7 +181,7 @@ const filteredCategories = computed(() => {
       </h2>
 
       <div v-if="thumbnail" class="group relative mb-3 aspect-video w-full overflow-hidden rounded-xl border border-border">
-        <img :src="thumbnail" alt="تصویر شاخص" class="h-full w-full object-cover" />
+        <img :src="thumbnail" alt="تصویر شاخص" class="h-full w-full object-cover">
         <div class="absolute inset-0 flex items-center justify-center gap-2 bg-shell-dark/55 opacity-0 transition-opacity group-hover:opacity-100">
           <button type="button" class="rounded-full bg-surface p-2 text-primary" @click="emit('openMedia')">
             <ImageIcon class="h-4 w-4" />
@@ -213,7 +213,7 @@ const filteredCategories = computed(() => {
         placeholder="لینک تصویر..."
         class="w-full rounded-xl border border-input-border bg-surface-subtle px-3 py-2 text-left text-xs text-foreground outline-none focus:border-primary"
         @input="emit('update:thumbnail', ($event.target as HTMLInputElement).value)"
-      />
+      >
     </div>
 
     <div v-if="!isNewPost" class="rounded-2xl border border-border bg-surface p-5 shadow-card">

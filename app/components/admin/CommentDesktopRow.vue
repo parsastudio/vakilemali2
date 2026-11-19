@@ -57,7 +57,7 @@ function handleCheckboxClick(e: MouseEvent): void {
         :checked="selected"
         class="h-4 w-4 cursor-pointer accent-primary"
         @click.prevent="handleCheckboxClick"
-      />
+      >
     </td>
 
     <td class="w-56 p-4 align-top">

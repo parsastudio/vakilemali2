@@ -76,7 +76,7 @@ function handleSubmit(): void {
                 required
                 :disabled="isSubmitting"
                 class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-              />
+              >
             </div>
 
             <div class="space-y-1.5">
@@ -87,7 +87,7 @@ function handleSubmit(): void {
                 dir="ltr"
                 :disabled="isSubmitting"
                 class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left text-sm text-foreground outline-none focus:border-primary"
-              />
+              >
             </div>
           </div>
 

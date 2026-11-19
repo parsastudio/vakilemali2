@@ -105,7 +105,7 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
                 type="text"
                 placeholder="جستجوی دسته‌بندی..."
                 class="w-full rounded-lg border border-input-border bg-surface-subtle py-1.5 pr-3 pl-8 text-xs text-foreground outline-none focus:border-primary"
-              />
+              >
               <Search class="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             </div>
 

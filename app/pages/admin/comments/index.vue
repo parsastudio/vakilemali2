@@ -288,7 +288,7 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
                     :checked="shiftSelect.isAllSelected.value"
                     class="h-4 w-4 cursor-pointer accent-primary"
                     @change="shiftSelect.toggleAll(($event.target as HTMLInputElement).checked)"
-                  />
+                  >
                 </th>
                 <th class="p-4">کاربر</th>
                 <th class="p-4">متن دیدگاه</th>

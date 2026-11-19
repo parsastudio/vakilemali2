@@ -37,7 +37,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
         :checked="selected"
         class="mt-1 h-5 w-5 accent-primary"
         @change="emit('toggleSelect', post.id)"
-      />
+      >
       <div class="min-w-0 flex-1">
         <NuxtLink :to="`/admin/posts/${post.id}`" class="block font-bold text-foreground hover:text-primary">
           {{ post.title }}

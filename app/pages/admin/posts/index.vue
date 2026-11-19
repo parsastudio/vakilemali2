@@ -196,7 +196,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
             type="text"
             placeholder="عبارت جستجو..."
             class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle pr-4 pl-10 text-sm text-foreground outline-none focus:border-primary focus:bg-input-bg"
-          />
+          >
         </div>
       </div>
 
@@ -267,7 +267,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
     <template v-else>
       <div class="space-y-4 md:hidden">
         <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-bold">
-          <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll" />
+          <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll">
           <span>انتخاب همه</span>
         </label>
 
@@ -297,7 +297,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
           <thead class="border-b border-border bg-surface-subtle text-xs font-bold text-muted-foreground">
             <tr>
               <th class="w-12 p-4 text-center">
-                <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll" />
+                <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll">
               </th>
               <th class="p-4">عنوان و نامک</th>
               <th class="w-32 p-4 text-center">وضعیت</th>
@@ -333,7 +333,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
                     :checked="selectedIds.includes(post.id)"
                     class="h-4 w-4 accent-primary"
                     @change="toggleSelectOne(post.id)"
-                  />
+                  >
                 </td>
 
                 <td class="p-4">

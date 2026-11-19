@@ -202,7 +202,7 @@ async function copyAddress(): Promise<void> {
                       :disabled="inquiry.isSubmitting.value"
                       placeholder="مثال: رضا علوی"
                       class="h-12 w-full rounded-lg border border-input-border bg-input-bg px-4 text-sm text-foreground outline-none focus:border-primary"
-                    />
+                    >
                   </div>
 
                   <div class="space-y-2">
@@ -218,7 +218,7 @@ async function copyAddress(): Promise<void> {
                       :disabled="inquiry.isSubmitting.value"
                       placeholder="09123456789"
                       class="h-12 w-full rounded-lg border border-input-border bg-input-bg px-4 text-left text-sm text-foreground outline-none focus:border-primary"
-                    />
+                    >
                   </div>
                 </div>
 

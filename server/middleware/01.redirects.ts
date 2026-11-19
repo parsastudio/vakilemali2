@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
     return;
   }
 
-  let decodedPath = rawPath;
+  let decodedPath: string;
   try {
     decodedPath = decodeURIComponent(rawPath);
   } catch {

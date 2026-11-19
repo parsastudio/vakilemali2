@@ -63,7 +63,7 @@ async function handleSubmit(): Promise<void> {
                 placeholder="رمز عبور را وارد کنید..."
                 class="w-full rounded-xl border border-input-border bg-input-bg py-3 pr-4 pl-12 text-base text-foreground placeholder:text-input-placeholder focus:border-input-focus focus:ring-2 focus:ring-primary/15 focus:outline-none disabled:opacity-60"
                 @input="clearError"
-              />
+              >
               <button
                 type="button"
                 class="absolute top-1/2 left-3 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
@@ -83,7 +83,7 @@ async function handleSubmit(): Promise<void> {
                 type="checkbox"
                 class="sr-only"
                 :disabled="isSubmitting"
-              />
+              >
               <span
                 class="relative inline-flex h-7 w-13 items-center rounded-full transition-colors"
                 :class="rememberMe ? 'bg-primary' : 'bg-muted'"

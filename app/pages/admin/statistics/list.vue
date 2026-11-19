@@ -136,14 +136,14 @@ async function fetchPostChart(postId: number): Promise<void> {
               dir="ltr"
               placeholder="از: 1405/01/01"
               class="h-10 w-36 rounded-xl border border-input-border bg-input-bg px-3 text-center text-xs text-foreground outline-none focus:border-primary"
-            />
+            >
             <input
               v-model="customEndDate"
               type="text"
               dir="ltr"
               placeholder="تا: 1405/01/31"
               class="h-10 w-36 rounded-xl border border-input-border bg-input-bg px-3 text-center text-xs text-foreground outline-none focus:border-primary"
-            />
+            >
             <button
               type="submit"
               class="h-10 rounded-xl bg-secondary px-4 text-xs font-bold text-secondary-foreground transition-opacity hover:opacity-90"

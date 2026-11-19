@@ -24,7 +24,7 @@ const emit = defineEmits<{
           :checked="selected"
           class="h-4 w-4 accent-primary"
           @change="emit('toggleSelect', comment.id)"
-        />
+        >
         <div>
           <p class="text-sm font-bold text-foreground">{{ comment.authorName }}</p>
           <p class="text-[11px] text-muted-foreground">

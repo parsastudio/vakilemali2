@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'فایل یافت نشد.' });
   }
 
-  let decodedPath = rawParam;
+  let decodedPath: string;
   try {
     decodedPath = decodeURIComponent(rawParam);
   } catch {
