@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: "Vazir";
+  src: url("/fonts/Vazir-Medium.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazir";
+  src: url("/fonts/Vazir-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Core Brand & Surfaces */
+  --background: #f9fafb;
+  --surface: #ffffff;
+  --surface-subtle: #f3f4f6;
+  --foreground: #111827;
+  --primary: #1a2b4c;
+  --primary-light: #3f5fa7;
+  --primary-foreground: #ffffff;
+  --secondary: #14532d;
+  --secondary-foreground: #ffffff;
+  --accent: #c5892f;
+  --accent-hover: #b07825;
+  --accent-foreground: #ffffff;
+  --muted: #e5e7eb;
+  --muted-foreground: #6b7280;
+  --border: #e2e8f0;
+
+  /* Semantic Status */
+  --destructive: #dc2626;
+  --destructive-surface: #fef2f2;
+  --destructive-border: #fecaca;
+  --success: #16a34a;
+  --success-surface: #f0fdf4;
+  --success-border: #bbf7d0;
+  --warning: #d97706;
+  --warning-surface: #fffbeb;
+  --warning-border: #fde68a;
+
+  /* Dark CTA & Admin Shell Tokens */
+  --shell-dark: #0f172a;
+  --shell-dark-elevated: #1e293b;
+  --shell-dark-foreground: #f8fafc;
+  --shell-dark-muted: #94a3b8;
+  --cta-eitaa-start: #e77d5d;
+  --cta-eitaa-end: #d85c3d;
+  --cta-whatsapp-start: #25d366;
+  --cta-whatsapp-end: #128c7e;
+  --cta-telegram: #3db4f2;
+
+  /* Forms */
+  --input-background: #ffffff;
+  --input-border: #d1d5db;
+  --input-focus: #1a2b4c;
+  --input-placeholder: #9ca3af;
+
+  /* Typography */
+  --font-sans: "Vazir", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-elevated: 0 12px 32px -8px rgb(15 23 42 / 0.14);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-border: var(--destructive-border);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-border: var(--warning-border);
+
+  --color-shell-dark: var(--shell-dark);
+  --color-shell-dark-elevated: var(--shell-dark-elevated);
+  --color-shell-dark-foreground: var(--shell-dark-foreground);
+  --color-shell-dark-muted: var(--shell-dark-muted);
+  --color-cta-eitaa-start: var(--cta-eitaa-start);
+  --color-cta-eitaa-end: var(--cta-eitaa-end);
+  --color-cta-whatsapp-start: var(--cta-whatsapp-start);
+  --color-cta-whatsapp-end: var(--cta-whatsapp-end);
+  --color-cta-telegram: var(--cta-telegram);
+
+  --color-input-bg: var(--input-background);
+  --color-input-border: var(--input-border);
+  --color-input-focus: var(--input-focus);
+  --color-input-placeholder: var(--input-placeholder);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  body {
+    direction: rtl;
+    text-align: right;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@layer components {
+  .article-prose {
+    @apply prose max-w-none text-foreground leading-loose text-justify;
+  }
+
+  .article-prose h2,
+  .article-prose h3,
+  .article-prose h4 {
+    color: var(--primary);
+    font-weight: 700;
+    scroll-margin-top: 6rem;
+  }
+
+  .article-prose a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .article-prose a:hover {
+    text-decoration: underline;
+  }
+
+  .article-prose .table-scroll-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+  }
+
+  .article-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+
+  .article-prose th {
+    background-color: var(--surface-subtle);
+    color: var(--primary);
+    font-weight: 700;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .article-prose td {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .article-prose ul > li > p:first-of-type,
+  .article-prose ol > li > p:first-of-type {
+    margin-top: 0;
+  }
+
+  .article-prose ul > li > p:last-of-type,
+  .article-prose ol > li > p:last-of-type {
+    margin-bottom: 0;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.35s ease-out both;
+}

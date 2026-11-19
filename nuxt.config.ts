@@ -1,0 +1,65 @@
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineNuxtConfig({
+  compatibilityDate: '2025-07-15',
+  devtools: { enabled: true },
+
+  modules: ['@nuxt/image'],
+
+  css: ['~/assets/css/main.css'],
+
+  vite: {
+    plugins: [tailwindcss()],
+  },
+
+  typescript: {
+    strict: true,
+    typeCheck: 'build',
+  },
+
+  app: {
+    head: {
+      htmlAttrs: {
+        lang: 'fa',
+        dir: 'rtl',
+      },
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#f9fafb' },
+        { name: 'color-scheme', content: 'light' },
+      ],
+    },
+  },
+
+  runtimeConfig: {
+    databaseUrl: '',
+    adminPasswordHash: '',
+    adminAuthSecret: '',
+    public: {
+      siteUrl: 'https://vakilemali.com',
+      siteName: 'وکیل مالی',
+      lawyerName: 'مرضیه توانگر',
+      lawyerPhone: '09002450090',
+      eitaaId: 'vakilemali',
+    },
+  },
+
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
+    },
+  },
+
+  nitro: {
+    storage: {
+      cache: {
+        driver: 'memory',
+      },
+    },
+  },
+});
