@@ -51,7 +51,7 @@ const option = computed<ChartOption>(() => ({
     borderColor: themeColors.border,
     textStyle: {
       color: themeColors.foreground,
-      fontFamily: 'Vazir, sans-serif',
+      fontFamily: 'Vazirmatn, sans-serif',
     },
     formatter: (rawParams: unknown) => {
       const list = Array.isArray(rawParams) ? rawParams : [];

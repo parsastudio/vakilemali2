@@ -23,10 +23,19 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl',
       },
+      link: [
+        {
+          rel: 'preload',
+          as: 'font',
+          type: 'font/woff2',
+          href: '/Vazirmatn.woff2',
+          crossorigin: 'anonymous',
+        },
+      ],
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#f9fafb' },
+        { name: 'theme-color', content: '#faf9f6' },
         { name: 'color-scheme', content: 'light' },
       ],
     },
