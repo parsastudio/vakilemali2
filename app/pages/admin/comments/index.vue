@@ -3,8 +3,6 @@ import {
   CheckCircle,
   Clock,
   LayoutList,
-  Pencil,
-  Reply,
   ShieldAlert,
   Trash2,
   X,
@@ -315,52 +313,16 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
         </div>
 
         <div class="divide-y divide-border md:hidden">
-          <div
+          <AdminCommentMobileCard
             v-for="c in flatComments"
             :key="c.id"
-            class="space-y-3 p-4"
-            :class="shiftSelect.isSelected(c.id) ? 'bg-primary/5' : ''"
-          >
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  :checked="shiftSelect.isSelected(c.id)"
-                  class="h-4 w-4 accent-primary"
-                  @change="shiftSelect.handleSelect(c.id)"
-                />
-                <div>
-                  <p class="text-sm font-bold text-foreground">{{ c.authorName }}</p>
-                  <p class="text-[11px] text-muted-foreground">
-                    {{ formatJalaliDate(c.createdAt, { format: 'numeric' }) }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-1">
-                <button type="button" class="rounded-lg p-1.5 text-primary" @click="replyTarget = c">
-                  <Reply class="h-4 w-4" />
-                </button>
-                <button type="button" class="rounded-lg p-1.5 text-warning" @click="editTarget = c">
-                  <Pencil class="h-4 w-4" />
-                </button>
-                <button type="button" class="rounded-lg p-1.5 text-destructive" @click="runBulkAction('delete', [c.id])">
-                  <Trash2 class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <p class="text-sm leading-relaxed text-foreground/90">{{ c.content }}</p>
-
-            <div class="flex items-center justify-between text-xs">
-              <NuxtLink :to="`/${c.postSlug}`" class="max-w-[60%] truncate font-bold text-primary-light">
-                {{ c.postTitle }}
-              </NuxtLink>
-              <span class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-muted-foreground">
-                {{ c.status === 'approved' ? 'تایید شده' : c.status === 'spam' ? 'اسپم' : 'در انتظار' }}
-              </span>
-            </div>
-          </div>
+            :comment="c"
+            :selected="shiftSelect.isSelected(c.id)"
+            @toggle-select="shiftSelect.handleSelect($event)"
+            @reply="replyTarget = $event"
+            @edit="editTarget = $event"
+            @delete="runBulkAction('delete', [$event])"
+          />
         </div>
       </template>
     </div>

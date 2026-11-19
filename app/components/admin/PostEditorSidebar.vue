@@ -1,0 +1,275 @@
+<script setup lang="ts">
+import {
+  BarChart2,
+  Check,
+  Clock,
+  Image as ImageIcon,
+  LayoutList,
+  Link as LinkIcon,
+  MessageSquare,
+  Search,
+  Settings,
+  X,
+} from 'lucide-vue-next';
+import type { CommentStatus } from '~/domain/commentAdmin';
+import type { AdminPostInlineCommentDto, AdminPostStatus, RedirectTargetDto } from '~/domain/postAdmin';
+import type { TermPublicDto } from '~/domain/term';
+
+const props = defineProps<{
+  status: AdminPostStatus;
+  slug: string;
+  redirectUrl: string;
+  thumbnail: string;
+  categoryIds: readonly number[];
+  isNewPost: boolean;
+  isSubmitting: boolean;
+  updatedAt: string;
+  viewCount: number;
+  allCategories: readonly TermPublicDto[];
+  comments: readonly AdminPostInlineCommentDto[];
+  redirectResults: readonly RedirectTargetDto[];
+  isSearchingRedirect: boolean;
+  showRedirectDropdown: boolean;
+}>();
+
+const emit = defineEmits<{
+  'update:status': [value: AdminPostStatus];
+  'update:slug': [value: string];
+  'update:redirectUrl': [value: string];
+  'update:thumbnail': [value: string];
+  toggleCategory: [id: number];
+  openMedia: [];
+  selectRedirect: [slug: string];
+  updateCommentStatus: [commentId: number, status: CommentStatus];
+}>();
+
+const categorySearch = ref('');
+const filteredCategories = computed(() => {
+  const q = categorySearch.value.trim().toLowerCase();
+  if (!q) return props.allCategories;
+  return props.allCategories.filter((c) => c.name.toLowerCase().includes(q));
+});
+</script>
+
+<template>
+  <aside class="col-span-12 space-y-6 lg:col-span-4">
+    <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-primary">
+        <Settings class="h-4 w-4 text-accent" />
+        <span>تنظیمات انتشار</span>
+      </h2>
+
+      <div class="space-y-4">
+        <div>
+          <label class="mb-1.5 block text-xs font-bold text-muted-foreground">وضعیت نمایش</label>
+          <select
+            :value="status"
+            :disabled="isSubmitting"
+            class="w-full rounded-xl border border-input-border bg-surface-subtle px-3 py-2.5 text-sm font-bold text-foreground outline-none focus:border-primary"
+            @change="emit('update:status', ($event.target as HTMLSelectElement).value as AdminPostStatus)"
+          >
+            <option value="published">منتشر شده</option>
+            <option value="draft">پیش‌نویس</option>
+            <option value="archived">بایگانی شده</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-xs font-bold text-muted-foreground">نامک (Slug)</label>
+          <input
+            :value="slug"
+            type="text"
+            dir="ltr"
+            required
+            :disabled="isSubmitting"
+            class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
+            @input="emit('update:slug', ($event.target as HTMLInputElement).value)"
+          />
+        </div>
+
+        <div v-if="!isNewPost" class="space-y-2 rounded-xl border border-dashed border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1"><Clock class="h-3.5 w-3.5" /> آخرین ویرایش:</span>
+            <span class="font-bold text-foreground">{{ formatJalaliDate(updatedAt, { format: 'numeric' }) }}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1"><BarChart2 class="h-3.5 w-3.5" /> تعداد بازدید:</span>
+            <span class="font-bold text-primary">{{ toPersianDigits(viewCount.toLocaleString('en-US')) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-primary">
+        <LayoutList class="h-4 w-4 text-accent" />
+        <span>دسته‌بندی‌ها</span>
+      </h2>
+
+      <div class="relative mb-3">
+        <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          v-model="categorySearch"
+          type="text"
+          placeholder="جستجو در دسته‌بندی‌ها..."
+          class="w-full rounded-xl border border-input-border bg-surface-subtle py-2 pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
+        />
+      </div>
+
+      <div class="max-h-60 space-y-1 overflow-y-auto">
+        <label
+          v-for="cat in filteredCategories"
+          :key="cat.id"
+          class="flex cursor-pointer items-center gap-2.5 rounded-lg p-2 text-sm transition-colors hover:bg-surface-subtle"
+        >
+          <input
+            type="checkbox"
+            :checked="categoryIds.includes(cat.id)"
+            class="h-4 w-4 accent-primary"
+            @change="emit('toggleCategory', cat.id)"
+          />
+          <span :class="categoryIds.includes(cat.id) ? 'font-bold text-primary' : 'text-foreground'">
+            {{ cat.name }}
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="relative rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-3 flex items-center gap-2 text-base font-bold text-primary">
+        <LinkIcon class="h-4 w-4 text-accent" />
+        <span>تنظیمات ریدارکت (۳۰۱)</span>
+      </h2>
+
+      <input
+        :value="redirectUrl"
+        type="text"
+        autocomplete="off"
+        placeholder="جستجوی عنوان مقاله مقصد یا درج مسیر..."
+        class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+        @input="emit('update:redirectUrl', ($event.target as HTMLInputElement).value)"
+      />
+
+      <div
+        v-if="showRedirectDropdown"
+        class="mt-2 max-h-52 overflow-y-auto rounded-xl border border-border bg-surface shadow-elevated"
+      >
+        <div v-if="isSearchingRedirect" class="p-4 text-center text-xs text-muted-foreground">
+          در حال جستجو...
+        </div>
+        <button
+          v-for="target in redirectResults"
+          v-else-if="redirectResults.length > 0"
+          :key="target.id"
+          type="button"
+          class="flex w-full flex-col border-b border-border px-3 py-2.5 text-right last:border-b-0 hover:bg-surface-subtle"
+          @click="emit('selectRedirect', target.slug)"
+        >
+          <span class="truncate text-xs font-bold text-foreground">{{ target.title }}</span>
+          <span dir="ltr" class="truncate text-left font-mono text-[11px] text-muted-foreground">/{{ target.slug }}</span>
+        </button>
+        <div v-else class="p-4 text-center text-xs text-muted-foreground">
+          نتیجه‌ای یافت نشد.
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-primary">
+        <ImageIcon class="h-4 w-4 text-accent" />
+        <span>تصویر شاخص</span>
+      </h2>
+
+      <div v-if="thumbnail" class="group relative mb-3 aspect-video w-full overflow-hidden rounded-xl border border-border">
+        <img :src="thumbnail" alt="تصویر شاخص" class="h-full w-full object-cover" />
+        <div class="absolute inset-0 flex items-center justify-center gap-2 bg-shell-dark/55 opacity-0 transition-opacity group-hover:opacity-100">
+          <button type="button" class="rounded-full bg-surface p-2 text-primary" @click="emit('openMedia')">
+            <ImageIcon class="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            class="rounded-full bg-destructive p-2 text-primary-foreground"
+            @click="emit('update:thumbnail', '')"
+          >
+            <X class="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <button
+        v-else
+        type="button"
+        class="mb-3 flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        @click="emit('openMedia')"
+      >
+        <ImageIcon class="h-8 w-8 opacity-60" />
+        <span class="text-xs font-bold">انتخاب از کتابخانه رسانه</span>
+      </button>
+
+      <input
+        :value="thumbnail"
+        type="text"
+        dir="ltr"
+        placeholder="لینک تصویر..."
+        class="w-full rounded-xl border border-input-border bg-surface-subtle px-3 py-2 text-left text-xs text-foreground outline-none focus:border-primary"
+        @input="emit('update:thumbnail', ($event.target as HTMLInputElement).value)"
+      />
+    </div>
+
+    <div v-if="!isNewPost" class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-primary">
+        <MessageSquare class="h-4 w-4 text-accent" />
+        <span>دیدگاه‌های این نوشته ({{ toPersianDigits(comments.length) }})</span>
+      </h2>
+
+      <div v-if="comments.length === 0" class="py-4 text-center text-xs text-muted-foreground">
+        هنوز دیدگاهی ثبت نشده است.
+      </div>
+
+      <div v-else class="max-h-72 space-y-3 overflow-y-auto">
+        <div
+          v-for="c in comments"
+          :key="c.id"
+          class="rounded-xl border border-border bg-surface-subtle p-3 text-xs"
+        >
+          <div class="mb-1.5 flex items-center justify-between">
+            <strong class="text-foreground">{{ c.authorName }}</strong>
+            <span
+              class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+              :class="
+                c.status === 'approved'
+                  ? 'bg-success-surface text-success'
+                  : c.status === 'pending'
+                    ? 'bg-warning-surface text-warning'
+                    : 'bg-destructive-surface text-destructive'
+              "
+            >
+              {{ c.status === 'approved' ? 'تایید' : c.status === 'pending' ? 'در انتظار' : 'اسپم' }}
+            </span>
+          </div>
+          <p class="mb-2 line-clamp-2 text-muted-foreground">{{ c.content }}</p>
+          <div class="flex justify-end gap-1.5">
+            <button
+              v-if="c.status !== 'approved'"
+              type="button"
+              class="rounded-md bg-success-surface p-1 text-success"
+              title="تایید"
+              @click="emit('updateCommentStatus', c.id, 'approved')"
+            >
+              <Check class="h-3.5 w-3.5" />
+            </button>
+            <button
+              v-if="c.status !== 'spam'"
+              type="button"
+              class="rounded-md bg-destructive-surface p-1 text-destructive"
+              title="اسپم"
+              @click="emit('updateCommentStatus', c.id, 'spam')"
+            >
+              <X class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</template>

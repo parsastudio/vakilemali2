@@ -281,55 +281,14 @@ function statusBadgeClass(st: AdminPostStatus): string {
             @save="handleQuickEditSave"
           />
 
-          <div
+          <AdminPostMobileCard
             v-else
-            class="overflow-hidden rounded-2xl border bg-surface shadow-card"
-            :class="selectedIds.includes(post.id) ? 'border-primary' : 'border-border'"
-          >
-            <div class="flex items-start gap-3 p-4">
-              <input
-                type="checkbox"
-                :checked="selectedIds.includes(post.id)"
-                class="mt-1 h-5 w-5 accent-primary"
-                @change="toggleSelectOne(post.id)"
-              />
-              <div class="min-w-0 flex-1">
-                <NuxtLink :to="`/admin/posts/${post.id}`" class="block font-bold text-foreground hover:text-primary">
-                  {{ post.title }}
-                </NuxtLink>
-                <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <span class="rounded-md border px-2 py-0.5 text-[11px] font-bold" :class="statusBadgeClass(post.status)">
-                    {{ statusBadgeLabel(post.status) }}
-                  </span>
-                  <span class="text-xs text-muted-foreground">
-                    {{ formatJalaliDate(post.createdAt, { format: 'numeric' }) }}
-                  </span>
-                  <span class="text-xs font-bold text-primary">
-                    {{ toPersianDigits(post.viewCount) }} بازدید
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-4 divide-x divide-x-reverse border-t border-border text-xs font-bold">
-              <button type="button" class="flex flex-col items-center gap-1 py-2.5 text-warning" @click="editingPostId = post.id">
-                <Zap class="h-4 w-4" />
-                <span>سریع</span>
-              </button>
-              <NuxtLink :to="`/admin/posts/${post.id}`" class="flex flex-col items-center gap-1 py-2.5 text-primary">
-                <Edit class="h-4 w-4" />
-                <span>ویرایش</span>
-              </NuxtLink>
-              <NuxtLink :to="`/${post.slug}`" target="_blank" class="flex flex-col items-center gap-1 py-2.5 text-success">
-                <Eye class="h-4 w-4" />
-                <span>نمایش</span>
-              </NuxtLink>
-              <button type="button" class="flex flex-col items-center gap-1 py-2.5 text-destructive" @click="runBulkAction('delete', [post.id])">
-                <Trash2 class="h-4 w-4" />
-                <span>حذف</span>
-              </button>
-            </div>
-          </div>
+            :post="post"
+            :selected="selectedIds.includes(post.id)"
+            @toggle-select="toggleSelectOne"
+            @quick-edit="editingPostId = $event"
+            @delete="runBulkAction('delete', [$event])"
+          />
         </template>
       </div>
 

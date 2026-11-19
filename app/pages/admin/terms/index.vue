@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import {
   Edit2,
-  Eraser,
   FileText,
   FolderTree,
-  Link2,
-  Loader2,
-  Plus,
-  Save,
   Search,
-  Tag,
   Trash2,
 } from 'lucide-vue-next';
 import { normalizeSlug } from '~/core/normalize';
@@ -175,87 +169,19 @@ async function handleDelete(id: number): Promise<void> {
 
     <div class="flex flex-col items-start gap-6 lg:flex-row">
       <div class="w-full lg:sticky lg:top-6 lg:w-96 lg:shrink-0">
-        <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-          <div class="flex items-center justify-between bg-primary px-5 py-4 text-primary-foreground">
-            <h2 class="flex items-center gap-2 text-base font-bold">
-              <Edit2 v-if="selectedTerm" class="h-4 w-4 text-accent" />
-              <Plus v-else class="h-4 w-4 text-accent" />
-              <span>{{ selectedTerm ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید' }}</span>
-            </h2>
-
-            <button
-              v-if="selectedTerm"
-              type="button"
-              class="inline-flex items-center gap-1 rounded-lg bg-primary-light/30 px-3 py-1 text-xs font-bold hover:bg-primary-light/50"
-              @click="startCreate"
-            >
-              <Eraser class="h-3.5 w-3.5" />
-              <span>انصراف</span>
-            </button>
-          </div>
-
-          <div class="space-y-5 p-5">
-            <form class="space-y-4" @submit.prevent="handleSubmit">
-              <div class="space-y-1.5">
-                <label class="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <Tag class="h-3.5 w-3.5 text-accent" />
-                  <span>عنوان دسته‌بندی</span>
-                </label>
-                <input
-                  :value="form.name"
-                  type="text"
-                  required
-                  :disabled="isSubmitting"
-                  placeholder="مثال: دعاوی چک"
-                  class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-                  @input="handleNameInput(($event.target as HTMLInputElement).value)"
-                />
-              </div>
-
-              <div class="space-y-1.5">
-                <label class="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <Link2 class="h-3.5 w-3.5 text-accent" />
-                  <span>نامک (Slug)</span>
-                </label>
-                <input
-                  v-model="form.slug"
-                  type="text"
-                  dir="ltr"
-                  required
-                  :disabled="isSubmitting"
-                  placeholder="category-slug"
-                  class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
-                />
-              </div>
-
-              <div class="space-y-1.5">
-                <label class="text-xs font-bold text-foreground">والد (Parent)</label>
-                <select
-                  v-model="form.parentId"
-                  :disabled="isSubmitting"
-                  class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-                >
-                  <option :value="null">-- ریشه (بدون والد) --</option>
-                  <option v-for="opt in parentOptions" :key="opt.id" :value="opt.id">
-                    {{ '› '.repeat(opt.depth) }}{{ opt.name }}
-                  </option>
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                :disabled="isSubmitting"
-                class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-card hover:bg-primary-light disabled:opacity-60"
-              >
-                <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-                <Save v-else class="h-4 w-4" />
-                <span>{{ selectedTerm ? 'ذخیره تغییرات' : 'افزودن دسته‌بندی' }}</span>
-              </button>
-            </form>
-
-            <AdminTermPostManager v-if="selectedTerm" :term-id="selectedTerm.id" />
-          </div>
-        </div>
+        <AdminTermFormCard
+          :selected-term="selectedTerm"
+          :name="form.name"
+          :slug="form.slug"
+          :parent-id="form.parentId"
+          :parent-options="parentOptions"
+          :is-submitting="isSubmitting"
+          @update:name="handleNameInput"
+          @update:slug="form.slug = $event"
+          @update:parent-id="form.parentId = $event"
+          @reset="startCreate"
+          @submit="handleSubmit"
+        />
       </div>
 
       <div class="min-w-0 flex-1">
