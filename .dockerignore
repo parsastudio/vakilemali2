@@ -7,5 +7,10 @@ node_modules
 .env.*
 !.env.example
 backups/*.sql
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/isr-cache/*
+!storage/isr-cache/.gitkeep
+.github
 coverage
 .fastagent
