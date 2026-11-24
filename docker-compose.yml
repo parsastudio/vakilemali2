@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: vakilemali
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
       TZ: UTC
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./backups/vakilemali_pg_backup_20261119_215054.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -17,7 +19,10 @@ services:
       retries: 5
 
   web:
-    image: ${APP_IMAGE:?لطفاً مقدار APP_IMAGE را در فایل .env وارد کنید}
+    image: ${APP_IMAGE:-vakilemali2:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
     restart: unless-stopped
     depends_on:
