@@ -79,3 +79,65 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare compose payload and image name
+        run: |
+          echo "COMPOSE_B64=$(base64 -w 0 docker-compose.yml)" >> "$GITHUB_ENV"
+          LOWER_REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "GHCR_IMAGE=ghcr.io/${LOWER_REPO}:latest" >> "$GITHUB_ENV"
+
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_IMAGE: ${{ env.GHCR_IMAGE }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/vakilemali2' }}
+          COMPOSE_B64: ${{ env.COMPOSE_B64 }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: GHCR_ACTOR,GHCR_TOKEN,GHCR_IMAGE,DEPLOY_PATH,COMPOSE_B64
+          script: |
+            set -eu
+            TARGET_DIR="${DEPLOY_PATH:-/var/www/vakilemali2}"
+            mkdir -p "$TARGET_DIR/storage/uploads" "$TARGET_DIR/storage/isr-cache" "$TARGET_DIR/backups"
+            cd "$TARGET_DIR"
+
+            if [ ! -f .env ]; then
+              echo "ERROR: .env file not found in $TARGET_DIR"
+              exit 1
+            fi
+
+            if [ "$(id -u)" = "0" ]; then
+              chown -R 1000:1000 "$TARGET_DIR/storage"
+            fi
+
+            echo "$COMPOSE_B64" | base64 -d > docker-compose.yml
+
+            if grep -q '^APP_IMAGE=' .env; then
+              sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$GHCR_IMAGE|" .env
+            else
+              printf '\nAPP_IMAGE=%s\n' "$GHCR_IMAGE" >> .env
+            fi
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+            docker compose pull web
+            docker compose up -d --remove-orphans
+
+            rm -rf "$TARGET_DIR/storage/isr-cache"/*
+            docker image prune -f >/dev/null 2>&1 || true
