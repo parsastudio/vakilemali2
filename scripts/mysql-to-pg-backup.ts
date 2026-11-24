@@ -189,9 +189,12 @@ async function runMigrationBackup(): Promise<void> {
     );
 
     if (shouldApply) {
-      const pgUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL;
+      const fallbackUrl = process.env.POSTGRES_PASSWORD
+        ? `postgresql://${encodeURIComponent(process.env.POSTGRES_USER || 'vakilemali')}:${encodeURIComponent(process.env.POSTGRES_PASSWORD)}@${process.env.POSTGRES_HOST || '127.0.0.1'}:${process.env.POSTGRES_PORT || '5432'}/${encodeURIComponent(process.env.POSTGRES_DB || 'vakilemali')}`
+        : '';
+      const pgUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL || fallbackUrl;
       if (!pgUrl) {
-        throw new Error('برای اجرای مستقیم (--apply)، مقدار NUXT_DATABASE_URL باید در محیط تنظیم شده باشد.');
+        throw new Error('برای اجرای مستقیم (--apply)، مقدار NUXT_DATABASE_URL یا POSTGRES_PASSWORD باید تنظیم شده باشد.');
       }
       console.log('Applying generated SQL backup to target PostgreSQL database...');
       const pgClient = postgres(pgUrl, { max: 1 });

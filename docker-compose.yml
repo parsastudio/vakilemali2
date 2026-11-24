@@ -3,8 +3,8 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: vakilemali
-      POSTGRES_USER: vakilemali
+      POSTGRES_DB: ${POSTGRES_DB:-vakilemali}
+      POSTGRES_USER: ${POSTGRES_USER:-vakilemali}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
       TZ: UTC
     ports:
@@ -31,7 +31,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      NUXT_DATABASE_URL: postgresql://vakilemali:${POSTGRES_PASSWORD:?لطفاً POSTGRES_PASSWORD را در فایل .env وارد کنید}@postgres:5432/vakilemali
+      NUXT_DATABASE_URL: ${NUXT_DATABASE_URL:-postgresql://${POSTGRES_USER:-vakilemali}:${POSTGRES_PASSWORD:?لطفاً POSTGRES_PASSWORD را در فایل .env وارد کنید}@postgres:5432/${POSTGRES_DB:-vakilemali}}
       NUXT_ADMIN_AUTH_SECRET: ${NUXT_ADMIN_AUTH_SECRET:?لطفاً NUXT_ADMIN_AUTH_SECRET را در فایل .env وارد کنید}
       NUXT_ADMIN_PASSWORD_HASH: ${NUXT_ADMIN_PASSWORD_HASH:?لطفاً NUXT_ADMIN_PASSWORD_HASH را در فایل .env وارد کنید}
       NUXT_UPLOADS_DIR: /app/storage/uploads
