@@ -18,6 +18,7 @@ services:
 
   web:
     image: ${APP_IMAGE:?لطفاً مقدار APP_IMAGE را در فایل .env وارد کنید}
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
     restart: unless-stopped
     depends_on:
       postgres:

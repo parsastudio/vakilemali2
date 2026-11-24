@@ -102,7 +102,7 @@ jobs:
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_IMAGE: ${{ env.GHCR_IMAGE }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/vakilemali2' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/next/vakilemali2' }}
           COMPOSE_B64: ${{ env.COMPOSE_B64 }}
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -112,7 +112,7 @@ jobs:
           envs: GHCR_ACTOR,GHCR_TOKEN,GHCR_IMAGE,DEPLOY_PATH,COMPOSE_B64
           script: |
             set -eu
-            TARGET_DIR="${DEPLOY_PATH:-/var/www/vakilemali2}"
+            TARGET_DIR="${DEPLOY_PATH:-/home/next/vakilemali2}"
             mkdir -p "$TARGET_DIR/storage/uploads" "$TARGET_DIR/storage/isr-cache" "$TARGET_DIR/backups"
             cd "$TARGET_DIR"
 
@@ -121,17 +121,19 @@ jobs:
               exit 1
             fi
 
-            if [ "$(id -u)" = "0" ]; then
-              chown -R 1000:1000 "$TARGET_DIR/storage"
-            fi
-
             echo "$COMPOSE_B64" | base64 -d > docker-compose.yml
 
-            if grep -q '^APP_IMAGE=' .env; then
-              sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$GHCR_IMAGE|" .env
-            else
-              printf '\nAPP_IMAGE=%s\n' "$GHCR_IMAGE" >> .env
-            fi
+            upsert_env() {
+              if grep -q "^$1=" .env; then
+                sed -i "s|^$1=.*|$1=$2|" .env
+              else
+                printf '\n%s=%s\n' "$1" "$2" >> .env
+              fi
+            }
+
+            upsert_env "APP_IMAGE" "$GHCR_IMAGE"
+            upsert_env "APP_UID" "$(id -u)"
+            upsert_env "APP_GID" "$(id -g)"
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
