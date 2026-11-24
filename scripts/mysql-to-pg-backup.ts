@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
@@ -18,6 +19,31 @@ import {
   sanitizeLegacyPostViews,
   sanitizeLegacyTerms,
 } from '~/core/migrationSanitizer';
+
+function loadDotEnvIfPresent(): void {
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!existsSync(envPath)) return;
+
+  const content = readFileSync(envPath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx <= 0) continue;
+
+    const key = line.slice(0, eqIdx).trim();
+    if (!key || process.env[key] !== undefined) continue;
+
+    let value = line.slice(eqIdx + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
 
 async function getTableColumns(conn: mysql.Connection, dbName: string, tableName: string): Promise<Set<string>> {
   const [rows] = await conn.query<RowDataPacket[]>(
@@ -44,6 +70,7 @@ function formatBackupFilename(date = new Date()): string {
 }
 
 async function runMigrationBackup(): Promise<void> {
+  loadDotEnvIfPresent();
   const shouldApply = process.argv.includes('--apply');
 
   const mysqlHost = process.env.SOURCE_MYSQL_HOST || 'localhost';

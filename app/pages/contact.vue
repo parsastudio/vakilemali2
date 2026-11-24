@@ -37,6 +37,12 @@ const form = reactive<{
 const isCopied = ref(false);
 const inquiry = useContactInquiry();
 
+const whatsappHref = computed(() => {
+  const digits = config.public.lawyerPhone.replace(/\D/g, '');
+  const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
+  return `https://wa.me/${e164}`;
+});
+
 async function handleSubmit(): Promise<void> {
   const ok = await inquiry.submitInquiry({
     name: form.name,
@@ -95,7 +101,7 @@ async function copyAddress(): Promise<void> {
 
                 <div class="grid grid-cols-2 gap-3">
                   <a
-                    href="https://wa.me/989002450090"
+                    :href="whatsappHref"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"

@@ -1,4 +1,4 @@
-export { normalizeThumbnailPath } from '~/core/migrationHelpers';
+export { normalizeLegacyContentHtml, normalizeThumbnailPath } from '~/core/migrationHelpers';
 export {
   sanitizeLegacyComments,
   sanitizeLegacyPosts,

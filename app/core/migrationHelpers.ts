@@ -62,6 +62,14 @@ export function normalizeThumbnailPath(rawPath: string | null | undefined): stri
   return pathOnly.slice(0, 500);
 }
 
+export function normalizeLegacyContentHtml(rawHtml: string | null | undefined): string {
+  if (!rawHtml) return '';
+  return stripNullBytes(rawHtml)
+    .replace(/https?:\/\/(?:www\.)?vakilemali\.com\/wp-content\/uploads\//gi, '/uploads/')
+    .replace(/\/wp-content\/uploads\//gi, '/uploads/')
+    .replace(/(src=["'])https?:\/\/(?:www\.)?vakilemali\.com\/uploads\//gi, '$1/uploads/');
+}
+
 export function decodeLegacySlug(raw: string | null | undefined, fallbackTitle: string, fallbackPrefix: string, id: number): string {
   const trimmed = stripNullBytes((raw ?? '').trim());
   let decoded: string;

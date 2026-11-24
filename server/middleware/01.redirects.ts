@@ -33,6 +33,11 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, encodeURI(staticTarget), 301);
   }
 
+  if (decodedPath.startsWith('/wp-content/uploads/')) {
+    const assetPath = decodedPath.slice('/wp-content/uploads/'.length);
+    return sendRedirect(event, encodeURI(`/uploads/${assetPath}`), 301);
+  }
+
   if (decodedPath === '/') {
     const legacyPostIdRaw = url.searchParams.get('p');
     if (legacyPostIdRaw && /^\d+$/.test(legacyPostIdRaw)) {

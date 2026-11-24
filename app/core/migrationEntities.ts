@@ -18,6 +18,7 @@ import {
 import {
   decodeLegacySlug,
   ensureUniqueSlug,
+  normalizeLegacyContentHtml,
   normalizeOptionalString,
   normalizeThumbnailPath,
   parseMysqlDateOnly,
@@ -75,7 +76,7 @@ export function sanitizeLegacyPosts(rows: RawMysqlPost[], nowIso = new Date().to
         id: row.id,
         title,
         slug,
-        content: stripNullBytes(row.content ?? ''),
+        content: normalizeLegacyContentHtml(row.content),
         excerpt: normalizeOptionalString(row.excerpt),
         thumbnail: normalizeThumbnailPath(row.thumbnail),
         videoLink: normalizeOptionalString(row.video_link),

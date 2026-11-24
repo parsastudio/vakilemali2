@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   escapePgLiteral,
   generatePostgresBackupSql,
+  normalizeLegacyContentHtml,
   normalizeThumbnailPath,
   sanitizeLegacyComments,
   sanitizeLegacyPosts,
@@ -18,6 +19,18 @@ describe('core/migrationSanitizer', () => {
     expect(normalizeThumbnailPath('2024/05/check.webp')).toBe('/uploads/2024/05/check.webp');
     expect(normalizeThumbnailPath('/uploads/logo.webp')).toBe('/uploads/logo.webp');
     expect(normalizeThumbnailPath('   ')).toBeNull();
+  });
+
+  it('normalizes legacy wp-content and absolute upload image URLs inside post HTML content', () => {
+    const rawHtml =
+      '<p>متن <img src="https://vakilemali.com/wp-content/uploads/2024/05/a.webp" alt="a" /></p>' +
+      '<p><img src="https://www.vakilemali.com/uploads/2024/06/b.jpg" /></p>' +
+      '<a href="https://vakilemali.com/chek-bargashi">لینک مقاله</a>';
+
+    const cleaned = normalizeLegacyContentHtml(rawHtml);
+    expect(cleaned).toContain('src="/uploads/2024/05/a.webp"');
+    expect(cleaned).toContain('src="/uploads/2024/06/b.jpg"');
+    expect(cleaned).toContain('href="https://vakilemali.com/chek-bargashi"');
   });
 
   it('sanitizes posts, deduplicates slugs, and replaces empty redirectUrl with null', () => {

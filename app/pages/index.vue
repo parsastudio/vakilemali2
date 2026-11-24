@@ -18,6 +18,12 @@ const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/post
 const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت مقالات صفحه اصلی.' : null));
 
+const whatsappHref = computed(() => {
+  const digits = config.public.lawyerPhone.replace(/\D/g, '');
+  const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
+  return `https://wa.me/${e164}`;
+});
+
 const stats = [
   { value: '+۱۳ سال', label: 'تجربه وکالت مستمر در کانون وکلا' },
   { value: '۹۶٪', label: 'نرخ موفقیت مستند در سامانه ثنا' },
@@ -220,7 +226,7 @@ const stats = [
 
             <div class="grid grid-cols-2 gap-3">
               <a
-                href="https://wa.me/989002450090"
+                :href="whatsappHref"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
