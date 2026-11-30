@@ -38,8 +38,8 @@ services:
       NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-https://vakilemali.com}
       NUXT_PUBLIC_LAWYER_PHONE: ${NUXT_PUBLIC_LAWYER_PHONE:-09002450090}
     volumes:
-      - ./storage/uploads:/app/storage/uploads
-      - ./storage/isr-cache:/app/storage/isr-cache
+      - ${HOST_UPLOADS_DIR:-./storage/uploads}:/app/storage/uploads
+      - ${HOST_ISR_CACHE_DIR:-./storage/isr-cache}:/app/storage/isr-cache
 
 volumes:
   pg_data:
