@@ -158,7 +158,7 @@ async function deleteInquiry(id: number): Promise<void> {
             <a
               :href="`tel:${item.phone}`"
               dir="ltr"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold tabular-nums text-primary hover:bg-primary hover:text-primary-foreground"
             >
               <Phone class="h-3.5 w-3.5" />
               <span>{{ toPersianDigits(item.phone) }}</span>

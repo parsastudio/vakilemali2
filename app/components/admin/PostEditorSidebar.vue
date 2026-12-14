@@ -82,7 +82,7 @@ const filteredCategories = computed(() => {
             dir="ltr"
             required
             :disabled="isSubmitting"
-            class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
+            class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-left text-sm text-foreground outline-none focus:border-primary"
             @input="emit('update:slug', ($event.target as HTMLInputElement).value)"
           >
         </div>
@@ -166,7 +166,7 @@ const filteredCategories = computed(() => {
           @click="emit('selectRedirect', target.slug)"
         >
           <span class="truncate text-xs font-bold text-foreground">{{ target.title }}</span>
-          <span dir="ltr" class="truncate text-left font-mono text-[11px] text-muted-foreground">/{{ target.slug }}</span>
+          <span dir="ltr" class="truncate text-left text-[11px] text-muted-foreground">/{{ target.slug }}</span>
         </button>
         <div v-else class="p-4 text-center text-xs text-muted-foreground">
           نتیجه‌ای یافت نشد.

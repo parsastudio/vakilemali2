@@ -68,7 +68,7 @@ function handleCheckboxClick(e: MouseEvent): void {
         </div>
         <div class="min-w-0">
           <p class="truncate text-sm font-bold text-foreground">{{ comment.authorName }}</p>
-          <p dir="ltr" class="truncate text-right font-mono text-xs text-muted-foreground">
+          <p dir="ltr" class="truncate text-right text-xs text-muted-foreground">
             {{ comment.authorEmail || '-' }}
           </p>
         </div>

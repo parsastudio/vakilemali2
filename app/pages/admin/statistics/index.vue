@@ -109,10 +109,10 @@ const isLoading = computed(() => status.value === 'pending');
             class="grid grid-cols-5 items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-surface-subtle"
           >
             <div class="col-span-3 truncate font-bold text-foreground">{{ cat.name }}</div>
-            <div class="text-center font-mono text-xs text-muted-foreground">
+            <div class="text-center text-xs tabular-nums text-muted-foreground">
               {{ toPersianDigits(cat.postCount) }}
             </div>
-            <div class="text-center font-mono text-xs font-bold text-accent">
+            <div class="text-center text-xs font-bold tabular-nums text-accent">
               {{ toPersianDigits(cat.totalViews.toLocaleString('en-US')) }}
             </div>
           </div>

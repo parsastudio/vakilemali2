@@ -61,7 +61,7 @@ const currentItems = computed(() => props.topPosts[activeTab.value] ?? []);
         class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-surface-subtle"
       >
         <span class="truncate font-bold text-foreground">{{ post.title }}</span>
-        <span class="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs font-bold text-primary">
+        <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold tabular-nums text-primary">
           <Eye class="h-3.5 w-3.5 text-accent" />
           <span>{{ toPersianDigits(post.views.toLocaleString('en-US')) }}</span>
         </span>

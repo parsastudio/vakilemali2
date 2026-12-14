@@ -227,7 +227,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                   <ArrowUpRight class="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" />
                 </NuxtLink>
               </td>
-              <td class="p-4 text-center font-mono text-base font-bold text-primary">
+              <td class="p-4 text-center text-base font-bold tabular-nums text-primary">
                 {{ toPersianDigits(post.periodViews.toLocaleString('en-US')) }}
               </td>
               <td class="p-4 text-center">

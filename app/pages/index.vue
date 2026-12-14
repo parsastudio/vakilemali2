@@ -131,7 +131,7 @@ const stats = [
           class="group flex flex-col justify-between border-b border-l border-border bg-surface p-6 transition-colors hover:bg-surface-subtle/60"
         >
           <div>
-            <span class="mb-4 block font-mono text-xs font-bold text-accent">
+            <span class="mb-4 block text-xs font-bold tabular-nums text-accent">
               {{ toPersianDigits(String(idx + 1).padStart(2, '0')) }}
             </span>
             <h3 class="mb-2 text-lg font-bold text-primary transition-colors group-hover:text-accent">

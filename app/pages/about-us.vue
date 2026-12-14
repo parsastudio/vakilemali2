@@ -133,7 +133,7 @@ const specialties = [
             :key="step.num"
             class="bg-surface p-6 md:p-8"
           >
-            <span class="mb-3 block font-mono text-sm font-bold text-accent">{{ step.num }}</span>
+            <span class="mb-3 block text-sm font-bold tabular-nums text-accent">{{ step.num }}</span>
             <h3 class="mb-2 text-lg font-bold text-primary">{{ step.title }}</h3>
             <p class="text-sm leading-7 text-muted-foreground">{{ step.desc }}</p>
           </div>

@@ -68,6 +68,7 @@ const option = computed<ChartOption>(() => ({
     axisLabel: {
       color: themeColors.mutedForeground,
       fontSize: 11,
+      fontFamily: 'Vazirmatn, sans-serif',
     },
   },
   yAxis: {
@@ -82,6 +83,7 @@ const option = computed<ChartOption>(() => ({
     axisLabel: {
       color: themeColors.mutedForeground,
       fontSize: 11,
+      fontFamily: 'Vazirmatn, sans-serif',
       formatter: (val: number) => toPersianDigits(val),
     },
   },

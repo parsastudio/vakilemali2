@@ -259,7 +259,7 @@ async function handleDelete(id: number): Promise<void> {
                     </div>
                   </td>
 
-                  <td dir="ltr" class="hidden p-4 text-right font-mono text-xs text-muted-foreground md:table-cell">
+                  <td dir="ltr" class="hidden p-4 text-right text-xs text-muted-foreground md:table-cell">
                     {{ term.slug }}
                   </td>
 

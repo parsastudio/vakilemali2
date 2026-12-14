@@ -75,7 +75,7 @@ function handleParentChange(e: Event): void {
             required
             :disabled="isSubmitting"
             placeholder="category-slug"
-            class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
+            class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-left text-sm text-foreground outline-none focus:border-primary"
             @input="emit('update:slug', ($event.target as HTMLInputElement).value)"
           >
         </div>

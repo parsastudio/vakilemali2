@@ -452,7 +452,7 @@ onBeforeRouteLeave(() => {
               required
               :disabled="isSubmitting"
               placeholder="کد HTML محتوای مقاله را وارد کنید..."
-              class="h-[480px] w-full rounded-xl border border-input-border bg-input-bg p-4 text-left font-mono text-sm text-foreground outline-none focus:border-primary"
+              class="h-[480px] w-full rounded-xl border border-input-border bg-input-bg p-4 text-left text-sm text-foreground outline-none focus:border-primary"
               @input="markDirty"
             />
 
@@ -481,7 +481,7 @@ onBeforeRouteLeave(() => {
               dir="ltr"
               :disabled="isSubmitting"
               placeholder="کد embed ویدیو..."
-              class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-left font-mono text-xs text-foreground outline-none focus:border-primary"
+              class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-left text-xs text-foreground outline-none focus:border-primary"
               @input="markDirty"
             />
           </div>

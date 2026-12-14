@@ -58,8 +58,8 @@
   --input-placeholder: #a8a29e;
 
   /* Typography */
-  --font-sans: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Vazirmatn", sans-serif;
+  --font-mono: "Vazirmatn", monospace;
 
   /* Radii */
   --radius-sm: 0.25rem;

@@ -342,7 +342,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
                   <NuxtLink :to="`/admin/posts/${post.id}`" class="line-clamp-1 font-bold text-foreground hover:text-primary">
                     {{ post.title }}
                   </NuxtLink>
-                  <p dir="ltr" class="mt-0.5 truncate text-right font-mono text-xs text-muted-foreground">
+                  <p dir="ltr" class="mt-0.5 truncate text-right text-xs text-muted-foreground">
                     /{{ post.slug }}
                   </p>
                 </td>
@@ -368,7 +368,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
                   </div>
                 </td>
 
-                <td class="p-4 text-center font-mono text-sm font-bold text-foreground">
+                <td class="p-4 text-center text-sm font-bold tabular-nums text-foreground">
                   {{ toPersianDigits(post.viewCount.toLocaleString('en-US')) }}
                 </td>
 
