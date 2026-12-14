@@ -14,6 +14,7 @@ useSeoMeta({
 
 const route = useRoute();
 const router = useRouter();
+const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const activePeriod = computed<StatsPeriod>(() => {
   const p = route.query.period;
@@ -34,6 +35,7 @@ const { data, status, error, refresh } = await useFetch<StatsListDto>('/api/admi
     endDate: typeof route.query.endDate === 'string' ? route.query.endDate : '',
   })),
   watch: [() => route.fullPath],
+  onResponseError: onAdminResponseError,
 });
 
 const isLoading = computed(() => status.value === 'pending');
@@ -73,7 +75,7 @@ async function fetchPostChart(postId: number): Promise<void> {
   modalLoading.value = true;
   modalError.value = null;
   try {
-    modalSeries.value = await $fetch<PostChartSeriesDto>(`/api/admin/stats/posts/${postId}`, {
+    modalSeries.value = await adminRequest<PostChartSeriesDto>(`/api/admin/stats/posts/${postId}`, {
       query: { period: activePeriod.value },
     });
   } catch {

@@ -55,6 +55,7 @@ export function useAuth() {
       });
       session.value = result;
       isHydrated.value = true;
+      clearNuxtData();
       await navigateTo('/admin/statistics');
       return true;
     } catch (error: unknown) {
@@ -78,7 +79,17 @@ export function useAuth() {
       session.value = { authenticated: false, role: null };
       isHydrated.value = true;
       isSubmitting.value = false;
+      clearNuxtData();
       await navigateTo('/');
+    }
+  }
+
+  async function handleUnauthorized(): Promise<void> {
+    session.value = { authenticated: false, role: null };
+    isHydrated.value = true;
+    clearNuxtData();
+    if (useRoute().path !== '/login') {
+      await navigateTo('/login');
     }
   }
 
@@ -95,6 +106,7 @@ export function useAuth() {
     fetchSession,
     login,
     logout,
+    handleUnauthorized,
     clearError,
   };
 }

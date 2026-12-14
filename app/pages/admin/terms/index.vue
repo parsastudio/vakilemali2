@@ -21,11 +21,15 @@ useSeoMeta({
 });
 
 const toast = useAdminToast();
+const { adminRequest, onAdminResponseError } = useAdminApi();
 const searchQuery = ref('');
 
 const { data, status, error, refresh } = await useFetch<{ terms: AdminTermItemDto[] }>(
   '/api/admin/terms',
-  { key: 'admin-terms-list' },
+  {
+    key: 'admin-terms-list',
+    onResponseError: onAdminResponseError,
+  },
 );
 
 const isLoading = computed(() => status.value === 'pending');
@@ -101,7 +105,7 @@ async function handleSubmit(): Promise<void> {
 
   try {
     if (editingTermId.value !== null) {
-      const res = await $fetch<{ message: string }>(`/api/admin/terms/${editingTermId.value}`, {
+      const res = await adminRequest<{ message: string }>(`/api/admin/terms/${editingTermId.value}`, {
         method: 'PUT',
         body: {
           name: form.name,
@@ -111,7 +115,7 @@ async function handleSubmit(): Promise<void> {
       });
       toast.success(res.message);
     } else {
-      const res = await $fetch<{ message: string }>('/api/admin/terms', {
+      const res = await adminRequest<{ message: string }>('/api/admin/terms', {
         method: 'POST',
         body: {
           name: form.name,
@@ -137,7 +141,7 @@ async function handleDelete(id: number): Promise<void> {
 
   isSubmitting.value = true;
   try {
-    const res = await $fetch<{ message: string }>(`/api/admin/terms/${id}`, {
+    const res = await adminRequest<{ message: string }>(`/api/admin/terms/${id}`, {
       method: 'DELETE',
     });
     toast.success(res.message);

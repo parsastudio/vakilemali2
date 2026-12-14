@@ -29,6 +29,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
 const config = useRuntimeConfig();
+const { adminRequest } = useAdminApi();
 
 const rawId = computed(() => String(route.params.id ?? ''));
 const isNewPost = computed(() => rawId.value === 'new');
@@ -58,8 +59,6 @@ const postMeta = reactive({
   comments: [] as AdminPostInlineCommentDto[],
 });
 
-const isLoading = ref(!isNewPost.value);
-const loadError = ref<string | null>(null);
 const isSubmitting = ref(false);
 const activeEditorTab = ref<'html' | 'visual'>('html');
 const isMediaOpen = ref(false);
@@ -71,48 +70,85 @@ const isSearchingRedirect = ref(false);
 const showRedirectDropdown = ref(false);
 let redirectTimer: ReturnType<typeof setTimeout> | null = null;
 
-const { data: termsData } = await useFetch<{ terms: TermPublicDto[] }>('/api/terms', {
-  key: 'admin-editor-terms',
-});
-const allCategories = computed(() => termsData.value?.terms ?? []);
-
-async function loadPost(): Promise<void> {
-  if (isNewPost.value) {
-    isLoading.value = false;
+function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
+  if (!detail) {
+    form.title = '';
+    form.slug = '';
+    form.content = '';
+    form.excerpt = '';
+    form.thumbnail = '';
+    form.status = 'published';
+    form.approved = false;
+    form.videoLink = '';
+    form.redirectUrl = '';
+    form.categoryIds = [];
+    postMeta.id = 0;
+    postMeta.viewCount = 0;
+    postMeta.updatedAt = '';
+    postMeta.comments = [];
     isDirty.value = false;
     return;
   }
 
-  isLoading.value = true;
-  loadError.value = null;
-  try {
-    const detail = await $fetch<AdminPostDetailDto>(`/api/admin/posts/${rawId.value}`);
-    form.title = detail.title;
-    form.slug = detail.slug;
-    form.content = detail.content;
-    form.excerpt = detail.excerpt ?? '';
-    form.thumbnail = detail.thumbnail ?? '';
-    form.status = detail.status;
-    form.approved = detail.approved;
-    form.videoLink = detail.videoLink ?? '';
-    form.redirectUrl = detail.redirectUrl ?? '';
-    form.categoryIds = [...detail.categoryIds];
+  form.title = detail.title;
+  form.slug = detail.slug;
+  form.content = detail.content;
+  form.excerpt = detail.excerpt ?? '';
+  form.thumbnail = detail.thumbnail ?? '';
+  form.status = detail.status;
+  form.approved = detail.approved;
+  form.videoLink = detail.videoLink ?? '';
+  form.redirectUrl = detail.redirectUrl ?? '';
+  form.categoryIds = [...detail.categoryIds];
 
-    postMeta.id = detail.id;
-    postMeta.viewCount = detail.viewCount;
-    postMeta.updatedAt = detail.updatedAt;
-    postMeta.comments = detail.comments;
-    await nextTick();
-    isDirty.value = false;
-  } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    loadError.value = fetchErr?.data?.message || 'خطا در بارگذاری اطلاعات نوشته.';
-  } finally {
-    isLoading.value = false;
-  }
+  postMeta.id = detail.id;
+  postMeta.viewCount = detail.viewCount;
+  postMeta.updatedAt = detail.updatedAt;
+  postMeta.comments = detail.comments;
+  isDirty.value = false;
 }
 
-await loadPost();
+const [
+  { data: termsData },
+  {
+    data: postDetailData,
+    status: postFetchStatus,
+    error: postFetchError,
+    refresh: refreshPostDetail,
+  },
+] = await Promise.all([
+  useFetch<{ terms: TermPublicDto[] }>('/api/terms', {
+    key: 'admin-editor-terms',
+  }),
+  useAsyncData<AdminPostDetailDto | null>(
+    `admin-post-detail-${rawId.value}`,
+    async () => {
+      if (isNewPost.value) return null;
+      return adminRequest<AdminPostDetailDto>(`/api/admin/posts/${rawId.value}`);
+    },
+    { watch: [rawId] },
+  ),
+]);
+
+const allCategories = computed(() => termsData.value?.terms ?? []);
+const isLoading = computed(() => !isNewPost.value && postFetchStatus.value === 'pending');
+const loadError = computed(() => {
+  if (isNewPost.value || !postFetchError.value) return null;
+  const fetchErr = postFetchError.value as { data?: { message?: string } };
+  return fetchErr?.data?.message || 'خطا در بارگذاری اطلاعات نوشته.';
+});
+
+watch(
+  postDetailData,
+  (detail) => {
+    applyDetail(detail);
+  },
+  { immediate: true },
+);
+
+async function loadPost(): Promise<void> {
+  await refreshPostDetail();
+}
 
 function markDirty(): void {
   isDirty.value = true;
@@ -155,7 +191,7 @@ function handleRedirectInput(value: string): void {
   showRedirectDropdown.value = true;
   redirectTimer = setTimeout(async () => {
     try {
-      const res = await $fetch<{ posts: RedirectTargetDto[] }>('/api/admin/posts/search-targets', {
+      const res = await adminRequest<{ posts: RedirectTargetDto[] }>('/api/admin/posts/search-targets', {
         query: { q: value.trim() },
       });
       redirectResults.value = res.posts;
@@ -184,7 +220,7 @@ async function handleSave(): Promise<void> {
 
   try {
     if (isNewPost.value) {
-      const res = await $fetch<{ postId: number; message: string }>('/api/admin/posts', {
+      const res = await adminRequest<{ postId: number; message: string }>('/api/admin/posts', {
         method: 'POST',
         body: payload,
       });
@@ -192,7 +228,7 @@ async function handleSave(): Promise<void> {
       toast.success(res.message);
       await router.replace(`/admin/posts/${res.postId}`);
     } else {
-      const res = await $fetch<{ message: string }>(`/api/admin/posts/${postMeta.id}`, {
+      const res = await adminRequest<{ message: string }>(`/api/admin/posts/${postMeta.id}`, {
         method: 'PUT',
         body: payload,
       });
@@ -214,7 +250,7 @@ async function handleDeletePost(): Promise<void> {
 
   isSubmitting.value = true;
   try {
-    await $fetch('/api/admin/posts/bulk', {
+    await adminRequest('/api/admin/posts/bulk', {
       method: 'POST',
       body: { action: 'delete', postIds: [postMeta.id] },
     });
@@ -231,7 +267,7 @@ async function handleDeletePost(): Promise<void> {
 async function handleCommentStatus(commentId: number, nextStatus: CommentStatus): Promise<void> {
   if (isSubmitting.value) return;
   try {
-    await $fetch(`/api/admin/comments/${commentId}/status`, {
+    await adminRequest(`/api/admin/comments/${commentId}/status`, {
       method: 'PATCH',
       body: { status: nextStatus },
     });

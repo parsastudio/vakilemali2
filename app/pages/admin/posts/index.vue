@@ -21,6 +21,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
 const statusInput = ref<AdminPostStatusFilter>(
@@ -47,6 +48,7 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
       status: currentStatus.value,
     })),
     watch: [currentPage, currentQ, currentStatus],
+    onResponseError: onAdminResponseError,
   }),
   useFetch<{ terms: TermPublicDto[] }>('/api/terms', { key: 'admin-all-terms' }),
 ]);
@@ -105,7 +107,7 @@ async function runBulkAction(action: 'published' | 'draft' | 'archived' | 'delet
 
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>('/api/admin/posts/bulk', {
+    const res = await adminRequest<{ message: string }>('/api/admin/posts/bulk', {
       method: 'POST',
       body: { action, postIds: ids },
     });
@@ -132,9 +134,9 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
   if (isMutating.value) return;
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>(`/api/admin/posts/${postId}/quick-edit`, {
+    const res = await adminRequest<{ message: string }>(`/api/admin/posts/${postId}/quick-edit`, {
       method: 'PATCH',
-      body: payload,
+      body: { ...payload },
     });
     toast.success(res.message);
     editingPostId.value = null;

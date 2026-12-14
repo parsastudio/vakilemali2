@@ -29,6 +29,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const currentStatus = computed<AdminCommentStatusFilter>(() => {
@@ -45,6 +46,7 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
       status: currentStatus.value,
     })),
     watch: [currentPage, currentStatus],
+    onResponseError: onAdminResponseError,
   },
 );
 
@@ -102,7 +104,7 @@ async function runBulkAction(
 
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>('/api/admin/comments/bulk', {
+    const res = await adminRequest<{ message: string }>('/api/admin/comments/bulk', {
       method: 'POST',
       body: { action, commentIds: [...ids] },
     });
@@ -121,9 +123,9 @@ async function handleEditSave(id: number, payload: EditCommentInput): Promise<vo
   if (isMutating.value) return;
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>(`/api/admin/comments/${id}`, {
+    const res = await adminRequest<{ message: string }>(`/api/admin/comments/${id}`, {
       method: 'PATCH',
-      body: payload,
+      body: { ...payload },
     });
     toast.success(res.message);
     editTarget.value = null;
@@ -140,9 +142,9 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
   if (isMutating.value) return;
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>('/api/admin/comments/reply', {
+    const res = await adminRequest<{ message: string }>('/api/admin/comments/reply', {
       method: 'POST',
-      body: payload,
+      body: { ...payload },
     });
     toast.success(res.message);
     replyTarget.value = null;

@@ -20,6 +20,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const currentStatus = computed<InquiryStatusFilter>(() => {
@@ -36,6 +37,7 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
       status: currentStatus.value,
     })),
     watch: [currentPage, currentStatus],
+    onResponseError: onAdminResponseError,
   },
 );
 
@@ -64,7 +66,7 @@ async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void
   if (isMutating.value) return;
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>(`/api/admin/inquiries/${id}/status`, {
+    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/status`, {
       method: 'PATCH',
       body: { status: nextStatus },
     });
@@ -83,7 +85,7 @@ async function deleteInquiry(id: number): Promise<void> {
 
   isMutating.value = true;
   try {
-    const res = await $fetch<{ message: string }>(`/api/admin/inquiries/${id}`, {
+    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}`, {
       method: 'DELETE',
     });
     toast.success(res.message);

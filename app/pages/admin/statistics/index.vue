@@ -12,10 +12,13 @@ useSeoMeta({
   robots: 'noindex, nofollow',
 });
 
+const { onAdminResponseError } = useAdminApi();
+
 const { data, status, error, refresh } = await useFetch<DashboardOverviewDto>(
   '/api/admin/stats/overview',
   {
     key: 'admin-stats-overview',
+    onResponseError: onAdminResponseError,
   },
 );
 
