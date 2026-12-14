@@ -116,7 +116,7 @@ async function copyAddress(): Promise<void> {
                     rel="noopener noreferrer"
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
                   >
-                    <MessageSquare class="h-4 w-4 text-accent" />
+                    <UiEitaaIcon class="h-4 w-4 text-accent" />
                     <span>پیام‌رسان ایتا</span>
                   </a>
                 </div>

@@ -55,6 +55,7 @@ const eitaaHref = computed(() => `https://eitaa.com/${props.eitaaId}`);
             rel="noopener noreferrer"
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
           >
+            <UiEitaaIcon class="h-4 w-4 text-accent" />
             <span>ارسال مدارک و گفتگو در ایتا</span>
             <ArrowLeft class="h-4 w-4" />
           </a>

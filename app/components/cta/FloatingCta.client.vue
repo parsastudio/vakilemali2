@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare, Phone, X } from 'lucide-vue-next';
+import { Phone, X } from 'lucide-vue-next';
 import { getCategoryCtaCopy } from '~/core/ctaContent';
 
 const props = withDefaults(
@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
         >
-          <MessageSquare class="h-3.5 w-3.5 text-accent" />
+          <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
           <span>پیام در ایتا</span>
         </a>
 

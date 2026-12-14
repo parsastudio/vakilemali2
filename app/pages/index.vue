@@ -241,7 +241,7 @@ const stats = [
                 rel="noopener noreferrer"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
               >
-                <MessageSquare class="h-4 w-4 text-accent" />
+                <UiEitaaIcon class="h-4 w-4 text-accent" />
                 <span>پیام‌رسان ایتا</span>
               </a>
             </div>
