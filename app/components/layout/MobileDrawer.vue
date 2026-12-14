@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Phone, X } from 'lucide-vue-next';
+import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
   isOpen: boolean;
@@ -8,6 +9,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
+  trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
 const navLinks = [
@@ -81,6 +83,7 @@ onBeforeUnmount(() => {
         <a
           :href="`tel:${lawyerPhone}`"
           class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground"
+          @click="emit('trackCta', 'phone', 'mobile_drawer')"
         >
           <Phone class="h-4 w-4 text-accent" />
           <span dir="ltr" class="tabular-nums">{{ lawyerPhone }}</span>

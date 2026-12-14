@@ -4,7 +4,8 @@ import {
   getTehranDateKey,
   jalaliToGregorianDateKey,
 } from '~/core/date';
-import type { ContentTrendPoint, StatsPeriod } from '~/domain/stats';
+import { toPersianDigits } from '~/core/normalize';
+import type { ContentTrendPoint, StatsPeriod, TrafficTrendPoint } from '~/domain/stats';
 
 export interface ResolvedStatsRange {
   startDate: string;
@@ -113,4 +114,40 @@ export function aggregateJalaliContentTrend(
       label: value.label,
       count: value.count,
     }));
+}
+
+export function mergeDailyTrafficTrends(
+  primaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
+  secondaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
+): TrafficTrendPoint[] {
+  const byDate = new Map<string, number>();
+
+  for (const row of primaryRows) {
+    byDate.set(row.viewDate, (byDate.get(row.viewDate) ?? 0) + row.views);
+  }
+  for (const row of secondaryRows) {
+    byDate.set(row.viewDate, (byDate.get(row.viewDate) ?? 0) + row.views);
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([dateKey, views]) => ({
+      dateKey,
+      jalaliLabel: formatShortJalaliDayMonth(dateKey),
+      views,
+    }));
+}
+
+export function formatDurationSecondsFa(totalSeconds: number): string {
+  const clean = Math.max(0, Math.round(totalSeconds));
+  if (clean === 0) return '—';
+  const minutes = Math.floor(clean / 60);
+  const seconds = clean % 60;
+  if (minutes === 0) {
+    return `${toPersianDigits(seconds)} ثانیه`;
+  }
+  if (seconds === 0) {
+    return `${toPersianDigits(minutes)} دقیقه`;
+  }
+  return `${toPersianDigits(minutes)} دقیقه و ${toPersianDigits(seconds)} ثانیه`;
 }

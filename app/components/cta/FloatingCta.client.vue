@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Phone, X } from 'lucide-vue-next';
 import { getCategoryCtaCopy } from '~/core/ctaContent';
+import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = withDefaults(
   defineProps<{
@@ -13,6 +14,10 @@ const props = withDefaults(
     categorySlug: 'default',
   },
 );
+
+const emit = defineEmits<{
+  trackCta: [channel: CtaChannel, placement: CtaPlacement];
+}>();
 
 const SCROLL_TRIGGER = 260;
 const HIDDEN_PREFIXES = ['/contact', '/login', '/admin'];
@@ -72,6 +77,7 @@ onBeforeUnmount(() => {
         <a
           :href="phoneHref"
           class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
+          @click="emit('trackCta', 'phone', 'floating_cta')"
         >
           <Phone class="h-3.5 w-3.5 text-accent" />
           <span>تماس</span>
@@ -82,6 +88,7 @@ onBeforeUnmount(() => {
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+          @click="emit('trackCta', 'eitaa', 'floating_cta')"
         >
           <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
           <span>پیام در ایتا</span>

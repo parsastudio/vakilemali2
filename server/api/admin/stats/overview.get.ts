@@ -1,6 +1,12 @@
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import {
+  CTA_CHANNEL_LABELS,
+  CTA_PLACEMENT_LABELS,
+  STATIC_PAGE_LABELS,
+} from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { aggregateJalaliContentTrend, shiftTehranDateKey } from '~/core/statsUtils';
+import type { CtaChannel, CtaPlacement, StaticPageKey } from '~/domain/analytics';
 import { DashboardOverviewDtoSchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -12,8 +18,19 @@ export default defineEventHandler(async (event) => {
 
   const [
     [totalPostsRow],
-    [totalViewsRow],
-    [todayViewsRow],
+    [totalPostViewsRow],
+    [totalPageViewsAllTimeRow],
+    [todayPostViewsRow],
+    [todayPageViewsRow],
+    [todayConversionsRow],
+    [monthPostAggregateRow],
+    [monthPageAggregateRow],
+    monthPageRows,
+    ctaByChannelRows,
+    ctaByPlacementRows,
+    topConvertingRawRows,
+    topSearchRows,
+    zeroSearchRows,
     [approvedCommentsRow],
     [pendingCommentsRow],
     mainPostDates,
@@ -32,9 +49,105 @@ export default defineEventHandler(async (event) => {
       .from(schema.posts)
       .where(eq(schema.posts.status, 'published')),
     db
+      .select({ total: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int` })
+      .from(schema.pageViews),
+    db
       .select({ total: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int` })
       .from(schema.postViews)
       .where(eq(schema.postViews.viewDate, tehranToday)),
+    db
+      .select({ total: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int` })
+      .from(schema.pageViews)
+      .where(eq(schema.pageViews.viewDate, tehranToday)),
+    db
+      .select({ total: sql<number>`COUNT(*)::int` })
+      .from(schema.ctaEvents)
+      .where(eq(schema.ctaEvents.eventDate, tehranToday)),
+    db
+      .select({
+        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+        google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
+        social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
+        direct: sql<number>`COALESCE(SUM(${schema.postViews.directViews}), 0)::int`,
+        mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
+        desktop: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
+      })
+      .from(schema.postViews)
+      .where(gte(schema.postViews.viewDate, monthStart)),
+    db
+      .select({
+        google: sql<number>`COALESCE(SUM(${schema.pageViews.googleViews}), 0)::int`,
+        social: sql<number>`COALESCE(SUM(${schema.pageViews.socialViews}), 0)::int`,
+        direct: sql<number>`COALESCE(SUM(${schema.pageViews.directViews}), 0)::int`,
+        mobile: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
+        desktop: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
+      })
+      .from(schema.pageViews)
+      .where(gte(schema.pageViews.viewDate, monthStart)),
+    db
+      .select({
+        pageKey: schema.pageViews.pageKey,
+        views: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
+      })
+      .from(schema.pageViews)
+      .where(gte(schema.pageViews.viewDate, monthStart))
+      .groupBy(schema.pageViews.pageKey),
+    db
+      .select({
+        channel: schema.ctaEvents.channel,
+        clicks: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(gte(schema.ctaEvents.eventDate, monthStart))
+      .groupBy(schema.ctaEvents.channel)
+      .orderBy(desc(sql`COUNT(*)`)),
+    db
+      .select({
+        placement: schema.ctaEvents.placement,
+        clicks: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(gte(schema.ctaEvents.eventDate, monthStart))
+      .groupBy(schema.ctaEvents.placement)
+      .orderBy(desc(sql`COUNT(*)`)),
+    db
+      .select({
+        targetPostId: sql<number>`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})::int`,
+        conversions: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(
+        and(
+          gte(schema.ctaEvents.eventDate, monthStart),
+          sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId}) IS NOT NULL`,
+        ),
+      )
+      .groupBy(sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})`)
+      .orderBy(desc(sql`COUNT(*)`))
+      .limit(5),
+    db
+      .select({
+        query: schema.searchQueries.query,
+        searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
+        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
+      })
+      .from(schema.searchQueries)
+      .where(gte(schema.searchQueries.searchDate, monthStart))
+      .groupBy(schema.searchQueries.query)
+      .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
+      .limit(8),
+    db
+      .select({
+        query: schema.searchQueries.query,
+        searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
+        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
+      })
+      .from(schema.searchQueries)
+      .where(and(gte(schema.searchQueries.searchDate, monthStart), eq(schema.searchQueries.lastResultCount, 0)))
+      .groupBy(schema.searchQueries.query)
+      .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
+      .limit(8),
     db
       .select({ total: sql<number>`COUNT(*)::int` })
       .from(schema.comments)
@@ -116,14 +229,111 @@ export default defineEventHandler(async (event) => {
       .limit(3),
   ]);
 
+  const convertingPostIds = topConvertingRawRows.map((r) => r.targetPostId);
+  const convertingPostDetailsMap = new Map<
+    number,
+    { title: string; slug: string; views: number; avgEngagedSeconds: number }
+  >();
+
+  if (convertingPostIds.length > 0) {
+    const [postMetaRows, postStatRows] = await Promise.all([
+      db
+        .select({
+          id: schema.posts.id,
+          title: schema.posts.title,
+          slug: schema.posts.slug,
+        })
+        .from(schema.posts)
+        .where(inArray(schema.posts.id, convertingPostIds)),
+      db
+        .select({
+          postId: schema.postViews.postId,
+          views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+          engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+          totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .where(
+          and(
+            inArray(schema.postViews.postId, convertingPostIds),
+            gte(schema.postViews.viewDate, monthStart),
+          ),
+        )
+        .groupBy(schema.postViews.postId),
+    ]);
+
+    const statByPostId = new Map(postStatRows.map((s) => [s.postId, s]));
+    for (const meta of postMetaRows) {
+      const s = statByPostId.get(meta.id);
+      const avgSec =
+        s && s.engagedReads > 0 ? Math.round(s.totalEngagedSeconds / s.engagedReads) : 0;
+      convertingPostDetailsMap.set(meta.id, {
+        title: meta.title,
+        slug: meta.slug,
+        views: s?.views ?? 0,
+        avgEngagedSeconds: avgSec,
+      });
+    }
+  }
+
+  const todayPostViews = todayPostViewsRow?.total ?? 0;
+  const todayPageViews = todayPageViewsRow?.total ?? 0;
+  const monthEngagedReads = monthPostAggregateRow?.engagedReads ?? 0;
+  const monthTotalSeconds = monthPostAggregateRow?.totalEngagedSeconds ?? 0;
+
   return DashboardOverviewDtoSchema.parse({
     kpis: {
       totalPosts: totalPostsRow?.total ?? 0,
-      todayViews: todayViewsRow?.total ?? 0,
-      totalViews: totalViewsRow?.total ?? 0,
+      todayViews: todayPostViews + todayPageViews,
+      todayPostViews,
+      todayPageViews,
+      totalViews: (totalPostViewsRow?.total ?? 0) + (totalPageViewsAllTimeRow?.total ?? 0),
+      todayConversions: todayConversionsRow?.total ?? 0,
+      monthAvgEngagedSeconds:
+        monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
       approvedComments: approvedCommentsRow?.total ?? 0,
       pendingComments: pendingCommentsRow?.total ?? 0,
     },
+    channelBreakdown: {
+      google: (monthPostAggregateRow?.google ?? 0) + (monthPageAggregateRow?.google ?? 0),
+      social: (monthPostAggregateRow?.social ?? 0) + (monthPageAggregateRow?.social ?? 0),
+      direct: (monthPostAggregateRow?.direct ?? 0) + (monthPageAggregateRow?.direct ?? 0),
+    },
+    deviceBreakdown: {
+      mobile: (monthPostAggregateRow?.mobile ?? 0) + (monthPageAggregateRow?.mobile ?? 0),
+      desktop: (monthPostAggregateRow?.desktop ?? 0) + (monthPageAggregateRow?.desktop ?? 0),
+    },
+    pageBreakdown: (Object.keys(STATIC_PAGE_LABELS) as StaticPageKey[]).map((key) => ({
+      pageKey: key,
+      label: STATIC_PAGE_LABELS[key],
+      views: monthPageRows.find((r) => r.pageKey === key)?.views ?? 0,
+    })),
+    ctaByChannel: ctaByChannelRows.map((row) => ({
+      channel: row.channel as CtaChannel,
+      label: CTA_CHANNEL_LABELS[row.channel as CtaChannel],
+      clicks: row.clicks,
+    })),
+    ctaByPlacement: ctaByPlacementRows.map((row) => ({
+      placement: row.placement as CtaPlacement,
+      label: CTA_PLACEMENT_LABELS[row.placement as CtaPlacement],
+      clicks: row.clicks,
+    })),
+    topConvertingPosts: topConvertingRawRows
+      .map((row) => {
+        const meta = convertingPostDetailsMap.get(row.targetPostId);
+        if (!meta) return null;
+        return {
+          id: row.targetPostId,
+          title: meta.title,
+          slug: meta.slug,
+          views: meta.views,
+          conversions: row.conversions,
+          avgEngagedSeconds: meta.avgEngagedSeconds,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null),
+    topSearchQueries: topSearchRows,
+    zeroResultQueries: zeroSearchRows,
     contentTrend: aggregateJalaliContentTrend(mainPostDates.map((r) => r.createdAt)),
     categoryPerformance: categoryRows.map((cat) => ({
       id: cat.id,

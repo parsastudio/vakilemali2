@@ -4,6 +4,9 @@ const route = useRoute();
 const { isAuthenticated, isSubmitting, logout } = useAuth();
 const { editPostId } = useCurrentEditPost();
 const search = useSearch();
+const analytics = useAnalytics();
+
+analytics.startPageTracking();
 
 const isSearchOpen = ref(false);
 const isMobileMenuOpen = ref(false);
@@ -33,12 +36,14 @@ function handleCloseSearch(): void {
       :current-path="route.path"
       @open-search="isSearchOpen = true"
       @open-menu="isMobileMenuOpen = true"
+      @track-cta="analytics.trackCta"
     />
 
     <LayoutMobileDrawer
       :is-open="isMobileMenuOpen"
       :lawyer-phone="config.public.lawyerPhone"
       @close="isMobileMenuOpen = false"
+      @track-cta="analytics.trackCta"
     />
 
     <SearchOverlay
@@ -63,6 +68,7 @@ function handleCloseSearch(): void {
       :site-name="config.public.siteName"
       :lawyer-name="config.public.lawyerName"
       :lawyer-phone="config.public.lawyerPhone"
+      @track-cta="analytics.trackCta"
     />
   </div>
 </template>

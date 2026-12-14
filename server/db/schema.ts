@@ -17,6 +17,32 @@ export const postStatusEnum = pgEnum('post_status', ['published', 'draft', 'arch
 export const postTypeEnum = pgEnum('post_type', ['post', 'page']);
 export const commentStatusEnum = pgEnum('comment_status', ['pending', 'approved', 'spam']);
 export const inquiryStatusEnum = pgEnum('inquiry_status', ['new', 'reviewed', 'archived']);
+export const pageKeyEnum = pgEnum('page_key', ['home', 'articles', 'about-us', 'contact']);
+export const analyticsSourceEnum = pgEnum('analytics_source', [
+  'google',
+  'social',
+  'referral',
+  'direct',
+]);
+export const analyticsDeviceEnum = pgEnum('analytics_device', ['mobile', 'desktop']);
+export const ctaChannelEnum = pgEnum('cta_channel', [
+  'phone',
+  'eitaa',
+  'whatsapp',
+  'contact_form',
+]);
+export const ctaPlacementEnum = pgEnum('cta_placement', [
+  'header',
+  'footer',
+  'mobile_drawer',
+  'article_cta',
+  'floating_cta',
+  'home_hero',
+  'home_bottom',
+  'about_hero',
+  'about_cta',
+  'contact_page',
+]);
 
 export const posts = pgTable(
   'posts',
@@ -101,10 +127,72 @@ export const postViews = pgTable(
       .references(() => posts.id, { onDelete: 'cascade' }),
     viewDate: date('view_date', { mode: 'string' }).notNull(),
     viewCount: integer('view_count').notNull().default(0),
+    engagedReads: integer('engaged_reads').notNull().default(0),
+    totalEngagedSeconds: integer('total_engaged_seconds').notNull().default(0),
+    googleViews: integer('google_views').notNull().default(0),
+    socialViews: integer('social_views').notNull().default(0),
+    directViews: integer('direct_views').notNull().default(0),
+    mobileViews: integer('mobile_views').notNull().default(0),
+    desktopViews: integer('desktop_views').notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.postId, table.viewDate] }),
     index('idx_post_views_date').on(table.viewDate),
+  ],
+);
+
+export const pageViews = pgTable(
+  'page_views',
+  {
+    pageKey: pageKeyEnum('page_key').notNull(),
+    viewDate: date('view_date', { mode: 'string' }).notNull(),
+    viewCount: integer('view_count').notNull().default(0),
+    googleViews: integer('google_views').notNull().default(0),
+    socialViews: integer('social_views').notNull().default(0),
+    directViews: integer('direct_views').notNull().default(0),
+    mobileViews: integer('mobile_views').notNull().default(0),
+    desktopViews: integer('desktop_views').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.pageKey, table.viewDate] }),
+    index('idx_page_views_date').on(table.viewDate),
+  ],
+);
+
+export const ctaEvents = pgTable(
+  'cta_events',
+  {
+    id: serial('id').primaryKey(),
+    eventDate: date('event_date', { mode: 'string' }).notNull(),
+    channel: ctaChannelEnum('channel').notNull(),
+    placement: ctaPlacementEnum('placement').notNull(),
+    pageKey: varchar('page_key', { length: 32 }).notNull(),
+    postId: integer('post_id').references(() => posts.id, { onDelete: 'set null' }),
+    attributedPostId: integer('attributed_post_id').references(() => posts.id, {
+      onDelete: 'set null',
+    }),
+    sourceChannel: analyticsSourceEnum('source_channel').notNull().default('direct'),
+    deviceType: analyticsDeviceEnum('device_type').notNull().default('desktop'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_cta_events_date').on(table.eventDate),
+    index('idx_cta_events_post').on(table.postId),
+    index('idx_cta_events_attributed').on(table.attributedPostId),
+  ],
+);
+
+export const searchQueries = pgTable(
+  'search_queries',
+  {
+    query: varchar('query', { length: 120 }).notNull(),
+    searchDate: date('search_date', { mode: 'string' }).notNull(),
+    searchCount: integer('search_count').notNull().default(1),
+    lastResultCount: integer('last_result_count').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.query, table.searchDate] }),
+    index('idx_search_queries_date').on(table.searchDate),
   ],
 );
 
@@ -117,6 +205,8 @@ export const contactInquiries = pgTable(
     subject: varchar('subject', { length: 120 }).notNull().default('other'),
     message: text('message').notNull().default(''),
     ipAddress: varchar('ip_address', { length: 64 }),
+    sourcePostId: integer('source_post_id').references(() => posts.id, { onDelete: 'set null' }),
+    sourceChannel: analyticsSourceEnum('source_channel'),
     status: inquiryStatusEnum('status').notNull().default('new'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -127,6 +217,29 @@ export const postsRelations = relations(posts, ({ many }) => ({
   postTerms: many(postTerms),
   comments: many(comments),
   views: many(postViews),
+  ctaEvents: many(ctaEvents, { relationName: 'ctaDirectPost' }),
+  attributedCtaEvents: many(ctaEvents, { relationName: 'ctaAttributedPost' }),
+  inquiries: many(contactInquiries),
+}));
+
+export const ctaEventsRelations = relations(ctaEvents, ({ one }) => ({
+  post: one(posts, {
+    fields: [ctaEvents.postId],
+    references: [posts.id],
+    relationName: 'ctaDirectPost',
+  }),
+  attributedPost: one(posts, {
+    fields: [ctaEvents.attributedPostId],
+    references: [posts.id],
+    relationName: 'ctaAttributedPost',
+  }),
+}));
+
+export const contactInquiriesRelations = relations(contactInquiries, ({ one }) => ({
+  sourcePost: one(posts, {
+    fields: [contactInquiries.sourcePostId],
+    references: [posts.id],
+  }),
 }));
 
 export const termsRelations = relations(terms, ({ one, many }) => ({

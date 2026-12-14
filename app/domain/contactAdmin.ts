@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AnalyticsSourceSchema } from '~/domain/analytics';
 import { PaginationMetaSchema } from '~/domain/common';
 
 export const InquiryStatusSchema = z.enum(['new', 'reviewed', 'archived']);
@@ -21,6 +22,10 @@ export const AdminInquiryDtoSchema = z.object({
   subject: z.string(),
   message: z.string(),
   status: InquiryStatusSchema,
+  sourcePostId: z.number().int().positive().nullable(),
+  sourcePostTitle: z.string().nullable(),
+  sourcePostSlug: z.string().nullable(),
+  sourceChannel: AnalyticsSourceSchema.nullable(),
   createdAt: z.string(),
 });
 export type AdminInquiryDto = z.infer<typeof AdminInquiryDtoSchema>;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Phone, ShieldCheck } from 'lucide-vue-next';
 import { getCategoryCtaCopy } from '~/core/ctaContent';
+import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = withDefaults(
   defineProps<{
@@ -9,12 +10,18 @@ const props = withDefaults(
     lawyerName: string;
     lawyerTitle?: string;
     categorySlug?: string | null;
+    placement?: CtaPlacement;
   }>(),
   {
     lawyerTitle: 'وکیل پایه یک دادگستری • عضو کانون وکلا از ۱۳۹۰',
     categorySlug: 'default',
+    placement: 'article_cta',
   },
 );
+
+const emit = defineEmits<{
+  trackCta: [channel: CtaChannel, placement: CtaPlacement];
+}>();
 
 const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => `tel:${props.phoneNumber.replace(/\D/g, '')}`);
@@ -54,6 +61,7 @@ const eitaaHref = computed(() => `https://eitaa.com/${props.eitaaId}`);
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+            @click="emit('trackCta', 'eitaa', placement)"
           >
             <UiEitaaIcon class="h-4 w-4 text-accent" />
             <span>ارسال مدارک و گفتگو در ایتا</span>
@@ -63,6 +71,7 @@ const eitaaHref = computed(() => `https://eitaa.com/${props.eitaaId}`);
           <a
             :href="phoneHref"
             class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-5 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
+            @click="emit('trackCta', 'phone', placement)"
           >
             <Phone class="h-4 w-4 text-accent" />
             <span dir="ltr" class="tabular-nums">{{ phoneNumber }}</span>

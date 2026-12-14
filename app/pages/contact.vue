@@ -36,6 +36,7 @@ const form = reactive<{
 
 const isCopied = ref(false);
 const inquiry = useContactInquiry();
+const analytics = useAnalytics();
 
 const whatsappHref = computed(() => {
   const digits = config.public.lawyerPhone.replace(/\D/g, '');
@@ -91,6 +92,7 @@ async function copyAddress(): Promise<void> {
                 <a
                   :href="`tel:${config.public.lawyerPhone}`"
                   class="flex items-center justify-between rounded-xl border border-border bg-surface-subtle px-4 py-3.5 transition-colors hover:border-primary"
+                  @click="analytics.trackCta('phone', 'contact_page')"
                 >
                   <span class="flex items-center gap-2.5 text-sm font-bold text-primary">
                     <Phone class="h-4 w-4 text-accent" />
@@ -105,6 +107,7 @@ async function copyAddress(): Promise<void> {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
+                    @click="analytics.trackCta('whatsapp', 'contact_page')"
                   >
                     <MessageSquare class="h-4 w-4 text-secondary" />
                     <span>واتساپ</span>
@@ -115,6 +118,7 @@ async function copyAddress(): Promise<void> {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
+                    @click="analytics.trackCta('eitaa', 'contact_page')"
                   >
                     <UiEitaaIcon class="h-4 w-4 text-accent" />
                     <span>پیام‌رسان ایتا</span>

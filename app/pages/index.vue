@@ -4,6 +4,7 @@ import { LEGAL_SERVICES } from '~/core/ctaContent';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
+const analytics = useAnalytics();
 
 useSeoMeta({
   title: 'وکیل مالی | مشاوره حقوقی تخصصی و وکالت پایه یک دادگستری',
@@ -56,6 +57,7 @@ const stats = [
               <a
                 :href="`tel:${config.public.lawyerPhone}`"
                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+                @click="analytics.trackCta('phone', 'home_hero')"
               >
                 <Phone class="h-4 w-4 text-accent" />
                 <span>تماس مستقیم با دفتر:</span>
@@ -218,6 +220,7 @@ const stats = [
             <a
               :href="`tel:${config.public.lawyerPhone}`"
               class="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3.5 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
+              @click="analytics.trackCta('phone', 'home_bottom')"
             >
               <Phone class="h-4 w-4" />
               <span>تماس مستقیم</span>
@@ -230,6 +233,7 @@ const stats = [
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
+                @click="analytics.trackCta('whatsapp', 'home_bottom')"
               >
                 <MessageSquare class="h-4 w-4 text-accent" />
                 <span>واتساپ</span>
@@ -240,6 +244,7 @@ const stats = [
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
+                @click="analytics.trackCta('eitaa', 'home_bottom')"
               >
                 <UiEitaaIcon class="h-4 w-4 text-accent" />
                 <span>پیام‌رسان ایتا</span>

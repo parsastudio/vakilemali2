@@ -37,11 +37,18 @@ export function useContactInquiry() {
       return false;
     }
 
+    const { getAttributionForInquiry } = useAnalytics();
+    const attribution = getAttributionForInquiry();
+
     isSubmitting.value = true;
     try {
       const res = await $fetch<InquiryCreatedDto>('/api/contact', {
         method: 'POST',
-        body: parsed.data,
+        body: {
+          ...parsed.data,
+          sourcePostId: attribution.sourcePostId,
+          sourceChannel: attribution.sourceChannel,
+        },
       });
       isSuccess.value = true;
       successMessage.value = res.message;

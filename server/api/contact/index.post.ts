@@ -1,3 +1,6 @@
+import { eq } from 'drizzle-orm';
+import { detectDeviceType } from '~/core/analyticsUtils';
+import { getTehranDateKey } from '~/core/date';
 import { normalizeInput, normalizePhoneNumber, normalizeText } from '~/core/normalize';
 import { CreateInquiryInputSchema, InquiryCreatedDtoSchema } from '~/domain/contact';
 
@@ -12,6 +15,8 @@ export default defineEventHandler(async (event) => {
     phone: typeof rawBody.phone === 'string' ? normalizePhoneNumber(rawBody.phone) : '',
     subject: typeof rawBody.subject === 'string' && rawBody.subject.trim() ? rawBody.subject.trim() : 'other',
     message: typeof rawBody.message === 'string' ? normalizeText(rawBody.message) : '',
+    sourcePostId: rawBody.sourcePostId ?? null,
+    sourceChannel: rawBody.sourceChannel ?? null,
   };
 
   const parsed = CreateInquiryInputSchema.safeParse(normalizedPayload);
@@ -31,6 +36,16 @@ export default defineEventHandler(async (event) => {
   });
 
   const db = getDb();
+  let validSourcePostId: number | null = null;
+  if (parsed.data.sourcePostId !== null) {
+    const [foundPost] = await db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, parsed.data.sourcePostId))
+      .limit(1);
+    validSourcePostId = foundPost?.id ?? null;
+  }
+
   const [inserted] = await db
     .insert(schema.contactInquiries)
     .values({
@@ -39,12 +54,28 @@ export default defineEventHandler(async (event) => {
       subject: parsed.data.subject,
       message: parsed.data.message,
       ipAddress: resolveClientIp(event),
+      sourcePostId: validSourcePostId,
+      sourceChannel: parsed.data.sourceChannel ?? null,
       status: 'new',
     })
     .returning({ id: schema.contactInquiries.id });
 
   if (!inserted) {
     throw createError({ statusCode: 500, message: 'خطا در ثبت درخواست مشاوره.' });
+  }
+
+  const session = await getAdminSession(event);
+  if (!session.authenticated) {
+    void recordCtaConversion({
+      eventDate: getTehranDateKey(new Date()),
+      channel: 'contact_form',
+      placement: 'contact_page',
+      pageKey: 'contact',
+      postId: null,
+      attributedPostId: validSourcePostId,
+      sourceChannel: parsed.data.sourceChannel ?? 'direct',
+      deviceType: detectDeviceType(getHeader(event, 'user-agent')),
+    }).catch(() => undefined);
   }
 
   return InquiryCreatedDtoSchema.parse({

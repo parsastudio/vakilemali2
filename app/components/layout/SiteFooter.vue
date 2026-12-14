@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { MapPin, Phone, Scale } from 'lucide-vue-next';
+import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 defineProps<{
   siteName: string;
   lawyerName: string;
   lawyerPhone: string;
+}>();
+
+const emit = defineEmits<{
+  trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 </script>
 
@@ -40,6 +45,7 @@ defineProps<{
         <a
           :href="`tel:${lawyerPhone}`"
           class="inline-flex items-center gap-2 font-bold text-primary transition-colors hover:text-accent"
+          @click="emit('trackCta', 'phone', 'footer')"
         >
           <Phone class="h-4 w-4 text-accent" />
           <span dir="ltr" class="tabular-nums">{{ lawyerPhone }}</span>

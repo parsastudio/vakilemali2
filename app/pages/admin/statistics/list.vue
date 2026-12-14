@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, BarChart3, Calendar, Eye, TrendingUp } from 'lucide-vue-next';
+import { formatDurationSecondsFa } from '~/core/statsUtils';
 import type { PeriodPostStatItem, PostChartSeriesDto, StatsListDto, StatsPeriod } from '~/domain/stats';
 
 definePageMeta({
@@ -159,11 +160,40 @@ async function fetchPostChart(postId: number): Promise<void> {
       <div class="relative flex min-h-56 flex-col items-center justify-center overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground shadow-elevated">
         <Eye class="absolute -bottom-6 -left-6 h-36 w-36 opacity-10" />
         <p class="mb-2 text-xs font-bold tracking-wider text-primary-foreground/75">
-          مجموع بازدید بازه
+          کل بازدید سایت در بازه
         </p>
-        <p class="text-5xl font-bold text-accent md:text-6xl">
-          {{ toPersianDigits((data?.totalViews ?? 0).toLocaleString('en-US')) }}
+        <p class="text-5xl font-bold tabular-nums text-accent md:text-6xl">
+          {{ toPersianDigits((data?.totalSiteViews ?? 0).toLocaleString('en-US')) }}
         </p>
+        <p v-if="data" class="mt-3 text-xs text-primary-foreground/80 tabular-nums">
+          {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل
+        </p>
+      </div>
+    </div>
+
+    <div
+      v-if="data"
+      class="grid grid-cols-2 gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:grid-cols-4 lg:grid-cols-7"
+    >
+      <div
+        v-for="pg in data.pageBreakdown"
+        :key="pg.pageKey"
+        class="rounded-xl bg-surface-subtle px-3 py-2 text-center"
+      >
+        <p class="text-[11px] font-bold text-muted-foreground">{{ pg.label }}</p>
+        <p class="mt-1 text-sm font-bold tabular-nums text-primary">{{ toPersianDigits(pg.views) }}</p>
+      </div>
+      <div class="rounded-xl bg-surface-subtle px-3 py-2 text-center">
+        <p class="text-[11px] font-bold text-muted-foreground">گوگل</p>
+        <p class="mt-1 text-sm font-bold tabular-nums text-primary">{{ toPersianDigits(data.channelBreakdown.google) }}</p>
+      </div>
+      <div class="rounded-xl bg-surface-subtle px-3 py-2 text-center">
+        <p class="text-[11px] font-bold text-muted-foreground">شبکه اجتماعی</p>
+        <p class="mt-1 text-sm font-bold tabular-nums text-accent">{{ toPersianDigits(data.channelBreakdown.social) }}</p>
+      </div>
+      <div class="rounded-xl bg-surface-subtle px-3 py-2 text-center">
+        <p class="text-[11px] font-bold text-muted-foreground">موبایل</p>
+        <p class="mt-1 text-sm font-bold tabular-nums text-primary">{{ toPersianDigits(data.deviceBreakdown.mobile) }}</p>
       </div>
     </div>
 
@@ -201,13 +231,16 @@ async function fetchPostChart(postId: number): Promise<void> {
       />
 
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[600px] border-collapse text-right">
+        <table class="w-full min-w-[820px] border-collapse text-right">
           <thead class="border-b border-border bg-surface-subtle text-xs font-bold text-muted-foreground">
             <tr>
-              <th class="w-16 p-4">#</th>
+              <th class="w-14 p-4">#</th>
               <th class="p-4">عنوان مقاله</th>
-              <th class="w-32 p-4 text-center">بازدید بازه</th>
-              <th class="w-44 p-4 text-center">عملیات</th>
+              <th class="w-24 p-4 text-center">بازدید</th>
+              <th class="w-40 p-4 text-center">مطالعه واقعی / زمان</th>
+              <th class="w-32 p-4 text-center">گوگل / اجتماعی</th>
+              <th class="w-24 p-4 text-center">تبدیل CTA</th>
+              <th class="w-40 p-4 text-center">عملیات</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border">
@@ -229,6 +262,23 @@ async function fetchPostChart(postId: number): Promise<void> {
               </td>
               <td class="p-4 text-center text-base font-bold tabular-nums text-primary">
                 {{ toPersianDigits(post.periodViews.toLocaleString('en-US')) }}
+              </td>
+              <td class="p-4 text-center text-xs tabular-nums">
+                <p class="font-bold text-foreground">{{ toPersianDigits(post.engagedReads) }} خواندن</p>
+                <p class="text-muted-foreground">{{ formatDurationSecondsFa(post.avgEngagedSeconds) }}</p>
+              </td>
+              <td class="p-4 text-center text-xs font-bold tabular-nums">
+                <span class="text-primary">{{ toPersianDigits(post.googleViews) }}</span>
+                <span class="mx-1 text-muted-foreground">/</span>
+                <span class="text-accent">{{ toPersianDigits(post.socialViews) }}</span>
+              </td>
+              <td class="p-4 text-center">
+                <span
+                  class="inline-block rounded-md px-2.5 py-1 text-xs font-bold tabular-nums"
+                  :class="post.conversions > 0 ? 'bg-accent/15 text-accent' : 'bg-surface-subtle text-muted-foreground'"
+                >
+                  {{ toPersianDigits(post.conversions) }}
+                </span>
               </td>
               <td class="p-4 text-center">
                 <button

@@ -124,6 +124,7 @@ useHead(() => ({
 }));
 
 const { setEditPostId } = useCurrentEditPost();
+const analytics = useAnalytics();
 const postIdRef = computed(() => post.value?.id ?? null);
 
 const { data: initialCommentsData } = await useFetch<CommentListResponseDto>(
@@ -138,12 +139,13 @@ const commentsState = usePostComments(postIdRef, initialCommentsData);
 onMounted(() => {
   if (post.value?.id) {
     setEditPostId(post.value.id);
-    $fetch(`/api/posts/${post.value.id}/view`, { method: 'POST' }).catch(() => undefined);
+    analytics.setActiveArticle(route.path, post.value.id);
   }
 });
 
 onBeforeUnmount(() => {
   setEditPostId(null);
+  analytics.setActiveArticle(route.path, null);
 });
 </script>
 
@@ -233,6 +235,8 @@ onBeforeUnmount(() => {
           :eitaa-id="config.public.eitaaId"
           :lawyer-name="config.public.lawyerName"
           :category-slug="primaryCategory?.slug"
+          placement="article_cta"
+          @track-cta="analytics.trackCta"
         />
       </div>
 
@@ -262,6 +266,7 @@ onBeforeUnmount(() => {
         :eitaa-id="config.public.eitaaId"
         :category-slug="primaryCategory?.slug"
         :current-path="route.path"
+        @track-cta="analytics.trackCta"
       />
     </div>
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AnalyticsSourceSchema } from '~/domain/analytics';
 
 export const ContactSubjectSchema = z.enum([
   'check',
@@ -32,6 +33,8 @@ export const CreateInquiryInputSchema = z.object({
     .string()
     .min(5, 'لطفاً شرح مختصری از موضوع خود بنویسید.')
     .max(3000, 'متن پیام بیش از حد طولانی است.'),
+  sourcePostId: z.coerce.number().int().positive().nullable().optional().default(null),
+  sourceChannel: AnalyticsSourceSchema.nullable().optional().default(null),
 });
 export type CreateInquiryInput = z.infer<typeof CreateInquiryInputSchema>;
 

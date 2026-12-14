@@ -30,9 +30,14 @@ export default defineEventHandler(async (event) => {
         subject: schema.contactInquiries.subject,
         message: schema.contactInquiries.message,
         status: schema.contactInquiries.status,
+        sourcePostId: schema.contactInquiries.sourcePostId,
+        sourcePostTitle: schema.posts.title,
+        sourcePostSlug: schema.posts.slug,
+        sourceChannel: schema.contactInquiries.sourceChannel,
         createdAt: schema.contactInquiries.createdAt,
       })
       .from(schema.contactInquiries)
+      .leftJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
       .where(whereExpr)
       .orderBy(desc(schema.contactInquiries.createdAt))
       .limit(limit)
@@ -53,6 +58,10 @@ export default defineEventHandler(async (event) => {
       subject: r.subject,
       message: r.message,
       status: r.status,
+      sourcePostId: r.sourcePostId ?? null,
+      sourcePostTitle: r.sourcePostTitle ?? null,
+      sourcePostSlug: r.sourcePostSlug ?? null,
+      sourceChannel: r.sourceChannel ?? null,
       createdAt: r.createdAt.toISOString(),
     })),
     pagination: {

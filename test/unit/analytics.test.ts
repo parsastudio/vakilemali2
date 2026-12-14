@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import {
+  classifySourceChannel,
+  detectDeviceType,
+  isKnownBotUserAgent,
+  isQualifyingEngagedRead,
+  resolvePublicPageKey,
+} from '~/core/analyticsUtils';
+import { formatDurationSecondsFa, mergeDailyTrafficTrends } from '~/core/statsUtils';
+import { TrackCtaInputSchema, TrackEngageInputSchema, TrackViewInputSchema } from '~/domain/analytics';
+
+describe('core/analyticsUtils', () => {
+  it('classifies search engines, social apps, referrals, and direct traffic accurately', () => {
+    expect(classifySourceChannel('https://www.google.com/search?q=check', null, 'vakilemali.com')).toBe('google');
+    expect(classifySourceChannel('https://eitaa.com/vakilemali', null, 'vakilemali.com')).toBe('social');
+    expect(classifySourceChannel('https://t.me/channel', null, 'vakilemali.com')).toBe('social');
+    expect(classifySourceChannel('https://vakilemali.com/articles', null, 'vakilemali.com')).toBe('direct');
+    expect(classifySourceChannel('https://example.org/news', null, 'vakilemali.com')).toBe('referral');
+    expect(classifySourceChannel('', 'eitaa', 'vakilemali.com')).toBe('social');
+    expect(classifySourceChannel('', null, 'vakilemali.com')).toBe('direct');
+  });
+
+  it('detects mobile vs desktop and filters crawlers/headless/CLI bots', () => {
+    expect(detectDeviceType('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe('mobile');
+    expect(detectDeviceType('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36')).toBe('desktop');
+
+    expect(isKnownBotUserAgent('')).toBe(true);
+    expect(isKnownBotUserAgent('Mozilla/5.0 (compatible; Googlebot/2.1)')).toBe(true);
+    expect(isKnownBotUserAgent('Mozilla/5.0 HeadlessChrome/125.0.0.0')).toBe(true);
+    expect(isKnownBotUserAgent('curl/8.5.0')).toBe(true);
+    expect(isKnownBotUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0')).toBe(false);
+  });
+
+  it('resolves canonical public page keys and rejects admin/api/shortlink routes', () => {
+    expect(resolvePublicPageKey('/')).toBe('home');
+    expect(resolvePublicPageKey('/articles')).toBe('articles');
+    expect(resolvePublicPageKey('/about-us')).toBe('about-us');
+    expect(resolvePublicPageKey('/contact')).toBe('contact');
+    expect(resolvePublicPageKey('/%DA%86%DA%A9-%D8%A8%D8%B1%DA%AF%D8%B4%D8%AA%DB%8C')).toBe('post');
+
+    expect(resolvePublicPageKey('/admin/statistics')).toBeNull();
+    expect(resolvePublicPageKey('/login')).toBeNull();
+    expect(resolvePublicPageKey('/p/123')).toBeNull();
+    expect(resolvePublicPageKey('/a/b/c')).toBeNull();
+  });
+
+  it('evaluates qualifying engaged reads and merges daily traffic trends', () => {
+    expect(isQualifyingEngagedRead(20, 10)).toBe(true);
+    expect(isQualifyingEngagedRead(8, 60)).toBe(true);
+    expect(isQualifyingEngagedRead(5, 10)).toBe(false);
+
+    const merged = mergeDailyTrafficTrends(
+      [
+        { viewDate: '2026-03-21', views: 10 },
+        { viewDate: '2026-03-22', views: 5 },
+      ],
+      [{ viewDate: '2026-03-21', views: 4 }],
+    );
+    expect(merged).toHaveLength(2);
+    expect(merged[0]?.views).toBe(14);
+    expect(merged[1]?.views).toBe(5);
+    expect(formatDurationSecondsFa(125)).toBe('۲ دقیقه و ۵ ثانیه');
+  });
+});
+
+describe('domain/analytics validation', () => {
+  it('enforces consistency between pageKey and postId', () => {
+    expect(
+      TrackViewInputSchema.safeParse({
+        pageKey: 'home',
+        postId: null,
+        sourceChannel: 'google',
+        deviceType: 'mobile',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackViewInputSchema.safeParse({
+        pageKey: 'post',
+        postId: null,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      TrackEngageInputSchema.safeParse({
+        postId: 12,
+        engagedSeconds: 45,
+        scrollDepthPercent: 80,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackCtaInputSchema.safeParse({
+        channel: 'eitaa',
+        placement: 'floating_cta',
+        pageKey: 'post',
+        postId: 12,
+        attributedPostId: 12,
+      }).success,
+    ).toBe(true);
+  });
+});

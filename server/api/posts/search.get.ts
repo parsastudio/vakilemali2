@@ -47,6 +47,10 @@ export default defineEventHandler(async (event) => {
     .limit(limit)
     .offset(offset);
 
+  if (page === 1) {
+    void recordSearchQueryLog(event, q, rows.length).catch(() => undefined);
+  }
+
   return {
     posts: rows.map(toPostSearchResultDto),
   };

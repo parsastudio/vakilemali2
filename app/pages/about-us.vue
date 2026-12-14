@@ -13,6 +13,7 @@ import {
 import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
+const analytics = useAnalytics();
 
 useSeoMeta({
   title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
@@ -73,6 +74,7 @@ const specialties = [
             <a
               :href="`tel:${config.public.lawyerPhone}`"
               class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+              @click="analytics.trackCta('phone', 'about_hero')"
             >
               <PhoneCall class="h-4 w-4 text-accent" />
               <span>تماس مستقیم ({{ config.public.lawyerPhone }})</span>
@@ -188,6 +190,7 @@ const specialties = [
                 :href="`tel:${config.public.lawyerPhone}`"
                 dir="ltr"
                 class="inline-flex items-center gap-2 text-base font-bold text-primary hover:text-accent"
+                @click="analytics.trackCta('phone', 'about_cta')"
               >
                 <Phone class="h-4 w-4 text-accent" />
                 <span class="tabular-nums">{{ config.public.lawyerPhone }}</span>
@@ -202,6 +205,8 @@ const specialties = [
           :phone-number="config.public.lawyerPhone"
           :eitaa-id="config.public.eitaaId"
           :lawyer-name="config.public.lawyerName"
+          placement="about_cta"
+          @track-cta="analytics.trackCta"
         />
       </div>
     </div>

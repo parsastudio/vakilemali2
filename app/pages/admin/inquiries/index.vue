@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MailQuestion, Phone, Trash2 } from 'lucide-vue-next';
+import { SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 import type {
   AdminInquiriesResponseDto,
@@ -194,6 +195,25 @@ async function deleteInquiry(id: number): Promise<void> {
         </div>
 
         <p class="text-sm leading-7 text-foreground/90">{{ item.message }}</p>
+
+        <div
+          v-if="item.sourcePostTitle || item.sourceChannel"
+          class="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground"
+        >
+          <span v-if="item.sourceChannel" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
+            ورودی: {{ SOURCE_CHANNEL_LABELS[item.sourceChannel] }}
+          </span>
+          <span v-if="item.sourcePostTitle && item.sourcePostSlug">
+            مقاله مبدأ:
+            <NuxtLink
+              :to="`/${item.sourcePostSlug}`"
+              target="_blank"
+              class="font-bold text-primary hover:underline"
+            >
+              {{ item.sourcePostTitle }}
+            </NuxtLink>
+          </span>
+        </div>
       </div>
     </div>
 

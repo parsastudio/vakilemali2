@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Menu, Phone, Search } from 'lucide-vue-next';
+import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
   siteName: string;
@@ -11,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   openSearch: [];
   openMenu: [];
+  trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
 const navLinks = [
@@ -80,6 +82,7 @@ const formattedPhone = computed(() => {
         <a
           :href="`tel:${lawyerPhone}`"
           class="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:inline-flex"
+          @click="emit('trackCta', 'phone', 'header')"
         >
           <Phone class="h-3.5 w-3.5 text-accent" />
           <span dir="ltr" class="tabular-nums">{{ formattedPhone }}</span>
