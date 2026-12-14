@@ -47,7 +47,6 @@ export default defineEventHandler(async (event) => {
     excerpt: post.excerpt ?? null,
     thumbnail: post.thumbnail ?? null,
     status: post.status,
-    approved: post.approved,
     viewCount: post.viewCount,
     videoLink: post.videoLink ?? null,
     redirectUrl: post.redirectUrl ?? null,

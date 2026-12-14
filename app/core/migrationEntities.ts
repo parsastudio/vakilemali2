@@ -83,7 +83,6 @@ export function sanitizeLegacyPosts(rows: RawMysqlPost[], nowIso = new Date().to
         redirectUrl: normalizeOptionalString(row.redirect_url, 500),
         status: mapLegacyPostStatus(row.status),
         type: mapLegacyPostType(row.type),
-        approved: mapLegacyApprovedFlag(row.approved),
         viewCount: Math.max(0, Number(row.view_count ?? 0)),
         createdAt,
         updatedAt,

@@ -47,7 +47,6 @@ describe('core/migrationSanitizer', () => {
           redirect_url: '   ',
           status: 'publish',
           type: 'post',
-          approved: 1,
           view_count: 150,
           created_at: '0000-00-00 00:00:00',
           updated_at: null,
@@ -59,7 +58,6 @@ describe('core/migrationSanitizer', () => {
           content: '<p>متن ۲</p>',
           status: 'archived',
           type: 'page',
-          approved: 0,
           view_count: 0,
           created_at: '2025-01-10T10:00:00.000Z',
           updated_at: '2025-01-11T10:00:00.000Z',
@@ -71,7 +69,6 @@ describe('core/migrationSanitizer', () => {
     expect(posts).toHaveLength(2);
     expect(posts[0]?.title).toBe('شکایت چک برگشتی');
     expect(posts[0]?.status).toBe('published');
-    expect(posts[0]?.approved).toBe(true);
     expect(posts[0]?.redirectUrl).toBeNull();
     expect(posts[0]?.createdAt).toBe('2025-02-01T00:00:00.000Z');
     expect(posts[1]?.slug).toBe('check-bounce-11');
@@ -171,7 +168,6 @@ describe('core/migrationSanitizer', () => {
             redirectUrl: null,
             status: 'published',
             type: 'post',
-            approved: true,
             viewCount: 12,
             createdAt: '2025-05-01T00:00:00.000Z',
             updatedAt: '2025-05-01T00:00:00.000Z',
@@ -186,6 +182,7 @@ describe('core/migrationSanitizer', () => {
     );
 
     expect(sql).toContain('BEGIN;');
+    expect(sql).toContain('ALTER TABLE posts DROP COLUMN IF EXISTS approved;');
     expect(sql).toContain("''تست''");
     expect(sql).toContain("pg_get_serial_sequence('posts', 'id')");
     expect(sql).toContain('COMMIT;');

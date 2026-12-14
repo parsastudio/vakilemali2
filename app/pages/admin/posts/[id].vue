@@ -46,7 +46,6 @@ const form = reactive({
   excerpt: '',
   thumbnail: '',
   status: 'published' as AdminPostStatus,
-  approved: false,
   videoLink: '',
   redirectUrl: '',
   categoryIds: [] as number[],
@@ -78,7 +77,6 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
     form.excerpt = '';
     form.thumbnail = '';
     form.status = 'published';
-    form.approved = false;
     form.videoLink = '';
     form.redirectUrl = '';
     form.categoryIds = [];
@@ -96,7 +94,6 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   form.excerpt = detail.excerpt ?? '';
   form.thumbnail = detail.thumbnail ?? '';
   form.status = detail.status;
-  form.approved = detail.approved;
   form.videoLink = detail.videoLink ?? '';
   form.redirectUrl = detail.redirectUrl ?? '';
   form.categoryIds = [...detail.categoryIds];
@@ -212,7 +209,6 @@ async function handleSave(): Promise<void> {
     excerpt: form.excerpt || null,
     thumbnail: form.thumbnail || null,
     status: form.status,
-    approved: form.approved,
     videoLink: form.videoLink || null,
     redirectUrl: form.redirectUrl || null,
     categoryIds: form.categoryIds,
@@ -326,28 +322,6 @@ onBeforeRouteLeave(() => {
         </h1>
 
         <div class="flex flex-wrap items-center gap-3">
-          <label class="flex cursor-pointer items-center gap-2 select-none">
-            <input
-              v-model="form.approved"
-              type="checkbox"
-              class="sr-only"
-              :disabled="isSubmitting"
-              @change="markDirty"
-            >
-            <span
-              class="relative inline-flex h-6 w-12 items-center rounded-full transition-colors"
-              :class="form.approved ? 'bg-success' : 'bg-muted'"
-            >
-              <span
-                class="h-4 w-4 rounded-full bg-surface shadow-card transition-transform"
-                :class="form.approved ? '-translate-x-7' : '-translate-x-1'"
-              />
-            </span>
-            <span class="text-xs font-bold" :class="form.approved ? 'text-success' : 'text-muted-foreground'">
-              {{ form.approved ? 'تایید شده' : 'در انتظار' }}
-            </span>
-          </label>
-
           <button
             v-if="!isNewPost"
             type="button"

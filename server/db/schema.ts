@@ -32,7 +32,6 @@ export const posts = pgTable(
     redirectUrl: varchar('redirect_url', { length: 500 }),
     status: postStatusEnum('status').notNull().default('draft'),
     type: postTypeEnum('type').notNull().default('post'),
-    approved: boolean('approved').notNull().default(false),
     viewCount: integer('view_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -60,7 +60,6 @@ export const AdminPostDetailDtoSchema = z.object({
   excerpt: z.string().nullable(),
   thumbnail: z.string().nullable(),
   status: AdminPostStatusSchema,
-  approved: z.boolean(),
   viewCount: z.number().int().nonnegative(),
   videoLink: z.string().nullable(),
   redirectUrl: z.string().nullable(),
@@ -88,7 +87,6 @@ export const UpsertPostInputSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : null)),
   status: AdminPostStatusSchema,
-  approved: z.boolean().default(false),
   videoLink: z
     .string()
     .nullable()

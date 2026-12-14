@@ -7,7 +7,6 @@ export interface ComparablePostState {
   excerpt: string | null;
   thumbnail: string | null;
   status: AdminPostStatus;
-  approved: boolean;
   videoLink: string | null;
   redirectUrl: string | null;
   categoryIds: number[];
@@ -28,7 +27,6 @@ export function hasPostChanged(current: ComparablePostState, next: UpsertPostInp
   if (normalizeNullableText(current.excerpt) !== normalizeNullableText(next.excerpt)) return true;
   if (normalizeNullableText(current.thumbnail) !== normalizeNullableText(next.thumbnail)) return true;
   if (current.status !== next.status) return true;
-  if (current.approved !== next.approved) return true;
   if (normalizeNullableText(current.videoLink) !== normalizeNullableText(next.videoLink)) return true;
   if (normalizeNullableText(current.redirectUrl) !== normalizeNullableText(next.redirectUrl)) return true;
 

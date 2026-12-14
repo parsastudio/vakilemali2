@@ -107,7 +107,6 @@ async function runMigrationBackup(): Promise<void> {
       postCols.has('redirect_url') ? 'redirect_url' : 'NULL AS redirect_url',
       postCols.has('status') ? 'status' : "'published' AS status",
       postCols.has('type') ? 'type' : "'post' AS type",
-      postCols.has('approved') ? 'approved' : '0 AS approved',
       viewCountCol,
       'created_at',
       postCols.has('updated_at') ? 'updated_at' : 'created_at AS updated_at',
