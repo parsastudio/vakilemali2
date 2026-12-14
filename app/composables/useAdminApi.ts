@@ -4,6 +4,8 @@ export interface AdminRequestOptions {
   body?: Record<string, unknown> | FormData;
 }
 
+type AdminJsonResponse = Record<string, unknown> | unknown[] | string | number | boolean | null;
+
 export function useAdminApi() {
   const requestFetch = useRequestFetch();
   const { handleUnauthorized } = useAuth();
@@ -16,11 +18,12 @@ export function useAdminApi() {
 
   async function adminRequest<T>(url: string, options?: AdminRequestOptions): Promise<T> {
     try {
-      return await requestFetch<T>(url, {
+      const response = await requestFetch<AdminJsonResponse>(url, {
         method: options?.method,
         query: options?.query,
         body: options?.body,
       });
+      return response as unknown as T;
     } catch (err: unknown) {
       const fetchErr = err as {
         statusCode?: number;

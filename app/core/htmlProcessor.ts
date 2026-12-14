@@ -90,7 +90,7 @@ const LEGACY_ATTRS_TO_STRIP = ['style', 'data-start', 'data-end', 'data-is-only-
 const LEGACY_WP_CLASS_REGEX = /^(?:wp-|align(?:left|right|center|none)|size-)/i;
 
 type CheerioDoc = ReturnType<typeof load>;
-type CheerioNodes = ReturnType<CheerioDoc['contents']>;
+type CheerioNodes = ReturnType<ReturnType<CheerioDoc['root']>['contents']>;
 
 function convertSingleNewlinesToBreaks(fragment: string): string {
   return fragment
