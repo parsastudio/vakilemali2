@@ -47,6 +47,7 @@ if (!post.value) {
 const terms = computed(() => data.value?.terms ?? []);
 const relatedPosts = computed(() => data.value?.relatedPosts ?? []);
 const primaryCategory = computed(() => terms.value[0] ?? null);
+const secondaryTerms = computed(() => terms.value.slice(1));
 const processed = computed(() => processArticleHtml(post.value?.content));
 const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
 const displayDate = computed(() => post.value?.updatedAt || post.value?.createdAt || '');
@@ -151,7 +152,7 @@ onBeforeUnmount(() => {
     <div v-if="post" class="w-full pb-24">
       <article class="mx-auto w-full max-w-3xl px-4 pt-10 pb-8 sm:px-6 md:pt-14">
         <header class="mb-10">
-          <nav aria-label="مسیر صفحه" class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <nav aria-label="مسیر صفحه" class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <NuxtLink to="/" class="transition-colors hover:text-primary">صفحه اصلی</NuxtLink>
             <ChevronLeft class="h-3.5 w-3.5" />
             <NuxtLink to="/articles" class="transition-colors hover:text-primary">مقالات</NuxtLink>
@@ -159,22 +160,12 @@ onBeforeUnmount(() => {
               <ChevronLeft class="h-3.5 w-3.5" />
               <NuxtLink
                 :to="`/articles?category=${primaryCategory.slug}`"
-                class="font-medium text-primary transition-colors hover:text-accent"
+                class="font-bold text-accent transition-colors hover:text-primary"
               >
                 {{ primaryCategory.name }}
               </NuxtLink>
             </template>
           </nav>
-
-          <div v-if="terms.length > 0" class="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold text-accent">
-            <FolderOpen class="h-3.5 w-3.5" />
-            <template v-for="(cat, idx) in terms" :key="cat.id">
-              <NuxtLink :to="`/articles?category=${cat.slug}`" class="transition-colors hover:text-primary">
-                {{ cat.name }}
-              </NuxtLink>
-              <span v-if="idx < terms.length - 1" class="text-muted-foreground">•</span>
-            </template>
-          </div>
 
           <h1 class="mb-6 text-2xl font-bold leading-[1.4] text-primary sm:text-3xl md:text-4xl">
             {{ post.title }}
@@ -218,6 +209,22 @@ onBeforeUnmount(() => {
         <BlogTableOfContents :items="processed.toc" />
 
         <div class="article-prose" v-html="processed.html" />
+
+        <div
+          v-if="secondaryTerms.length > 0"
+          class="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"
+        >
+          <FolderOpen class="h-3.5 w-3.5 text-accent" />
+          <span>سایر موضوعات مرتبط:</span>
+          <NuxtLink
+            v-for="cat in secondaryTerms"
+            :key="cat.id"
+            :to="`/articles?category=${cat.slug}`"
+            class="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            {{ cat.name }}
+          </NuxtLink>
+        </div>
       </article>
 
       <div class="mx-auto w-full max-w-3xl px-4 sm:px-6">
