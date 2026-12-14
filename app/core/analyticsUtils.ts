@@ -114,7 +114,7 @@ export function isQualifyingEngagedRead(
 }
 
 export function resolvePublicPageKey(rawPathname: string): PageKey | null {
-  let pathname = rawPathname;
+  let pathname: string;
   try {
     pathname = decodeURIComponent(rawPathname);
   } catch {
