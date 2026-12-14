@@ -24,6 +24,10 @@ export function buildCommentsDataIsrKey(postId: number): string {
   return `data:comments:${postId}`;
 }
 
+export function buildShortlinkIsrKey(postId: number): string {
+  return `shortlink:post:${postId}`;
+}
+
 export function buildArticlesArchiveQueryHash(params: {
   page: number;
   limit: number;
@@ -57,7 +61,7 @@ export function buildArticlesPageIsrKey(searchParams: URLSearchParams): string |
   return `page:articles:${hash}`;
 }
 
-const BYPASS_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/uploads/', '/admin', '/login'];
+const BYPASS_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/uploads/', '/admin', '/login', '/p/'];
 const BYPASS_EXACT = new Set(['/sitemap.xml', '/robots.txt', '/favicon.ico']);
 
 export function classifyPublicPageForIsr(
@@ -89,9 +93,6 @@ export function classifyPublicPageForIsr(
   }
 
   if (pathname === '/') {
-    if (searchParams.has('p')) {
-      return null;
-    }
     return {
       kind: 'home',
       key: 'page:home:index',

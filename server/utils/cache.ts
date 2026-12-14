@@ -101,10 +101,12 @@ async function findSlugsForCategories(categoryIds: readonly number[]): Promise<s
 }
 
 export async function invalidateForPostMutation(options: {
+  postId?: number;
   oldSlug?: string | null;
   newSlug?: string | null;
   categoryIds?: readonly number[];
 }): Promise<void> {
+  const storage = useStorage('isr');
   const relatedSlugs = await findSlugsForCategories(options.categoryIds ?? []);
   const allSlugs = [
     ...(options.oldSlug ? [options.oldSlug] : []),
@@ -112,15 +114,24 @@ export async function invalidateForPostMutation(options: {
     ...relatedSlugs,
   ];
 
-  await Promise.all([invalidatePostSlugs(allSlugs), invalidateGlobalListCaches()]);
+  await Promise.all([
+    ...(options.postId ? [storage.removeItem(buildShortlinkIsrKey(options.postId))] : []),
+    invalidatePostSlugs(allSlugs),
+    invalidateGlobalListCaches(),
+  ]);
 }
 
 export async function invalidateForPostsBulk(
   slugs: readonly string[],
   categoryIds: readonly number[],
+  postIds: readonly number[] = [],
 ): Promise<void> {
+  const storage = useStorage('isr');
   const relatedSlugs = await findSlugsForCategories(categoryIds);
+  const uniquePostIds = Array.from(new Set(postIds.filter((id) => id > 0)));
+
   await Promise.all([
+    ...uniquePostIds.map((id) => storage.removeItem(buildShortlinkIsrKey(id))),
     invalidatePostSlugs([...slugs, ...relatedSlugs]),
     invalidateGlobalListCaches(),
   ]);

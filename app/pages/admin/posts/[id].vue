@@ -279,7 +279,7 @@ async function handleCommentStatus(commentId: number, nextStatus: CommentStatus)
 async function copyShortlink(): Promise<void> {
   if (!import.meta.client || isNewPost.value) return;
   const siteBase = config.public.siteUrl.replace(/\/+$/, '');
-  await navigator.clipboard.writeText(`${siteBase}/?p=${postMeta.id}`);
+  await navigator.clipboard.writeText(`${siteBase}/p/${postMeta.id}`);
   isCopied.value = true;
   setTimeout(() => {
     isCopied.value = false;
@@ -371,7 +371,7 @@ onBeforeRouteLeave(() => {
             <div class="flex min-w-0 items-center gap-2">
               <span class="shrink-0 font-bold text-muted-foreground">لینک کوتاه:</span>
               <code dir="ltr" class="truncate text-xs font-bold text-primary-light">
-                {{ `${config.public.siteUrl.replace(/\/+$/, '')}/?p=${postMeta.id}` }}
+                {{ `${config.public.siteUrl.replace(/\/+$/, '')}/p/${postMeta.id}` }}
               </code>
             </div>
             <div class="flex shrink-0 items-center gap-2">

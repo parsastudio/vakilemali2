@@ -83,6 +83,7 @@ export default defineEventHandler(async (event) => {
   });
 
   await invalidateForPostMutation({
+    postId: createdId,
     newSlug: parsed.data.slug,
     categoryIds: parsed.data.categoryIds,
   });

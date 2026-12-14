@@ -12,13 +12,13 @@ describe('server/utils/isrKeys', () => {
     expect(k1?.key).toBe(`page:post:${hashCacheSegment('چک-برگشتی')}`);
   });
 
-  it('bypasses admin, login, api, uploads, legacy ?p= and random archive sort', () => {
+  it('bypasses admin, login, api, uploads, shortlinks /p/ and random archive sort', () => {
     expect(classifyPublicPageForIsr('/admin/posts', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/login', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/api/posts/home', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/uploads/2026/a.webp', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/sitemap.xml', new URLSearchParams())).toBeNull();
-    expect(classifyPublicPageForIsr('/', new URLSearchParams('p=123'))).toBeNull();
+    expect(classifyPublicPageForIsr('/p/123', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/articles', new URLSearchParams('sort=random'))).toBeNull();
   });
 

@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
     };
   });
 
-  await invalidateForPostsBulk(affected.slugs, affected.categoryIds);
+  await invalidateForPostsBulk(affected.slugs, affected.categoryIds, postIds);
 
   return {
     success: true,
