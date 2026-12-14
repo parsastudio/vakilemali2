@@ -175,7 +175,8 @@ export default defineEventHandler(async (event) => {
         and(eq(schema.postTerms.postId, schema.posts.id), eq(schema.posts.status, 'published')),
       )
       .groupBy(schema.terms.id)
-      .orderBy(desc(sql`COALESCE(SUM(${schema.posts.viewCount}), 0)`)),
+      .orderBy(desc(sql`COALESCE(SUM(${schema.posts.viewCount}), 0)`))
+      .limit(6),
     db
       .select({
         id: schema.posts.id,
@@ -341,7 +342,6 @@ export default defineEventHandler(async (event) => {
       slug: cat.slug,
       postCount: cat.postCount,
       totalViews: cat.totalViews,
-      avgViews: cat.postCount > 0 ? Math.round(cat.totalViews / cat.postCount) : 0,
     })),
     topPosts: {
       day: topDayRows,

@@ -11,6 +11,11 @@ export function toPersianDigits(input: string | number): string {
   return String(input).replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)] ?? digit);
 }
 
+export function formatPersianNumber(value: number | string): string {
+  const num = Number(value);
+  return Number.isFinite(num) ? toPersianDigits(num.toLocaleString('en-US')) : toPersianDigits(value);
+}
+
 export function normalizeText(input: string): string {
   return input
     .normalize('NFKC')

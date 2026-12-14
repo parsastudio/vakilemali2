@@ -1,32 +1,16 @@
 import { and, eq } from 'drizzle-orm';
-import { normalizeInput, normalizeText } from '~/core/normalize';
 import { CreateCommentInputSchema } from '~/domain/comment';
 
 export default defineEventHandler(async (event) => {
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  if (!rawBody || typeof rawBody !== 'object') {
-    throw createError({ statusCode: 400, message: 'اطلاعات ارسالی نامعتبر است.' });
-  }
-
-  const normalizedPayload = {
-    postId: rawBody.postId,
-    parentId: rawBody.parentId ? rawBody.parentId : null,
-    authorName: typeof rawBody.authorName === 'string' ? normalizeInput(rawBody.authorName) : '',
-    authorEmail: typeof rawBody.authorEmail === 'string' ? normalizeInput(rawBody.authorEmail) : '',
-    content: typeof rawBody.content === 'string' ? normalizeText(rawBody.content) : '',
-  };
-
-  const parsed = CreateCommentInputSchema.safeParse(normalizedPayload);
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'لطفاً فیلدهای دیدگاه را به درستی تکمیل کنید.',
-    });
-  }
+  const data = await readValidatedBody(
+    event,
+    CreateCommentInputSchema,
+    'لطفاً فیلدهای دیدگاه را به درستی تکمیل کنید.',
+  );
 
   await enforceRateLimit(event, {
     scope: 'comment-submit',
-    identifier: String(parsed.data.postId),
+    identifier: String(data.postId),
     maxAttempts: 5,
     windowSeconds: 600,
     errorMessage: 'تعداد نظرات ارسالی شما در این بازه زمانی بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.',
@@ -36,21 +20,21 @@ export default defineEventHandler(async (event) => {
   const [targetPost] = await db
     .select({ id: schema.posts.id })
     .from(schema.posts)
-    .where(and(eq(schema.posts.id, parsed.data.postId), eq(schema.posts.status, 'published')))
+    .where(and(eq(schema.posts.id, data.postId), eq(schema.posts.status, 'published')))
     .limit(1);
 
   if (!targetPost) {
     throw createError({ statusCode: 404, message: 'مقاله مورد نظر یافت نشد.' });
   }
 
-  if (parsed.data.parentId !== null) {
+  if (data.parentId !== null) {
     const [parentComment] = await db
       .select({ id: schema.comments.id })
       .from(schema.comments)
       .where(
         and(
-          eq(schema.comments.id, parsed.data.parentId),
-          eq(schema.comments.postId, parsed.data.postId),
+          eq(schema.comments.id, data.parentId),
+          eq(schema.comments.postId, data.postId),
         ),
       )
       .limit(1);
@@ -61,12 +45,12 @@ export default defineEventHandler(async (event) => {
   }
 
   await db.insert(schema.comments).values({
-    postId: parsed.data.postId,
-    parentId: parsed.data.parentId,
-    authorName: parsed.data.authorName,
-    authorEmail: parsed.data.authorEmail,
+    postId: data.postId,
+    parentId: data.parentId,
+    authorName: data.authorName,
+    authorEmail: data.authorEmail,
     authorIp: resolveClientIp(event),
-    content: parsed.data.content,
+    content: data.content,
     status: 'pending',
   });
 

@@ -1,7 +1,6 @@
 import { and, desc, ilike, sql } from 'drizzle-orm';
 import { normalizeText } from '~/core/normalize';
-import { PositiveIdSchema } from '~/domain/common';
-import { TermPostItemDtoSchema } from '~/domain/termAdmin';
+import { PositiveIdSchema, SimplePostItemDtoSchema } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -35,6 +34,6 @@ export default defineEventHandler(async (event) => {
     .limit(10);
 
   return {
-    posts: rows.map((r) => TermPostItemDtoSchema.parse(r)),
+    posts: rows.map((r) => SimplePostItemDtoSchema.parse(r)),
   };
 });

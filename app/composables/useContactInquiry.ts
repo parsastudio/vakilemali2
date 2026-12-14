@@ -1,4 +1,3 @@
-import { normalizeInput, normalizePhoneNumber, normalizeText } from '~/core/normalize';
 import {
   CreateInquiryInputSchema,
   type ContactSubject,
@@ -24,39 +23,33 @@ export function useContactInquiry() {
     }
 
     errorMessage.value = null;
-    const normalized = {
-      name: normalizeInput(form.name),
-      phone: normalizePhoneNumber(form.phone),
-      subject: form.subject,
-      message: normalizeText(form.message),
-    };
+    const { getAttributionForInquiry } = useAnalytics();
+    const attribution = getAttributionForInquiry();
 
-    const parsed = CreateInquiryInputSchema.safeParse(normalized);
+    const parsed = CreateInquiryInputSchema.safeParse({
+      ...form,
+      sourcePostId: attribution.sourcePostId,
+      sourceChannel: attribution.sourceChannel,
+    });
     if (!parsed.success) {
       errorMessage.value = parsed.error.issues[0]?.message || 'اطلاعات فرم نامعتبر است.';
       return false;
     }
 
-    const { getAttributionForInquiry } = useAnalytics();
-    const attribution = getAttributionForInquiry();
-
     isSubmitting.value = true;
     try {
       const res = await $fetch<InquiryCreatedDto>('/api/contact', {
         method: 'POST',
-        body: {
-          ...parsed.data,
-          sourcePostId: attribution.sourcePostId,
-          sourceChannel: attribution.sourceChannel,
-        },
+        body: parsed.data,
       });
       isSuccess.value = true;
       successMessage.value = res.message;
       return true;
     } catch (err: unknown) {
-      const fetchErr = err as { data?: { message?: string } };
-      errorMessage.value =
-        fetchErr?.data?.message || 'خطا در ثبت درخواست مشاوره. لطفاً دوباره تلاش کنید.';
+      errorMessage.value = extractApiErrorMessage(
+        err,
+        'خطا در ثبت درخواست مشاوره. لطفاً دوباره تلاش کنید.',
+      );
       return false;
     } finally {
       isSubmitting.value = false;

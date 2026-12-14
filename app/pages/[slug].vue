@@ -6,6 +6,7 @@ import {
   stripHtmlToText,
 } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
+import { buildCommentTree } from '~/core/treeBuilder';
 import type { CommentListResponseDto } from '~/domain/comment';
 import type { PostPageResponseDto } from '~/domain/post';
 
@@ -82,6 +83,13 @@ useSeoMeta({
   twitterImage: () => ogImage.value,
 });
 
+const siteSchemaConfig = {
+  siteUrl: config.public.siteUrl,
+  siteName: config.public.siteName,
+  lawyerName: config.public.lawyerName,
+  lawyerPhone: config.public.lawyerPhone,
+};
+
 useHead(() => ({
   meta: [
     {
@@ -95,12 +103,7 @@ useHead(() => ({
         {
           type: 'application/ld+json',
           innerHTML: JSON.stringify(
-            buildBlogPostingJsonLd(post.value, terms.value, {
-              siteUrl: config.public.siteUrl,
-              siteName: config.public.siteName,
-              lawyerName: config.public.lawyerName,
-              lawyerPhone: config.public.lawyerPhone,
-            }),
+            buildBlogPostingJsonLd(post.value, terms.value, siteSchemaConfig),
           ),
         },
         {
@@ -110,12 +113,7 @@ useHead(() => ({
               post.value.title,
               post.value.slug,
               primaryCategory.value,
-              {
-                siteUrl: config.public.siteUrl,
-                siteName: config.public.siteName,
-                lawyerName: config.public.lawyerName,
-                lawyerPhone: config.public.lawyerPhone,
-              },
+              siteSchemaConfig,
             ),
           ),
         },
@@ -127,14 +125,25 @@ const { setEditPostId } = useCurrentEditPost();
 const analytics = useAnalytics();
 const postIdRef = computed(() => post.value?.id ?? null);
 
-const { data: initialCommentsData } = await useFetch<CommentListResponseDto>(
+const {
+  data: commentsData,
+  status: commentsStatus,
+  error: commentsError,
+  refresh: refreshComments,
+} = await useFetch<CommentListResponseDto>(
   () => `/api/comments/post/${post.value!.id}`,
   {
     key: `post-comments-${post.value.id}`,
   },
 );
 
-const commentsState = usePostComments(postIdRef, initialCommentsData);
+const commentTree = computed(() => buildCommentTree(commentsData.value?.comments ?? []));
+const commentsTotalCount = computed(() => commentsData.value?.totalCount ?? 0);
+const isCommentsLoading = computed(() => commentsStatus.value === 'pending');
+const commentsErrorMessage = computed(() =>
+  commentsError.value ? 'خطا در بارگذاری دیدگاه‌ها. لطفاً مجدداً تلاش کنید.' : null,
+);
+const commentsAction = usePostComments(postIdRef);
 
 onMounted(() => {
   if (post.value?.id) {
@@ -150,7 +159,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <NuxtErrorBoundary>
+  <UiPageErrorBoundary>
     <div v-if="post" class="w-full pb-24">
       <article class="mx-auto w-full max-w-3xl px-4 pt-10 pb-8 sm:px-6 md:pt-14">
         <header class="mb-10">
@@ -249,15 +258,15 @@ onBeforeUnmount(() => {
         </section>
 
         <CommentsCommentSection
-          :comments="commentsState.commentTree.value"
-          :total-count="commentsState.totalCount.value"
-          :is-loading="commentsState.isLoading.value"
-          :error="commentsState.error.value"
-          :is-submitting="commentsState.isSubmitting.value"
-          :submit-message="commentsState.submitMessage.value"
-          @retry="commentsState.fetchComments"
-          @submit="commentsState.submitComment"
-          @clear-feedback="commentsState.clearSubmitMessage"
+          :comments="commentTree"
+          :total-count="commentsTotalCount"
+          :is-loading="isCommentsLoading"
+          :error="commentsErrorMessage"
+          :is-submitting="commentsAction.isSubmitting.value"
+          :submit-message="commentsAction.submitMessage.value"
+          @retry="refreshComments"
+          @submit="commentsAction.submitComment"
+          @clear-feedback="commentsAction.clearSubmitMessage"
         />
       </div>
 
@@ -270,10 +279,5 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <template #error="{ clearError }">
-      <div class="mx-auto max-w-3xl px-4 py-12">
-        <UiAppErrorState @retry="clearError" />
-      </div>
-    </template>
-  </NuxtErrorBoundary>
+  </UiPageErrorBoundary>
 </template>

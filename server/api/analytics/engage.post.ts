@@ -1,26 +1,15 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { isKnownBotUserAgent, isQualifyingEngagedRead } from '~/core/analyticsUtils';
+import { isQualifyingEngagedRead } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { AnalyticsActionResultDtoSchema, TrackEngageInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
-  const session = await getAdminSession(event);
-  if (session.authenticated) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'admin' });
+  const prepared = await preparePublicAnalyticsPayload(event, TrackEngageInputSchema);
+  if (!prepared.ok) {
+    return prepared.response;
   }
 
-  const userAgent = getHeader(event, 'user-agent') || '';
-  if (isKnownBotUserAgent(userAgent)) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'bot' });
-  }
-
-  const rawBody = await parseAnalyticsBody(event);
-  const parsed = TrackEngageInputSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'invalid_payload' });
-  }
-
-  const { postId, engagedSeconds, scrollDepthPercent } = parsed.data;
+  const { postId, engagedSeconds, scrollDepthPercent } = prepared.data;
   const tehranToday = getTehranDateKey(new Date());
   const fingerprint = buildViewerFingerprint(event);
 

@@ -7,11 +7,11 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
+import { buildAdminCommentTree } from '~/core/treeBuilder';
 import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,
   AdminCommentStatusFilter,
-  AdminCommentTreeNode,
   EditCommentInput,
   ReplyCommentInput,
 } from '~/domain/commentAdmin';
@@ -55,44 +55,29 @@ const flatComments = computed(() => data.value?.comments ?? []);
 const orderedIds = computed(() => flatComments.value.map((c) => c.id));
 const shiftSelect = useShiftSelect(orderedIds);
 
-const commentTree = computed<AdminCommentTreeNode[]>(() => {
-  const map = new Map<number, AdminCommentTreeNode>();
-  const roots: AdminCommentTreeNode[] = [];
-
-  for (const c of flatComments.value) {
-    map.set(c.id, { ...c, children: [] });
-  }
-  for (const c of flatComments.value) {
-    const node = map.get(c.id);
-    if (!node) continue;
-    if (c.parentId !== null && map.has(c.parentId)) {
-      map.get(c.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  return roots;
-});
-
-watch(flatComments, () => {
-  shiftSelect.clearSelection();
-});
+const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 
 const editTarget = ref<AdminCommentItemDto | null>(null);
 const replyTarget = ref<AdminCommentItemDto | null>(null);
 const isMutating = ref(false);
 
 function setFilterStatus(nextStatus: AdminCommentStatusFilter): void {
-  const query: Record<string, string> = {};
-  if (nextStatus !== 'all') query.status = nextStatus;
-  router.push({ path: '/admin/comments', query });
+  shiftSelect.clearSelection();
+  router.push({
+    path: '/admin/comments',
+    query: cleanRouteQuery({ status: nextStatus !== 'all' ? nextStatus : '' }),
+  });
 }
 
 function goToPage(page: number): void {
-  const query: Record<string, string> = {};
-  if (currentStatus.value !== 'all') query.status = currentStatus.value;
-  if (page > 1) query.page = String(page);
-  router.push({ path: '/admin/comments', query });
+  shiftSelect.clearSelection();
+  router.push({
+    path: '/admin/comments',
+    query: cleanRouteQuery({
+      status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      page: page > 1 ? page : '',
+    }),
+  });
 }
 
 async function runBulkAction(
@@ -112,8 +97,7 @@ async function runBulkAction(
     shiftSelect.clearSelection();
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در اجرای عملیات روی دیدگاه‌ها.');
+    toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات روی دیدگاه‌ها.'));
   } finally {
     isMutating.value = false;
   }
@@ -131,8 +115,7 @@ async function handleEditSave(id: number, payload: EditCommentInput): Promise<vo
     editTarget.value = null;
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در ویرایش دیدگاه.');
+    toast.error(extractApiErrorMessage(err, 'خطا در ویرایش دیدگاه.'));
   } finally {
     isMutating.value = false;
   }
@@ -150,8 +133,7 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
     replyTarget.value = null;
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در ثبت پاسخ.');
+    toast.error(extractApiErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
     isMutating.value = false;
   }

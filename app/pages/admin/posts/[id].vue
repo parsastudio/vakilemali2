@@ -12,12 +12,8 @@ import {
 } from 'lucide-vue-next';
 import { normalizeSlug } from '~/core/normalize';
 import type { CommentStatus } from '~/domain/commentAdmin';
-import type {
-  AdminPostDetailDto,
-  AdminPostInlineCommentDto,
-  AdminPostStatus,
-  RedirectTargetDto,
-} from '~/domain/postAdmin';
+import type { SimplePostItemDto } from '~/domain/common';
+import type { AdminPostDetailDto, AdminPostStatus } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
 definePageMeta({
@@ -30,6 +26,7 @@ const router = useRouter();
 const toast = useAdminToast();
 const config = useRuntimeConfig();
 const { adminRequest } = useAdminApi();
+const media = useAdminMedia();
 
 const rawId = computed(() => String(route.params.id ?? ''));
 const isNewPost = computed(() => rawId.value === 'new');
@@ -51,20 +48,13 @@ const form = reactive({
   categoryIds: [] as number[],
 });
 
-const postMeta = reactive({
-  id: 0,
-  viewCount: 0,
-  updatedAt: '',
-  comments: [] as AdminPostInlineCommentDto[],
-});
-
 const isSubmitting = ref(false);
 const activeEditorTab = ref<'html' | 'visual'>('html');
 const isMediaOpen = ref(false);
 const isCopied = ref(false);
 const isDirty = ref(false);
 
-const redirectResults = ref<RedirectTargetDto[]>([]);
+const redirectResults = ref<SimplePostItemDto[]>([]);
 const isSearchingRedirect = ref(false);
 const showRedirectDropdown = ref(false);
 let redirectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -80,10 +70,6 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
     form.videoLink = '';
     form.redirectUrl = '';
     form.categoryIds = [];
-    postMeta.id = 0;
-    postMeta.viewCount = 0;
-    postMeta.updatedAt = '';
-    postMeta.comments = [];
     isDirty.value = false;
     return;
   }
@@ -97,11 +83,6 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   form.videoLink = detail.videoLink ?? '';
   form.redirectUrl = detail.redirectUrl ?? '';
   form.categoryIds = [...detail.categoryIds];
-
-  postMeta.id = detail.id;
-  postMeta.viewCount = detail.viewCount;
-  postMeta.updatedAt = detail.updatedAt;
-  postMeta.comments = detail.comments;
   isDirty.value = false;
 }
 
@@ -128,11 +109,14 @@ const [
 ]);
 
 const allCategories = computed(() => termsData.value?.terms ?? []);
+const postId = computed(() => postDetailData.value?.id ?? 0);
+const postViewCount = computed(() => postDetailData.value?.viewCount ?? 0);
+const postUpdatedAt = computed(() => postDetailData.value?.updatedAt ?? '');
+const postComments = computed(() => postDetailData.value?.comments ?? []);
 const isLoading = computed(() => !isNewPost.value && postFetchStatus.value === 'pending');
 const loadError = computed(() => {
   if (isNewPost.value || !postFetchError.value) return null;
-  const fetchErr = postFetchError.value as { data?: { message?: string } };
-  return fetchErr?.data?.message || 'خطا در بارگذاری اطلاعات نوشته.';
+  return extractApiErrorMessage(postFetchError.value, 'خطا در بارگذاری اطلاعات نوشته.');
 });
 
 watch(
@@ -142,10 +126,6 @@ watch(
   },
   { immediate: true },
 );
-
-async function loadPost(): Promise<void> {
-  await refreshPostDetail();
-}
 
 function markDirty(): void {
   isDirty.value = true;
@@ -188,7 +168,7 @@ function handleRedirectInput(value: string): void {
   showRedirectDropdown.value = true;
   redirectTimer = setTimeout(async () => {
     try {
-      const res = await adminRequest<{ posts: RedirectTargetDto[] }>('/api/admin/posts/search-targets', {
+      const res = await adminRequest<{ posts: SimplePostItemDto[] }>('/api/admin/posts/search-targets', {
         query: { q: value.trim() },
       });
       redirectResults.value = res.posts;
@@ -196,6 +176,20 @@ function handleRedirectInput(value: string): void {
       isSearchingRedirect.value = false;
     }
   }, 400);
+}
+
+function openMediaLibrary(): void {
+  isMediaOpen.value = true;
+  void media.open();
+}
+
+async function handleMediaUpload(file: File): Promise<void> {
+  const url = await media.uploadFile(file);
+  if (url) {
+    form.thumbnail = url;
+    markDirty();
+    isMediaOpen.value = false;
+  }
 }
 
 async function handleSave(): Promise<void> {
@@ -224,17 +218,16 @@ async function handleSave(): Promise<void> {
       toast.success(res.message);
       await router.replace(`/admin/posts/${res.postId}`);
     } else {
-      const res = await adminRequest<{ message: string }>(`/api/admin/posts/${postMeta.id}`, {
+      const res = await adminRequest<{ message: string }>(`/api/admin/posts/${postId.value}`, {
         method: 'PUT',
         body: payload,
       });
       isDirty.value = false;
       toast.success(res.message);
-      await loadPost();
+      await refreshPostDetail();
     }
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در ذخیره اطلاعات.');
+    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره اطلاعات.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -248,7 +241,7 @@ async function handleDeletePost(): Promise<void> {
   try {
     await adminRequest('/api/admin/posts/bulk', {
       method: 'POST',
-      body: { action: 'delete', postIds: [postMeta.id] },
+      body: { action: 'delete', postIds: [postId.value] },
     });
     isDirty.value = false;
     toast.success('نوشته با موفقیت حذف شد.');
@@ -267,9 +260,14 @@ async function handleCommentStatus(commentId: number, nextStatus: CommentStatus)
       method: 'PATCH',
       body: { status: nextStatus },
     });
-    postMeta.comments = postMeta.comments.map((c) =>
-      c.id === commentId ? { ...c, status: nextStatus } : c,
-    );
+    if (postDetailData.value) {
+      postDetailData.value = {
+        ...postDetailData.value,
+        comments: postDetailData.value.comments.map((c) =>
+          c.id === commentId ? { ...c, status: nextStatus } : c,
+        ),
+      };
+    }
     toast.success('وضعیت دیدگاه تغییر کرد.');
   } catch {
     toast.error('خطا در تغییر وضعیت دیدگاه.');
@@ -279,12 +277,16 @@ async function handleCommentStatus(commentId: number, nextStatus: CommentStatus)
 async function copyShortlink(): Promise<void> {
   if (!import.meta.client || isNewPost.value) return;
   const siteBase = config.public.siteUrl.replace(/\/+$/, '');
-  await navigator.clipboard.writeText(`${siteBase}/p/${postMeta.id}`);
+  await navigator.clipboard.writeText(`${siteBase}/p/${postId.value}`);
   isCopied.value = true;
   setTimeout(() => {
     isCopied.value = false;
   }, 2000);
 }
+
+onBeforeUnmount(() => {
+  if (redirectTimer) clearTimeout(redirectTimer);
+});
 
 onBeforeRouteLeave(() => {
   if (isDirty.value && !isSubmitting.value) {
@@ -298,11 +300,24 @@ onBeforeRouteLeave(() => {
   <div class="mx-auto max-w-7xl">
     <AdminMediaLibraryModal
       :is-open="isMediaOpen"
+      :files="media.files.value"
+      :page="media.page.value"
+      :total-pages="media.totalPages.value"
+      :search-query="media.searchQuery.value"
+      :is-loading="media.isLoading.value"
+      :error-message="media.errorMessage.value"
+      :is-uploading="media.isUploading.value"
+      :deleting-path="media.deletingPath.value"
       @close="isMediaOpen = false"
       @select="
         form.thumbnail = $event;
         markDirty();
       "
+      @update:search-query="media.setSearchQuery"
+      @page-change="media.loadMedia"
+      @retry="media.loadMedia()"
+      @upload="handleMediaUpload"
+      @delete-file="media.deleteFile"
     />
 
     <div v-if="isLoading" class="space-y-4">
@@ -313,7 +328,7 @@ onBeforeRouteLeave(() => {
       </div>
     </div>
 
-    <UiAppErrorState v-else-if="loadError" :message="loadError" @retry="loadPost" />
+    <UiAppErrorState v-else-if="loadError" :message="loadError" @retry="refreshPostDetail" />
 
     <form v-else class="space-y-6" @submit.prevent="handleSave">
       <header class="sticky top-0 z-20 -mx-4 flex flex-col justify-between gap-4 border-b border-border bg-background/90 px-4 py-4 backdrop-blur-md md:-mx-8 md:flex-row md:items-center md:px-8">
@@ -371,7 +386,7 @@ onBeforeRouteLeave(() => {
             <div class="flex min-w-0 items-center gap-2">
               <span class="shrink-0 font-bold text-muted-foreground">لینک کوتاه:</span>
               <code dir="ltr" class="truncate text-xs font-bold text-primary-light">
-                {{ `${config.public.siteUrl.replace(/\/+$/, '')}/p/${postMeta.id}` }}
+                {{ `${config.public.siteUrl.replace(/\/+$/, '')}/p/${postId}` }}
               </code>
             </div>
             <div class="flex shrink-0 items-center gap-2">
@@ -488,10 +503,10 @@ onBeforeRouteLeave(() => {
           :category-ids="form.categoryIds"
           :is-new-post="isNewPost"
           :is-submitting="isSubmitting"
-          :updated-at="postMeta.updatedAt"
-          :view-count="postMeta.viewCount"
+          :updated-at="postUpdatedAt"
+          :view-count="postViewCount"
           :all-categories="allCategories"
-          :comments="postMeta.comments"
+          :comments="postComments"
           :redirect-results="redirectResults"
           :is-searching-redirect="isSearchingRedirect"
           :show-redirect-dropdown="showRedirectDropdown"
@@ -509,7 +524,7 @@ onBeforeRouteLeave(() => {
             markDirty();
           "
           @toggle-category="toggleCategory"
-          @open-media="isMediaOpen = true"
+          @open-media="openMediaLibrary"
           @select-redirect="
             form.redirectUrl = $event;
             showRedirectDropdown = false;

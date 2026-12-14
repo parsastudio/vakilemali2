@@ -180,7 +180,7 @@ function pct(part: number, total: number): number {
             >
               <p class="text-[11px] font-bold text-muted-foreground">{{ pg.label }}</p>
               <p class="mt-1 text-sm font-bold tabular-nums text-primary">
-                {{ toPersianDigits(pg.views.toLocaleString('en-US')) }}
+                {{ formatPersianNumber(pg.views) }}
               </p>
             </div>
           </div>
@@ -259,7 +259,7 @@ function pct(part: number, total: number): number {
               {{ toPersianDigits(cat.postCount) }}
             </div>
             <div class="text-center text-xs font-bold tabular-nums text-accent">
-              {{ toPersianDigits(cat.totalViews.toLocaleString('en-US')) }}
+              {{ formatPersianNumber(cat.totalViews) }}
             </div>
           </div>
         </div>

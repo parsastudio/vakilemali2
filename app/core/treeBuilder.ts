@@ -1,54 +1,73 @@
 import type { CommentTreeNode, PublicCommentDto } from '~/domain/comment';
-import type { TermPublicDto, TermTreeNode } from '~/domain/term';
+import type { AdminCommentItemDto, AdminCommentTreeNode } from '~/domain/commentAdmin';
+import type { TermPublicDto } from '~/domain/term';
 
-export function buildCommentTree(flatComments: PublicCommentDto[]): CommentTreeNode[] {
-  const map = new Map<number, CommentTreeNode>();
-  const roots: CommentTreeNode[] = [];
+export type TermTreeItem<T extends TermPublicDto = TermPublicDto> = T & {
+  depth: number;
+  children: TermTreeItem<T>[];
+};
 
-  for (const comment of flatComments) {
-    map.set(comment.id, { ...comment, replies: [] });
+function buildParentChildTree<T extends { id: number; parentId: number | null }, R>(
+  items: readonly T[],
+  createNode: (item: T) => R,
+  getChildren: (node: R) => R[],
+  options: { reverseRoots?: boolean; checkCycle?: boolean } = {},
+): R[] {
+  const map = new Map<number, R>();
+  const roots: R[] = [];
+
+  for (const item of items) {
+    map.set(item.id, createNode(item));
   }
 
-  for (const comment of flatComments) {
-    const node = map.get(comment.id);
+  for (const item of items) {
+    const node = map.get(item.id);
     if (!node) continue;
 
-    if (comment.parentId !== null) {
-      const parent = map.get(comment.parentId);
-      if (parent) {
-        parent.replies.push(node);
+    if (item.parentId !== null && item.parentId !== item.id) {
+      const parent = map.get(item.parentId);
+      if (
+        parent &&
+        (!options.checkCycle || !wouldCreateTermCycle(items, item.id, item.parentId))
+      ) {
+        getChildren(parent).push(node);
         continue;
       }
     }
     roots.push(node);
   }
 
-  return roots.reverse();
+  return options.reverseRoots ? roots.reverse() : roots;
 }
 
-export function buildTermTree(flatTerms: TermPublicDto[]): TermTreeNode[] {
-  const map = new Map<number, TermTreeNode>();
-  const roots: TermTreeNode[] = [];
+export function buildCommentTree(flatComments: readonly PublicCommentDto[]): CommentTreeNode[] {
+  return buildParentChildTree<PublicCommentDto, CommentTreeNode>(
+    flatComments,
+    (comment) => ({ ...comment, replies: [] }),
+    (node) => node.replies,
+    { reverseRoots: true },
+  );
+}
 
-  for (const term of flatTerms) {
-    map.set(term.id, { ...term, depth: 0, children: [] });
-  }
+export function buildAdminCommentTree(
+  flatComments: readonly AdminCommentItemDto[],
+): AdminCommentTreeNode[] {
+  return buildParentChildTree<AdminCommentItemDto, AdminCommentTreeNode>(
+    flatComments,
+    (comment) => ({ ...comment, children: [] }),
+    (node) => node.children,
+  );
+}
 
-  for (const term of flatTerms) {
-    const node = map.get(term.id);
-    if (!node) continue;
+export function buildTermTree<T extends TermPublicDto>(flatTerms: readonly T[]): TermTreeItem<T>[] {
+  const roots = buildParentChildTree<T, TermTreeItem<T>>(
+    flatTerms,
+    (term) => ({ ...term, depth: 0, children: [] }),
+    (node) => node.children,
+    { checkCycle: true },
+  );
 
-    if (term.parentId !== null && term.parentId !== term.id) {
-      const parent = map.get(term.parentId);
-      if (parent && !wouldCreateTermCycle(flatTerms, term.id, term.parentId)) {
-        parent.children.push(node);
-        continue;
-      }
-    }
-    roots.push(node);
-  }
-
-  function assignDepth(nodes: TermTreeNode[], depth: number): void {
+  function assignDepth(nodes: TermTreeItem<T>[], depth: number): void {
     for (const node of nodes) {
       node.depth = depth;
       assignDepth(node.children, depth + 1);
@@ -59,8 +78,10 @@ export function buildTermTree(flatTerms: TermPublicDto[]): TermTreeNode[] {
   return roots;
 }
 
-export function flattenTermTree(nodes: TermTreeNode[]): TermTreeNode[] {
-  const result: TermTreeNode[] = [];
+export function flattenTermTree<T extends TermPublicDto>(
+  nodes: readonly TermTreeItem<T>[],
+): TermTreeItem<T>[] {
+  const result: TermTreeItem<T>[] = [];
   for (const node of nodes) {
     result.push(node);
     if (node.children.length > 0) {
@@ -71,7 +92,7 @@ export function flattenTermTree(nodes: TermTreeNode[]): TermTreeNode[] {
 }
 
 export function wouldCreateTermCycle(
-  terms: Array<{ id: number; parentId: number | null }>,
+  terms: ReadonlyArray<{ id: number; parentId: number | null }>,
   termId: number,
   proposedParentId: number | null,
 ): boolean {

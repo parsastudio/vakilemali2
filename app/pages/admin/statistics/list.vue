@@ -163,7 +163,7 @@ async function fetchPostChart(postId: number): Promise<void> {
           کل بازدید سایت در بازه
         </p>
         <p class="text-5xl font-bold tabular-nums text-accent md:text-6xl">
-          {{ toPersianDigits((data?.totalSiteViews ?? 0).toLocaleString('en-US')) }}
+          {{ formatPersianNumber(data?.totalSiteViews ?? 0) }}
         </p>
         <p v-if="data" class="mt-3 text-xs text-primary-foreground/80 tabular-nums">
           {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل
@@ -261,7 +261,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                 </NuxtLink>
               </td>
               <td class="p-4 text-center text-base font-bold tabular-nums text-primary">
-                {{ toPersianDigits(post.periodViews.toLocaleString('en-US')) }}
+                {{ formatPersianNumber(post.periodViews) }}
               </td>
               <td class="p-4 text-center text-xs tabular-nums">
                 <p class="font-bold text-foreground">{{ toPersianDigits(post.engagedReads) }} خواندن</p>

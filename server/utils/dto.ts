@@ -1,14 +1,7 @@
 import { SessionDtoSchema, type SessionDto } from '~/domain/auth';
-import { PublicCommentDtoSchema, type PublicCommentDto } from '~/domain/comment';
-import {
-  PostCardDtoSchema,
-  PostDetailDtoSchema,
-  PostSearchResultDtoSchema,
-  type PostCardDto,
-  type PostDetailDto,
-  type PostSearchResultDto,
-} from '~/domain/post';
-import { TermPublicDtoSchema, type TermPublicDto } from '~/domain/term';
+import type { PublicCommentDto } from '~/domain/comment';
+import type { PostCardDto, PostDetailDto, PostSearchResultDto } from '~/domain/post';
+import type { TermPublicDto } from '~/domain/term';
 
 export function toSessionDto(authenticated: boolean): SessionDto {
   return SessionDtoSchema.parse({
@@ -25,14 +18,14 @@ export function toPostCardDto(row: {
   categoryName?: string | null;
   categorySlug?: string | null;
 }): PostCardDto {
-  return PostCardDtoSchema.parse({
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
     thumbnail: row.thumbnail ?? null,
     categoryName: row.categoryName ?? null,
     categorySlug: row.categorySlug ?? null,
-  });
+  };
 }
 
 export function toPostSearchResultDto(row: {
@@ -42,13 +35,13 @@ export function toPostSearchResultDto(row: {
   excerpt: string | null;
   thumbnail: string | null;
 }): PostSearchResultDto {
-  return PostSearchResultDtoSchema.parse({
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
     excerpt: row.excerpt ?? null,
     thumbnail: row.thumbnail ?? null,
-  });
+  };
 }
 
 export function toPostDetailDto(row: {
@@ -63,7 +56,7 @@ export function toPostDetailDto(row: {
   createdAt: Date | string;
   updatedAt: Date | string;
 }): PostDetailDto {
-  return PostDetailDtoSchema.parse({
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
@@ -74,7 +67,7 @@ export function toPostDetailDto(row: {
     viewCount: row.viewCount,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
-  });
+  };
 }
 
 export function toTermPublicDto(row: {
@@ -83,12 +76,12 @@ export function toTermPublicDto(row: {
   slug: string;
   parentId: number | null;
 }): TermPublicDto {
-  return TermPublicDtoSchema.parse({
+  return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     parentId: row.parentId ?? null,
-  });
+  };
 }
 
 export function toPublicCommentDto(row: {
@@ -98,11 +91,11 @@ export function toPublicCommentDto(row: {
   content: string;
   createdAt: Date | string;
 }): PublicCommentDto {
-  return PublicCommentDtoSchema.parse({
+  return {
     id: row.id,
     parentId: row.parentId ?? null,
     authorName: row.authorName,
     content: row.content,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
-  });
+  };
 }

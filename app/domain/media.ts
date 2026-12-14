@@ -6,7 +6,6 @@ export const MediaListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   q: z.string().trim().max(120).default(''),
 });
-export type MediaListQuery = z.infer<typeof MediaListQuerySchema>;
 
 export const MediaFileDtoSchema = z.object({
   url: z.string(),
@@ -40,4 +39,3 @@ export const MediaDeleteInputSchema = z.object({
     .refine((val) => !val.includes('..') && !val.startsWith('/'), 'مسیر فایل نامعتبر است.'),
   force: z.boolean().default(false),
 });
-export type MediaDeleteInput = z.infer<typeof MediaDeleteInputSchema>;

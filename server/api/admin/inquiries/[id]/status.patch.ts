@@ -1,26 +1,21 @@
 import { eq } from 'drizzle-orm';
-import { PositiveIdSchema } from '~/domain/common';
 import { UpdateInquiryStatusInputSchema } from '~/domain/contactAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه درخواست نامعتبر است.' });
-  }
-
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  const parsed = UpdateInquiryStatusInputSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'وضعیت انتخاب‌شده نامعتبر است.' });
-  }
+  const inquiryId = readPositiveIdParam(event, 'id', 'شناسه درخواست نامعتبر است.');
+  const { status } = await readValidatedBody(
+    event,
+    UpdateInquiryStatusInputSchema,
+    'وضعیت انتخاب‌شده نامعتبر است.',
+  );
 
   const db = getDb();
   const [updated] = await db
     .update(schema.contactInquiries)
-    .set({ status: parsed.data.status })
-    .where(eq(schema.contactInquiries.id, idParsed.data))
+    .set({ status })
+    .where(eq(schema.contactInquiries.id, inquiryId))
     .returning({ id: schema.contactInquiries.id });
 
   if (!updated) {

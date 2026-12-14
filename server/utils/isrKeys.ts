@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
+import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
 
 export type IsrPageKind = 'home' | 'static' | 'articles' | 'post';
 
 export interface IsrPageDescriptor {
   kind: IsrPageKind;
   key: string;
-  canonicalPath: string;
 }
 
 export function hashCacheSegment(input: string): string {
@@ -61,29 +61,13 @@ export function buildArticlesPageIsrKey(searchParams: URLSearchParams): string |
   return `page:articles:${hash}`;
 }
 
-const BYPASS_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/uploads/', '/admin', '/login', '/p/'];
-const BYPASS_EXACT = new Set(['/sitemap.xml', '/robots.txt', '/favicon.ico']);
-
 export function classifyPublicPageForIsr(
   rawPathname: string,
   searchParams: URLSearchParams,
 ): IsrPageDescriptor | null {
-  let pathname = rawPathname;
-  try {
-    pathname = decodeURIComponent(rawPathname);
-  } catch {
-    pathname = rawPathname;
-  }
+  const pathname = normalizePathname(rawPathname);
 
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    pathname = pathname.slice(0, -1);
-  }
-
-  if (BYPASS_EXACT.has(pathname)) {
-    return null;
-  }
-
-  if (BYPASS_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix))) {
+  if (isBypassedRoutePath(pathname)) {
     return null;
   }
 
@@ -96,7 +80,6 @@ export function classifyPublicPageForIsr(
     return {
       kind: 'home',
       key: 'page:home:index',
-      canonicalPath: '/',
     };
   }
 
@@ -104,7 +87,6 @@ export function classifyPublicPageForIsr(
     return {
       kind: 'static',
       key: `page:static:${pathname.slice(1)}`,
-      canonicalPath: pathname,
     };
   }
 
@@ -116,7 +98,6 @@ export function classifyPublicPageForIsr(
     return {
       kind: 'articles',
       key,
-      canonicalPath: pathname,
     };
   }
 
@@ -128,6 +109,5 @@ export function classifyPublicPageForIsr(
   return {
     kind: 'post',
     key: buildPostPageIsrKey(slug),
-    canonicalPath: pathname,
   };
 }

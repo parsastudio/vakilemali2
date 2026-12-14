@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import {
-  BookText,
-  FilePenLine,
-  LayoutDashboard,
-  ListChecks,
-  LogOut,
-  MailQuestion,
-  MessagesSquare,
-  Pen,
-  ShieldCheck,
-} from 'lucide-vue-next';
+import { LogOut, Pen, ShieldCheck } from 'lucide-vue-next';
 
 const props = defineProps<{
   authenticated: boolean;
@@ -21,15 +11,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   logout: [];
 }>();
-
-const navItems = [
-  { href: '/admin/statistics', title: 'داشبورد', icon: LayoutDashboard },
-  { href: '/admin/statistics/list', title: 'لیست بازدیدها', icon: ListChecks },
-  { href: '/admin/posts', title: 'نوشته‌ها', icon: FilePenLine },
-  { href: '/admin/comments', title: 'دیدگاه‌ها', icon: MessagesSquare },
-  { href: '/admin/terms', title: 'دسته‌بندی‌ها', icon: BookText },
-  { href: '/admin/inquiries', title: 'درخواست‌ها', icon: MailQuestion },
-];
 
 const showEditLink = computed(() => props.editPostId !== null && !props.currentPath.startsWith('/admin'));
 </script>
@@ -57,10 +38,10 @@ const showEditLink = computed(() => props.editPostId !== null && !props.currentP
 
       <div class="flex items-center gap-1 rounded-xl border border-shell-dark-elevated bg-shell-dark-elevated/60 px-2 py-1 sm:gap-2">
         <NuxtLink
-          v-for="item in navItems"
+          v-for="item in ADMIN_NAV_ITEMS"
           :key="item.href"
           :to="item.href"
-          :title="item.title"
+          :title="item.shortTitle"
           class="flex h-8 w-8 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-9"
           :class="
             currentPath === item.href

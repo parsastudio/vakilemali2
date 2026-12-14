@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { normalizePhoneNumber } from '~/core/normalize';
 import { AnalyticsSourceSchema } from '~/domain/analytics';
+import { normalizedInputSchema, normalizedTextSchema } from '~/domain/common';
 
 export const ContactSubjectSchema = z.enum([
   'check',
@@ -21,22 +23,29 @@ export const CONTACT_SUBJECT_LABELS: Record<ContactSubject, string> = {
 };
 
 export const CreateInquiryInputSchema = z.object({
-  name: z
-    .string()
-    .min(2, 'لطفاً نام و نام خانوادگی را وارد کنید.')
-    .max(120, 'طول نام بیش از حد مجاز است.'),
-  phone: z
-    .string()
-    .regex(/^09\d{9}$/, 'شماره موبایل معتبر وارد کنید (مثال: 09123456789).'),
-  subject: ContactSubjectSchema.default('other'),
-  message: z
-    .string()
-    .min(5, 'لطفاً شرح مختصری از موضوع خود بنویسید.')
-    .max(3000, 'متن پیام بیش از حد طولانی است.'),
+  name: normalizedInputSchema(
+    z
+      .string()
+      .min(2, 'لطفاً نام و نام خانوادگی را وارد کنید.')
+      .max(120, 'طول نام بیش از حد مجاز است.'),
+  ),
+  phone: z.preprocess(
+    (val) => (typeof val === 'string' ? normalizePhoneNumber(val) : ''),
+    z.string().regex(/^09\d{9}$/, 'شماره موبایل معتبر وارد کنید (مثال: 09123456789).'),
+  ),
+  subject: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() ? val.trim() : 'other'),
+    ContactSubjectSchema,
+  ),
+  message: normalizedTextSchema(
+    z
+      .string()
+      .min(5, 'لطفاً شرح مختصری از موضوع خود بنویسید.')
+      .max(3000, 'متن پیام بیش از حد طولانی است.'),
+  ),
   sourcePostId: z.coerce.number().int().positive().nullable().optional().default(null),
   sourceChannel: AnalyticsSourceSchema.nullable().optional().default(null),
 });
-export type CreateInquiryInput = z.infer<typeof CreateInquiryInputSchema>;
 
 export const InquiryCreatedDtoSchema = z.object({
   id: z.number().int().positive(),

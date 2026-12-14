@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Edit, Eye, Trash2, Zap } from 'lucide-vue-next';
-import type { AdminPostListItemDto, AdminPostStatus } from '~/domain/postAdmin';
+import { POST_STATUS_META } from '~/core/adminMeta';
+import type { AdminPostListItemDto } from '~/domain/postAdmin';
 
 defineProps<{
   post: AdminPostListItemDto;
@@ -12,18 +13,6 @@ const emit = defineEmits<{
   quickEdit: [id: number];
   delete: [id: number];
 }>();
-
-function statusBadgeLabel(st: AdminPostStatus): string {
-  if (st === 'published') return 'منتشر شده';
-  if (st === 'archived') return 'بایگانی';
-  return 'پیش‌نویس';
-}
-
-function statusBadgeClass(st: AdminPostStatus): string {
-  if (st === 'published') return 'bg-success-surface text-success border-success-border';
-  if (st === 'archived') return 'bg-surface-subtle text-muted-foreground border-border';
-  return 'bg-warning-surface text-warning border-warning-border';
-}
 </script>
 
 <template>
@@ -43,8 +32,8 @@ function statusBadgeClass(st: AdminPostStatus): string {
           {{ post.title }}
         </NuxtLink>
         <div class="mt-2 flex flex-wrap items-center gap-2">
-          <span class="rounded-md border px-2 py-0.5 text-[11px] font-bold" :class="statusBadgeClass(post.status)">
-            {{ statusBadgeLabel(post.status) }}
+          <span class="rounded-md border px-2 py-0.5 text-[11px] font-bold" :class="POST_STATUS_META[post.status].classes">
+            {{ POST_STATUS_META[post.status].label }}
           </span>
           <span class="text-xs text-muted-foreground">
             {{ formatJalaliDate(post.createdAt, { format: 'numeric' }) }}

@@ -15,7 +15,7 @@ defineProps<{
 
     <div class="my-2 text-center">
       <p class="text-3xl font-bold text-primary md:text-4xl">
-        {{ toPersianDigits(value.toLocaleString('en-US')) }}
+        {{ formatPersianNumber(value) }}
       </p>
     </div>
 

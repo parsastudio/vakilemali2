@@ -1,18 +1,14 @@
 import { eq } from 'drizzle-orm';
-import { PositiveIdSchema } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه درخواست نامعتبر است.' });
-  }
+  const inquiryId = readPositiveIdParam(event, 'id', 'شناسه درخواست نامعتبر است.');
 
   const db = getDb();
   const deleted = await db
     .delete(schema.contactInquiries)
-    .where(eq(schema.contactInquiries.id, idParsed.data))
+    .where(eq(schema.contactInquiries.id, inquiryId))
     .returning({ id: schema.contactInquiries.id });
 
   if (deleted.length === 0) {

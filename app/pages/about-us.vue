@@ -10,6 +10,7 @@ import {
   PhoneCall,
   Users,
 } from 'lucide-vue-next';
+import { buildPhoneHref, OFFICE_ADDRESS } from '~/core/ctaContent';
 import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
@@ -72,7 +73,7 @@ const specialties = [
 
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <a
-              :href="`tel:${config.public.lawyerPhone}`"
+              :href="buildPhoneHref(config.public.lawyerPhone)"
               class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
               @click="analytics.trackCta('phone', 'about_hero')"
             >
@@ -87,21 +88,11 @@ const specialties = [
           </div>
         </div>
 
-        <div class="order-1 mx-auto w-full max-w-sm lg:order-2 lg:col-span-5">
-          <div class="overflow-hidden rounded-2xl border border-border bg-background p-3">
-            <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
-              <UiAppImage
-                src="/uploads/lawyer-full.jpg"
-                :alt="`${config.public.lawyerName} - وکیل پایه یک دادگستری`"
-                priority
-                img-class="h-full w-full object-cover"
-              />
-            </div>
-            <div class="mt-3 px-1 pb-1">
-              <p class="text-base font-bold text-primary">{{ config.public.lawyerName }}</p>
-              <p class="text-xs text-muted-foreground">وکیل پایه یک دادگستری • مدیر موسسه</p>
-            </div>
-          </div>
+        <div class="order-1 lg:order-2 lg:col-span-5">
+          <UiLawyerPortraitCard
+            :lawyer-name="config.public.lawyerName"
+            subtitle="وکیل پایه یک دادگستری • مدیر موسسه"
+          />
         </div>
       </div>
     </section>
@@ -166,28 +157,20 @@ const specialties = [
         </div>
 
         <div class="overflow-hidden rounded-2xl border border-border bg-surface">
-          <div class="h-64 w-full bg-surface-subtle">
-            <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d259.00305089569133!2d51.44937662468776!3d35.749075571971765!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f8e040a5967f983%3A0x13f7ad187a22d3a5!2z2LPYp9iu2KrZhdin2YYg2b7Ysti02qnYp9mGINi02LHbjNi52KrbjA!5e1!3m2!1sfa!2sus!4v1765373414141!5m2!1sfa!2sus"
-              class="h-full w-full border-0"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-              title="موقعیت دفتر موسسه حقوقی وکیل مالی"
-            />
-          </div>
+          <UiOfficeMap height-class="h-64" />
 
           <div class="space-y-4 p-6">
             <div class="flex items-start gap-3">
               <MapPin class="mt-1 h-4 w-4 shrink-0 text-accent" />
               <p class="text-sm leading-7 text-muted-foreground">
-                تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴
+                {{ OFFICE_ADDRESS }}
               </p>
             </div>
 
             <div class="flex items-center justify-between border-t border-border pt-4">
               <span class="text-xs text-muted-foreground">تلفن مستقیم دفتر</span>
               <a
-                :href="`tel:${config.public.lawyerPhone}`"
+                :href="buildPhoneHref(config.public.lawyerPhone)"
                 dir="ltr"
                 class="inline-flex items-center gap-2 text-base font-bold text-primary hover:text-accent"
                 @click="analytics.trackCta('phone', 'about_cta')"

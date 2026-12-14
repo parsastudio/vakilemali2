@@ -4,16 +4,11 @@ import { MediaDeleteInputSchema } from '~/domain/media';
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  const parsed = MediaDeleteInputSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'مسیر فایل نامعتبر است.',
-    });
-  }
-
-  const { relativePath, force } = parsed.data;
+  const { relativePath, force } = await readValidatedBody(
+    event,
+    MediaDeleteInputSchema,
+    'مسیر فایل نامعتبر است.',
+  );
   const targetUrl = `/uploads/${relativePath}`;
 
   if (!force) {

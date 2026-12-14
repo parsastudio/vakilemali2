@@ -1,42 +1,25 @@
 import { eq } from 'drizzle-orm';
-import { normalizeInput, normalizeSlug, normalizeText } from '~/core/normalize';
+import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  if (!rawBody || typeof rawBody !== 'object') {
-    throw createError({ statusCode: 400, message: 'بدنه درخواست نامعتبر است.' });
-  }
-
+  const rawBody = await readJsonBody(event);
   const rawTitle = typeof rawBody.title === 'string' ? normalizeText(rawBody.title) : '';
-  const rawSlug = typeof rawBody.slug === 'string' ? normalizeInput(rawBody.slug) : '';
+  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
 
-  const parsed = UpsertPostInputSchema.safeParse({
-    title: rawTitle,
-    slug: rawSlug || normalizeSlug(rawTitle, 60),
-    content: typeof rawBody.content === 'string' ? rawBody.content : '',
-    excerpt: typeof rawBody.excerpt === 'string' ? normalizeText(rawBody.excerpt) : null,
-    thumbnail: typeof rawBody.thumbnail === 'string' ? rawBody.thumbnail.trim() : null,
-    status: rawBody.status,
-    videoLink: typeof rawBody.videoLink === 'string' ? rawBody.videoLink : null,
-    redirectUrl: typeof rawBody.redirectUrl === 'string' ? rawBody.redirectUrl.trim() : null,
-    categoryIds: Array.isArray(rawBody.categoryIds) ? rawBody.categoryIds.map(Number) : [],
-  });
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'اطلاعات نوشته نامعتبر است.',
-    });
-  }
+  const data = validateWithSchema(
+    UpsertPostInputSchema,
+    { ...rawBody, slug: rawSlug || normalizeSlug(rawTitle, 60) },
+    'اطلاعات نوشته نامعتبر است.',
+  );
 
   const db = getDb();
   const [duplicate] = await db
     .select({ id: schema.posts.id })
     .from(schema.posts)
-    .where(eq(schema.posts.slug, parsed.data.slug))
+    .where(eq(schema.posts.slug, data.slug))
     .limit(1);
 
   if (duplicate) {
@@ -51,14 +34,14 @@ export default defineEventHandler(async (event) => {
     const [inserted] = await tx
       .insert(schema.posts)
       .values({
-        title: parsed.data.title,
-        slug: parsed.data.slug,
-        content: parsed.data.content,
-        excerpt: parsed.data.excerpt,
-        thumbnail: parsed.data.thumbnail,
-        status: parsed.data.status,
-        videoLink: parsed.data.videoLink,
-        redirectUrl: parsed.data.redirectUrl,
+        title: data.title,
+        slug: data.slug,
+        content: data.content,
+        excerpt: data.excerpt,
+        thumbnail: data.thumbnail,
+        status: data.status,
+        videoLink: data.videoLink,
+        redirectUrl: data.redirectUrl,
         type: 'post',
         createdAt: now,
         updatedAt: now,
@@ -69,23 +52,14 @@ export default defineEventHandler(async (event) => {
       throw new Error('Failed to create post');
     }
 
-    const uniqueCats = Array.from(new Set(parsed.data.categoryIds));
-    if (uniqueCats.length > 0) {
-      await tx.insert(schema.postTerms).values(
-        uniqueCats.map((termId) => ({
-          postId: inserted.id,
-          termId,
-        })),
-      );
-    }
-
+    await insertUniquePostTerms(tx, inserted.id, data.categoryIds);
     return inserted.id;
   });
 
   await invalidateForPostMutation({
     postId: createdId,
-    newSlug: parsed.data.slug,
-    categoryIds: parsed.data.categoryIds,
+    newSlug: data.slug,
+    categoryIds: data.categoryIds,
   });
 
   return {

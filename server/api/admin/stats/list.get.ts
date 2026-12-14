@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
-import { normalizeInput } from '~/core/normalize';
 import { mergeDailyTrafficTrends, resolveStatsDateRange } from '~/core/statsUtils';
 import type { StaticPageKey } from '~/domain/analytics';
 import { StatsListDtoSchema, StatsListQuerySchema } from '~/domain/stats';
@@ -8,18 +7,11 @@ import { StatsListDtoSchema, StatsListQuerySchema } from '~/domain/stats';
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawQuery = getQuery(event);
-  const parsed = StatsListQuerySchema.safeParse({
-    period: rawQuery.period,
-    startDate: typeof rawQuery.startDate === 'string' ? normalizeInput(rawQuery.startDate) : '',
-    endDate: typeof rawQuery.endDate === 'string' ? normalizeInput(rawQuery.endDate) : '',
-  });
-
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'پارامترهای فیلتر آمار نامعتبر است.' });
-  }
-
-  const { period, startDate: jStart, endDate: jEnd } = parsed.data;
+  const { period, startDate: jStart, endDate: jEnd } = validateWithSchema(
+    StatsListQuerySchema,
+    getQuery(event),
+    'پارامترهای فیلتر آمار نامعتبر است.',
+  );
   const { startDate, endDate, chartStartDate, rangeLabel } = resolveStatsDateRange(
     period,
     jStart,
@@ -163,7 +155,6 @@ export default defineEventHandler(async (event) => {
       label: STATIC_PAGE_LABELS[key],
       views: pageBreakdownRows.find((r) => r.pageKey === key)?.views ?? 0,
     })),
-    topPost: formattedPosts[0] ?? null,
     posts: formattedPosts,
     overallTrend: mergeDailyTrafficTrends(postTrendRows, pageTrendRows),
   });

@@ -1,14 +1,18 @@
 import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
+import type { z } from 'zod';
+import { isKnownBotUserAgent } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { normalizeText } from '~/core/normalize';
-import type {
-  AnalyticsDevice,
-  AnalyticsSource,
-  CtaChannel,
-  CtaPlacement,
-  PageKey,
+import {
+  AnalyticsActionResultDtoSchema,
+  type AnalyticsActionResultDto,
+  type AnalyticsDevice,
+  type AnalyticsSource,
+  type CtaChannel,
+  type CtaPlacement,
+  type PageKey,
 } from '~/domain/analytics';
 
 const VISITED_COOKIE = 'visited_targets';
@@ -25,36 +29,71 @@ export function buildViewerFingerprint(event: H3Event): string {
   return createHash('sha256').update(`${ip}|${ua}`, 'utf8').digest('hex').slice(0, 24);
 }
 
+function tryParseJsonObject(raw: string): Record<string, unknown> | null {
+  if (!raw.trim()) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export async function parseAnalyticsBody(event: H3Event): Promise<Record<string, unknown> | null> {
   const body = await readBody<unknown>(event).catch(() => null);
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     return body as Record<string, unknown>;
   }
-
-  if (typeof body === 'string' && body.trim()) {
-    try {
-      const parsed: unknown = JSON.parse(body);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      return null;
-    }
+  if (typeof body === 'string') {
+    return tryParseJsonObject(body);
   }
 
   const raw = await readRawBody(event, 'utf8').catch(() => null);
-  if (raw && raw.trim()) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      return null;
-    }
+  return typeof raw === 'string' ? tryParseJsonObject(raw) : null;
+}
+
+export async function preparePublicAnalyticsPayload<T>(
+  event: H3Event,
+  schema: z.ZodType<T>,
+): Promise<
+  | { ok: true; data: T }
+  | { ok: false; response: AnalyticsActionResultDto; isInvalidPayload: boolean }
+> {
+  const session = await getAdminSession(event);
+  if (session.authenticated) {
+    return {
+      ok: false,
+      response: AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'admin' }),
+      isInvalidPayload: false,
+    };
   }
 
-  return null;
+  const userAgent = getHeader(event, 'user-agent') || '';
+  if (isKnownBotUserAgent(userAgent)) {
+    return {
+      ok: false,
+      response: AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'bot' }),
+      isInvalidPayload: false,
+    };
+  }
+
+  const rawBody = await parseAnalyticsBody(event);
+  const parsed = schema.safeParse(rawBody);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: AnalyticsActionResultDtoSchema.parse({
+        recorded: false,
+        reason: 'invalid_payload',
+      }),
+      isInvalidPayload: true,
+    };
+  }
+
+  return { ok: true, data: parsed.data };
 }
 
 export function readVisitedKeysForToday(event: H3Event, tehranToday: string): string[] {

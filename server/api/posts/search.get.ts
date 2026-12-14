@@ -1,23 +1,12 @@
 import { and, asc, desc, ilike, or, sql } from 'drizzle-orm';
-import { normalizeText } from '~/core/normalize';
 import { PostSearchQuerySchema } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
-  const rawQuery = getQuery(event);
-  const parsed = PostSearchQuerySchema.safeParse({
-    q: typeof rawQuery.q === 'string' ? normalizeText(rawQuery.q) : '',
-    page: rawQuery.page,
-    limit: rawQuery.limit,
-  });
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: 'پارامتر جستجو نامعتبر است.',
-    });
-  }
-
-  const { q, page, limit } = parsed.data;
+  const { q, page, limit } = validateWithSchema(
+    PostSearchQuerySchema,
+    getQuery(event),
+    'پارامتر جستجو نامعتبر است.',
+  );
   if (q.length < 2) {
     return { posts: [] };
   }

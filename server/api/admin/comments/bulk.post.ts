@@ -4,16 +4,11 @@ import { BulkCommentsActionSchema } from '~/domain/commentAdmin';
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  const parsed = BulkCommentsActionSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'عملیات گروهی نامعتبر است.',
-    });
-  }
-
-  const { action, commentIds } = parsed.data;
+  const { action, commentIds } = await readValidatedBody(
+    event,
+    BulkCommentsActionSchema,
+    'عملیات گروهی نامعتبر است.',
+  );
   const db = getDb();
 
   const affectedTargets = await db.transaction(async (tx) => {

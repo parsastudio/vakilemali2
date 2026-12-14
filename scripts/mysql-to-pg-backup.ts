@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
 import postgres from 'postgres';
+import { resolveCliDatabaseUrl } from '#server/db/pgUrl';
 import {
   CleanMigrationDatasetSchema,
   RawMysqlCommentSchema,
@@ -188,10 +189,7 @@ async function runMigrationBackup(): Promise<void> {
     );
 
     if (shouldApply) {
-      const fallbackUrl = process.env.POSTGRES_PASSWORD
-        ? `postgresql://${encodeURIComponent(process.env.POSTGRES_USER || 'vakilemali')}:${encodeURIComponent(process.env.POSTGRES_PASSWORD)}@${process.env.POSTGRES_HOST || '127.0.0.1'}:${process.env.POSTGRES_PORT || '5432'}/${encodeURIComponent(process.env.POSTGRES_DB || 'vakilemali')}`
-        : '';
-      const pgUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL || fallbackUrl;
+      const pgUrl = resolveCliDatabaseUrl();
       if (!pgUrl) {
         throw new Error('برای اجرای مستقیم (--apply)، مقدار NUXT_DATABASE_URL یا POSTGRES_PASSWORD باید تنظیم شده باشد.');
       }

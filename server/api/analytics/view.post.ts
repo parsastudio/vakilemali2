@@ -1,26 +1,17 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { isKnownBotUserAgent } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { AnalyticsActionResultDtoSchema, TrackViewInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
-  const session = await getAdminSession(event);
-  if (session.authenticated) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'admin' });
+  const prepared = await preparePublicAnalyticsPayload(event, TrackViewInputSchema);
+  if (!prepared.ok) {
+    if (prepared.isInvalidPayload) {
+      throw createError({ statusCode: 400, message: 'اطلاعات بازدید نامعتبر است.' });
+    }
+    return prepared.response;
   }
 
-  const userAgent = getHeader(event, 'user-agent') || '';
-  if (isKnownBotUserAgent(userAgent)) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'bot' });
-  }
-
-  const rawBody = await parseAnalyticsBody(event);
-  const parsed = TrackViewInputSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'اطلاعات بازدید نامعتبر است.' });
-  }
-
-  const { pageKey, postId, sourceChannel, deviceType } = parsed.data;
+  const { pageKey, postId, sourceChannel, deviceType } = prepared.data;
   const tehranToday = getTehranDateKey(new Date());
   const targetKey = pageKey === 'post' && postId !== null ? `post:${postId}` : `page:${pageKey}`;
 
@@ -92,7 +83,7 @@ export default defineEventHandler(async (event) => {
     if (!recorded) {
       return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'not_found' });
     }
-  } else if (pageKey !== 'post') {
+  } else {
     await db
       .insert(schema.pageViews)
       .values({

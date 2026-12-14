@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Reply, Trash2 } from 'lucide-vue-next';
+import { COMMENT_STATUS_META } from '~/core/adminMeta';
 import type { AdminCommentItemDto } from '~/domain/commentAdmin';
 
 defineProps<{
@@ -53,7 +54,7 @@ const emit = defineEmits<{
         {{ comment.postTitle }}
       </NuxtLink>
       <span class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-muted-foreground">
-        {{ comment.status === 'approved' ? 'تایید شده' : comment.status === 'spam' ? 'اسپم' : 'در انتظار' }}
+        {{ COMMENT_STATUS_META[comment.status].label }}
       </span>
     </div>
   </div>

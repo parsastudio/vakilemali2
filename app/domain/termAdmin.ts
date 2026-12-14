@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  normalizedInputSchema,
+  normalizedTextSchema,
+  NullablePositiveIdSchema,
+} from '~/domain/common';
 
 export const AdminTermItemDtoSchema = z.object({
   id: z.number().int().positive(),
@@ -10,26 +15,12 @@ export const AdminTermItemDtoSchema = z.object({
 });
 export type AdminTermItemDto = z.infer<typeof AdminTermItemDtoSchema>;
 
-export interface AdminTermTreeNode extends AdminTermItemDto {
-  depth: number;
-  children: AdminTermTreeNode[];
-}
-
 export const UpsertTermInputSchema = z.object({
-  name: z.string().min(1, 'نام دسته‌بندی الزامی است.').max(255),
-  slug: z.string().min(1, 'نامک (Slug) الزامی است.').max(255),
-  parentId: z.coerce.number().int().positive().nullable().default(null),
+  name: normalizedTextSchema(z.string().min(1, 'نام دسته‌بندی الزامی است.').max(255)),
+  slug: normalizedInputSchema(z.string().min(1, 'نامک (Slug) الزامی است.').max(255)),
+  parentId: NullablePositiveIdSchema,
 });
-export type UpsertTermInput = z.infer<typeof UpsertTermInputSchema>;
-
-export const TermPostItemDtoSchema = z.object({
-  id: z.number().int().positive(),
-  title: z.string(),
-  slug: z.string(),
-});
-export type TermPostItemDto = z.infer<typeof TermPostItemDtoSchema>;
 
 export const TermPostLinkInputSchema = z.object({
   postId: z.coerce.number().int().positive('شناسه نوشته نامعتبر است.'),
 });
-export type TermPostLinkInput = z.infer<typeof TermPostLinkInputSchema>;

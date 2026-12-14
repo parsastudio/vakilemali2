@@ -22,10 +22,12 @@ withDefaults(
 const emit = defineEmits<{
   retry: [];
 }>();
+
+const gridClass = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6';
 </script>
 
 <template>
-  <div v-if="isLoading" class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+  <div v-if="isLoading" :class="gridClass">
     <div
       v-for="idx in skeletonCount"
       :key="idx"
@@ -54,7 +56,7 @@ const emit = defineEmits<{
     </template>
   </UiAppEmptyState>
 
-  <div v-else class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+  <div v-else :class="gridClass">
     <BlogPostCard
       v-for="post in posts"
       :key="post.id"

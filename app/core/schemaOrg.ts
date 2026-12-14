@@ -1,3 +1,4 @@
+import { OFFICE_ADDRESS } from '~/core/ctaContent';
 import { stripHtmlToText } from '~/core/htmlProcessor';
 import type { PostDetailDto } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
@@ -139,8 +140,7 @@ export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string
           addressLocality: 'تهران',
           addressRegion: 'تهران',
           addressCountry: 'IR',
-          streetAddress:
-            'تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴',
+          streetAddress: OFFICE_ADDRESS,
         },
         founder: {
           '@type': 'Person',

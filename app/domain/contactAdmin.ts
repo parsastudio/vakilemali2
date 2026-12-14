@@ -13,7 +13,6 @@ export const AdminInquiriesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   status: InquiryStatusFilterSchema,
 });
-export type AdminInquiriesQuery = z.infer<typeof AdminInquiriesQuerySchema>;
 
 export const AdminInquiryDtoSchema = z.object({
   id: z.number().int().positive(),
@@ -28,7 +27,6 @@ export const AdminInquiryDtoSchema = z.object({
   sourceChannel: AnalyticsSourceSchema.nullable(),
   createdAt: z.string(),
 });
-export type AdminInquiryDto = z.infer<typeof AdminInquiryDtoSchema>;
 
 export const AdminInquiriesResponseDtoSchema = z.object({
   inquiries: z.array(AdminInquiryDtoSchema),
@@ -39,4 +37,3 @@ export type AdminInquiriesResponseDto = z.infer<typeof AdminInquiriesResponseDto
 export const UpdateInquiryStatusInputSchema = z.object({
   status: InquiryStatusSchema,
 });
-export type UpdateInquiryStatusInput = z.infer<typeof UpdateInquiryStatusInputSchema>;

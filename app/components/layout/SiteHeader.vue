@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Menu, Phone, Search } from 'lucide-vue-next';
+import { buildPhoneHref, formatPhoneDisplay, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
@@ -15,20 +16,7 @@ const emit = defineEmits<{
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
-const navLinks = [
-  { href: '/', label: 'صفحه اصلی' },
-  { href: '/articles', label: 'مقالات و رویه‌ها' },
-  { href: '/about-us', label: 'درباره دفتر' },
-  { href: '/contact', label: 'درخواست مشاوره' },
-];
-
-const formattedPhone = computed(() => {
-  const digits = props.lawyerPhone.replace(/\D/g, '');
-  if (digits.length === 11) {
-    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
-  }
-  return props.lawyerPhone;
-});
+const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
 </script>
 
 <template>
@@ -55,7 +43,7 @@ const formattedPhone = computed(() => {
 
       <nav class="hidden items-center gap-8 lg:flex">
         <NuxtLink
-          v-for="link in navLinks"
+          v-for="link in PUBLIC_NAV_LINKS"
           :key="link.href"
           :to="link.href"
           class="relative py-1 text-sm font-bold transition-colors"
@@ -80,7 +68,7 @@ const formattedPhone = computed(() => {
         </button>
 
         <a
-          :href="`tel:${lawyerPhone}`"
+          :href="buildPhoneHref(lawyerPhone)"
           class="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:inline-flex"
           @click="emit('trackCta', 'phone', 'header')"
         >

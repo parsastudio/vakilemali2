@@ -2,6 +2,18 @@ import { toEnglishDigits } from '~/core/normalize';
 
 export const TEHRAN_TIMEZONE = 'Asia/Tehran';
 
+const JALALI_BREAKS = [
+  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
+  2192, 2262, 2324, 2394, 2456, 3178,
+] as const;
+
+export function formatUtcDateKey(utc: Date): string {
+  const year = String(utc.getUTCFullYear()).padStart(4, '0');
+  const month = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(utc.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 const tehranGregorianFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: TEHRAN_TIMEZONE,
   year: 'numeric',
@@ -81,15 +93,11 @@ export function getJalaliMonthBucket(input: Date | string | number): {
 }
 
 export function isJalaliLeapYear(jy: number): boolean {
-  const breaks = [
-    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
-    2192, 2262, 2324, 2394, 2456, 3178,
-  ];
-  let jp = breaks[0] ?? -61;
+  let jp: number = JALALI_BREAKS[0];
   let jump = 0;
 
-  for (let i = 1; i < breaks.length; i++) {
-    const jm = breaks[i];
+  for (let i = 1; i < JALALI_BREAKS.length; i++) {
+    const jm = JALALI_BREAKS[i];
     if (jm === undefined) continue;
     jump = jm - jp;
     if (jy < jm) break;
@@ -109,14 +117,10 @@ export function isJalaliLeapYear(jy: number): boolean {
 function resolveJalaliMarchStart(jy: number): { gy: number; march: number } {
   const gy = jy + 621;
   let leapJ = -14;
-  let jp = -61;
-  const breaks = [
-    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
-    2192, 2262, 2324, 2394, 2456, 3178,
-  ];
+  let jp: number = JALALI_BREAKS[0];
 
-  for (let i = 1; i < breaks.length; i++) {
-    const jmBreak = breaks[i];
+  for (let i = 1; i < JALALI_BREAKS.length; i++) {
+    const jmBreak = JALALI_BREAKS[i];
     if (jmBreak === undefined) continue;
     const jump = jmBreak - jp;
     if (jy < jmBreak) {
@@ -154,9 +158,5 @@ export function jalaliToGregorianDateKey(jalaliInput: string): string | null {
   const { gy, march } = resolveJalaliMarchStart(jy);
   const dayOffset = (jm - 1) * 31 - Math.floor(jm / 7) * (jm - 7) + (jd - 1);
   const utc = new Date(Date.UTC(gy, 2, march + dayOffset));
-
-  const year = String(utc.getUTCFullYear()).padStart(4, '0');
-  const month = String(utc.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(utc.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return formatUtcDateKey(utc);
 }

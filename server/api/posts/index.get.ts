@@ -1,24 +1,12 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import { normalizeInput } from '~/core/normalize';
 import { ArchivePostsDtoSchema, PostQuerySchema } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
-  const rawQuery = getQuery(event);
-  const parsed = PostQuerySchema.safeParse({
-    page: rawQuery.page,
-    limit: rawQuery.limit,
-    sort: rawQuery.sort,
-    category: typeof rawQuery.category === 'string' ? normalizeInput(rawQuery.category) : '',
-  });
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'پارامترهای جستجو نامعتبر است.',
-    });
-  }
-
-  const { page, limit, sort, category } = parsed.data;
+  const { page, limit, sort, category } = validateWithSchema(
+    PostQuerySchema,
+    getQuery(event),
+    'پارامترهای جستجو نامعتبر است.',
+  );
   setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
 
   const computeArchive = async () => {
@@ -60,28 +48,7 @@ export default defineEventHandler(async (event) => {
 
   const [rows, [countRow]] = await Promise.all([
     db
-      .select({
-        id: schema.posts.id,
-        title: schema.posts.title,
-        slug: schema.posts.slug,
-        thumbnail: schema.posts.thumbnail,
-        categoryName: sql<string | null>`(
-          SELECT t.name
-          FROM terms t
-          INNER JOIN post_terms pt ON pt.term_id = t.id
-          WHERE pt.post_id = ${schema.posts.id}
-          ORDER BY t.id ASC
-          LIMIT 1
-        )`,
-        categorySlug: sql<string | null>`(
-          SELECT t.slug
-          FROM terms t
-          INNER JOIN post_terms pt ON pt.term_id = t.id
-          WHERE pt.post_id = ${schema.posts.id}
-          ORDER BY t.id ASC
-          LIMIT 1
-        )`,
-      })
+      .select(postCardSelectFields)
       .from(schema.posts)
       .where(whereExpr)
       .orderBy(...orderByClauses)

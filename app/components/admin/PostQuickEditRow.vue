@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, Layers, Loader2, X, Zap } from 'lucide-vue-next';
+import { POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type { AdminPostListItemDto, AdminPostStatus, QuickEditPostInput } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
@@ -88,9 +89,9 @@ function handleSave(): void {
           :disabled="isSubmitting"
           class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
         >
-          <option value="published">منتشر شده</option>
-          <option value="draft">پیش‌نویس</option>
-          <option value="archived">بایگانی شده</option>
+          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
+            {{ opt.label }}
+          </option>
         </select>
       </div>
     </div>

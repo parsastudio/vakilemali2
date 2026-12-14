@@ -1,5 +1,4 @@
 import { asc } from 'drizzle-orm';
-import { buildTermTree } from '~/core/treeBuilder';
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
@@ -17,10 +16,8 @@ export default defineEventHandler(async (event) => {
       .from(schema.terms)
       .orderBy(asc(schema.terms.name));
 
-    const terms = rows.map(toTermPublicDto);
     return {
-      terms,
-      tree: buildTermTree(terms),
+      terms: rows.map(toTermPublicDto),
     };
   });
 });

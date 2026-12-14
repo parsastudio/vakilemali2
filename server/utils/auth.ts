@@ -40,28 +40,27 @@ export async function signAdminToken(event: H3Event, rememberMe: boolean): Promi
     .sign(secret);
 }
 
+function getAdminCookieOptions(maxAge?: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    ...(maxAge !== undefined ? { maxAge } : {}),
+  };
+}
+
 export async function setAdminAuthCookie(
   event: H3Event,
   token: string,
   rememberMe: boolean,
 ): Promise<void> {
   const maxAge = rememberMe ? 30 * 24 * 60 * 60 : 2 * 60 * 60;
-  setCookie(event, AUTH_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge,
-  });
+  setCookie(event, AUTH_COOKIE_NAME, token, getAdminCookieOptions(maxAge));
 }
 
 export function clearAdminAuthCookie(event: H3Event): void {
-  deleteCookie(event, AUTH_COOKIE_NAME, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-  });
+  deleteCookie(event, AUTH_COOKIE_NAME, getAdminCookieOptions());
 }
 
 export async function getAdminSession(event: H3Event): Promise<SessionDto> {

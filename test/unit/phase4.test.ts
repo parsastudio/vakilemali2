@@ -4,7 +4,6 @@ import {
   normalizeLegacyWordPressHtml,
   normalizeWordPressHtml,
   processArticleHtml,
-  sanitizeVideoEmbed,
   stripHtmlToText,
 } from '~/core/htmlProcessor';
 import {
@@ -36,14 +35,6 @@ describe('core/htmlProcessor', () => {
       { id: 'toc-1', text: 'سرفصل اول', level: 2 },
       { id: 'toc-2', text: 'زیرفصل', level: 3 },
     ]);
-  });
-
-  it('validates Aparat video embeds and rejects arbitrary scripts', () => {
-    const validAparat = '<div id="12345"><script type="text/javascript" src="https://www.aparat.com/embed/xyz?data[rnddiv]=12345"></script></div>';
-    expect(sanitizeVideoEmbed(validAparat)).toContain('https://www.aparat.com/embed/xyz');
-
-    const evilScript = '<div><script src="https://evil.example.com/steal.js"></script></div>';
-    expect(sanitizeVideoEmbed(evilScript)).toBeNull();
   });
 
   it('normalizes legacy WordPress newline paragraphs, FAQ answers, and table cells safely', () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MapPin, Phone, Scale } from 'lucide-vue-next';
+import { buildPhoneHref, OFFICE_ADDRESS } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 defineProps<{
@@ -40,10 +41,10 @@ const emit = defineEmits<{
         <h4 class="mb-4 text-xs font-bold tracking-wider text-muted-foreground">نشانی و تماس دفتر</h4>
         <p class="flex items-start gap-2 leading-7 text-muted-foreground">
           <MapPin class="mt-1 h-4 w-4 shrink-0 text-accent" />
-          <span>تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴</span>
+          <span>{{ OFFICE_ADDRESS }}</span>
         </p>
         <a
-          :href="`tel:${lawyerPhone}`"
+          :href="buildPhoneHref(lawyerPhone)"
           class="inline-flex items-center gap-2 font-bold text-primary transition-colors hover:text-accent"
           @click="emit('trackCta', 'phone', 'footer')"
         >

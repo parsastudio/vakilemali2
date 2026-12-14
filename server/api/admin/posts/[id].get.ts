@@ -1,20 +1,16 @@
 import { desc, eq } from 'drizzle-orm';
-import { PositiveIdSchema } from '~/domain/common';
 import { AdminPostDetailDtoSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه نوشته نامعتبر است.' });
-  }
+  const postId = readPositiveIdParam(event, 'id', 'شناسه نوشته نامعتبر است.');
 
   const db = getDb();
   const [post] = await db
     .select()
     .from(schema.posts)
-    .where(eq(schema.posts.id, idParsed.data))
+    .where(eq(schema.posts.id, postId))
     .limit(1);
 
   if (!post) {

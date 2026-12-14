@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Phone, X } from 'lucide-vue-next';
+import { buildPhoneHref, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
@@ -11,13 +12,6 @@ const emit = defineEmits<{
   close: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
-
-const navLinks = [
-  { href: '/', label: 'صفحه اصلی' },
-  { href: '/articles', label: 'مقالات و رویه‌ها' },
-  { href: '/about-us', label: 'درباره دفتر' },
-  { href: '/contact', label: 'درخواست مشاوره' },
-];
 
 function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && props.isOpen) {
@@ -70,7 +64,7 @@ onBeforeUnmount(() => {
       <nav class="flex flex-1 flex-col justify-between px-6 py-10">
         <div class="divide-y divide-border border-y border-border">
           <NuxtLink
-            v-for="link in navLinks"
+            v-for="link in PUBLIC_NAV_LINKS"
             :key="link.href"
             :to="link.href"
             class="block py-4 text-lg font-bold text-foreground transition-colors hover:text-accent"
@@ -81,7 +75,7 @@ onBeforeUnmount(() => {
         </div>
 
         <a
-          :href="`tel:${lawyerPhone}`"
+          :href="buildPhoneHref(lawyerPhone)"
           class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground"
           @click="emit('trackCta', 'phone', 'mobile_drawer')"
         >

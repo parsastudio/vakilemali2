@@ -51,16 +51,20 @@ function subjectLabel(key: string): string {
 }
 
 function setStatusFilter(next: InquiryStatusFilter): void {
-  const query: Record<string, string> = {};
-  if (next !== 'all') query.status = next;
-  router.push({ path: '/admin/inquiries', query });
+  router.push({
+    path: '/admin/inquiries',
+    query: cleanRouteQuery({ status: next !== 'all' ? next : '' }),
+  });
 }
 
 function goToPage(page: number): void {
-  const query: Record<string, string> = {};
-  if (currentStatus.value !== 'all') query.status = currentStatus.value;
-  if (page > 1) query.page = String(page);
-  router.push({ path: '/admin/inquiries', query });
+  router.push({
+    path: '/admin/inquiries',
+    query: cleanRouteQuery({
+      status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      page: page > 1 ? page : '',
+    }),
+  });
 }
 
 async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void> {

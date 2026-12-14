@@ -63,7 +63,7 @@ const currentItems = computed(() => props.topPosts[activeTab.value] ?? []);
         <span class="truncate font-bold text-foreground">{{ post.title }}</span>
         <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold tabular-nums text-primary">
           <Eye class="h-3.5 w-3.5 text-accent" />
-          <span>{{ toPersianDigits(post.views.toLocaleString('en-US')) }}</span>
+          <span>{{ formatPersianNumber(post.views) }}</span>
         </span>
       </NuxtLink>
     </div>

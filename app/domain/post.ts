@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { PaginationMetaSchema } from '~/domain/common';
+import {
+  normalizedInputSchema,
+  normalizedTextSchema,
+  PaginationMetaSchema,
+} from '~/domain/common';
 import { TermPublicDtoSchema } from '~/domain/term';
 
 export const PostSortSchema = z.enum(['newest', 'popular', 'random']).default('newest');
@@ -9,16 +13,14 @@ export const PostQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(48).default(24),
   sort: PostSortSchema,
-  category: z.string().trim().max(255).optional().default(''),
+  category: normalizedInputSchema(z.string().max(255).default('')),
 });
-export type PostQuery = z.infer<typeof PostQuerySchema>;
 
 export const PostSearchQuerySchema = z.object({
-  q: z.string().trim().max(120).default(''),
+  q: normalizedTextSchema(z.string().max(120).default('')),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(40).default(20),
 });
-export type PostSearchQuery = z.infer<typeof PostSearchQuerySchema>;
 
 export const PostCardDtoSchema = z.object({
   id: z.number().int().positive(),
@@ -72,9 +74,3 @@ export const PostPageResponseDtoSchema = z.object({
   relatedPosts: z.array(PostCardDtoSchema),
 });
 export type PostPageResponseDto = z.infer<typeof PostPageResponseDtoSchema>;
-
-export const PostViewResultDtoSchema = z.object({
-  counted: z.boolean(),
-  reason: z.enum(['counted', 'admin', 'bot', 'duplicate', 'not_found']).optional(),
-});
-export type PostViewResultDto = z.infer<typeof PostViewResultDtoSchema>;

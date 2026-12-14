@@ -1,16 +1,12 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { formatShortJalaliDayMonth, shiftTehranDateKey } from '~/core/statsUtils';
-import { PositiveIdSchema } from '~/domain/common';
 import { PostChartSeriesDtoSchema, StatsPeriodSchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه مقاله نامعتبر است.' });
-  }
+  const postId = readPositiveIdParam(event, 'id', 'شناسه مقاله نامعتبر است.');
 
   const rawQuery = getQuery(event);
   const periodParsed = StatsPeriodSchema.safeParse(rawQuery.period);
@@ -20,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const [post] = await db
     .select({ id: schema.posts.id, title: schema.posts.title })
     .from(schema.posts)
-    .where(eq(schema.posts.id, idParsed.data))
+    .where(eq(schema.posts.id, postId))
     .limit(1);
 
   if (!post) {

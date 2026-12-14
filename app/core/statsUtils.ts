@@ -1,5 +1,6 @@
 import {
   formatJalaliDate,
+  formatUtcDateKey,
   getJalaliMonthBucket,
   getTehranDateKey,
   jalaliToGregorianDateKey,
@@ -20,11 +21,7 @@ export function shiftTehranDateKey(baseDateKey: string, deltaDays: number): stri
   const month = parts[1] ?? 1;
   const day = parts[2] ?? 1;
   const utcDate = new Date(Date.UTC(year, month - 1, day + deltaDays));
-
-  const y = String(utcDate.getUTCFullYear()).padStart(4, '0');
-  const m = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(utcDate.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return formatUtcDateKey(utcDate);
 }
 
 export function diffDateKeysInDays(startKey: string, endKey: string): number {

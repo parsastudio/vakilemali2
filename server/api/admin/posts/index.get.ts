@@ -1,25 +1,14 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { normalizeInput } from '~/core/normalize';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { AdminPostListResponseDtoSchema, AdminPostsQuerySchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawQuery = getQuery(event);
-  const parsed = AdminPostsQuerySchema.safeParse({
-    page: rawQuery.page,
-    limit: rawQuery.limit,
-    q: typeof rawQuery.q === 'string' ? normalizeInput(rawQuery.q) : '',
-    status: rawQuery.status,
-    sortBy: rawQuery.sortBy,
-    order: rawQuery.order,
-  });
-
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'پارامترهای لیست نوشته‌ها نامعتبر است.' });
-  }
-
-  const { page, limit, q, status, sortBy, order } = parsed.data;
+  const { page, limit, q, status } = validateWithSchema(
+    AdminPostsQuerySchema,
+    getQuery(event),
+    'پارامترهای لیست نوشته‌ها نامعتبر است.',
+  );
   const offset = (page - 1) * limit;
   const db = getDb();
 
@@ -35,22 +24,12 @@ export default defineEventHandler(async (event) => {
   }
 
   const whereExpr = conditions.length > 0 ? and(...conditions) : undefined;
-
-  const sortCol =
-    sortBy === 'title'
-      ? schema.posts.title
-      : sortBy === 'updated_at'
-        ? schema.posts.updatedAt
-        : sortBy === 'view_count'
-          ? schema.posts.viewCount
-          : schema.posts.createdAt;
-
-  const sortDir = order === 'asc' ? asc(sortCol) : desc(sortCol);
   const relevanceExpr = hasSearch
     ? sql<number>`(CASE WHEN ${schema.posts.title} ILIKE ${pattern} THEN 2 ELSE 0 END) + (CASE WHEN ${schema.posts.content} ILIKE ${pattern} THEN 1 ELSE 0 END)`
     : null;
-
-  const orderByClauses = relevanceExpr ? [desc(relevanceExpr), sortDir] : [sortDir];
+  const orderByClauses = relevanceExpr
+    ? [desc(relevanceExpr), desc(schema.posts.createdAt)]
+    : [desc(schema.posts.createdAt)];
 
   const [postRows, [countRow]] = await Promise.all([
     db

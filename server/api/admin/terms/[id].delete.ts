@@ -1,14 +1,9 @@
 import { eq } from 'drizzle-orm';
-import { PositiveIdSchema } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه دسته‌بندی نامعتبر است.' });
-  }
-  const termId = idParsed.data;
+  const termId = readPositiveIdParam(event, 'id', 'شناسه دسته‌بندی نامعتبر است.');
 
   const db = getDb();
   const affectedSlugs = await db.transaction(async (tx) => {

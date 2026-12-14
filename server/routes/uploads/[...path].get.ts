@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
+import { safeDecodeUriComponent } from '~/core/routeUtils';
 
 export default defineEventHandler(async (event) => {
   const rawParam = getRouterParam(event, 'path');
@@ -8,12 +9,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'فایل یافت نشد.' });
   }
 
-  let decodedPath: string;
-  try {
-    decodedPath = decodeURIComponent(rawParam);
-  } catch {
-    decodedPath = rawParam;
-  }
+  const decodedPath = safeDecodeUriComponent(rawParam);
 
   const mimeType = getImageMimeTypeForPath(decodedPath);
   if (!mimeType) {

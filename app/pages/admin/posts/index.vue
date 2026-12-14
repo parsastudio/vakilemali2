@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Edit, Eye, Filter, Layers, Plus, Search, Trash2, Zap } from 'lucide-vue-next';
+import { POST_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type {
   AdminPostListResponseDto,
-  AdminPostStatus,
   AdminPostStatusFilter,
   QuickEditPostInput,
 } from '~/domain/postAdmin';
@@ -56,52 +56,44 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
 const isLoading = computed(() => status.value === 'pending');
 const posts = computed(() => data.value?.posts ?? []);
 const categories = computed(() => termsData.value?.terms ?? []);
+const orderedIds = computed(() => posts.value.map((p) => p.id));
+const shiftSelect = useShiftSelect(orderedIds);
 
-const selectedIds = ref<number[]>([]);
 const editingPostId = ref<number | null>(null);
 const isMutating = ref(false);
 
-const isAllSelected = computed(
-  () => posts.value.length > 0 && selectedIds.value.length === posts.value.length,
-);
-
-watch(
-  () => posts.value,
-  () => {
-    selectedIds.value = [];
-    editingPostId.value = null;
-  },
-);
+function resetTransientUi(): void {
+  shiftSelect.clearSelection();
+  editingPostId.value = null;
+}
 
 function applyFilters(): void {
-  const query: Record<string, string> = {};
-  if (searchInput.value.trim()) query.q = searchInput.value.trim();
-  if (statusInput.value !== 'all') query.status = statusInput.value;
-  router.push({ path: '/admin/posts', query });
+  resetTransientUi();
+  router.push({
+    path: '/admin/posts',
+    query: cleanRouteQuery({
+      q: searchInput.value.trim(),
+      status: statusInput.value !== 'all' ? statusInput.value : '',
+    }),
+  });
 }
 
 function goToPage(page: number): void {
-  const query: Record<string, string> = {};
-  if (currentQ.value) query.q = currentQ.value;
-  if (currentStatus.value !== 'all') query.status = currentStatus.value;
-  if (page > 1) query.page = String(page);
-  router.push({ path: '/admin/posts', query });
+  resetTransientUi();
+  router.push({
+    path: '/admin/posts',
+    query: cleanRouteQuery({
+      q: currentQ.value,
+      status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      page: page > 1 ? page : '',
+    }),
+  });
 }
 
-function toggleSelectAll(e: Event): void {
-  const checked = (e.target as HTMLInputElement).checked;
-  selectedIds.value = checked ? posts.value.map((p) => p.id) : [];
-}
-
-function toggleSelectOne(id: number): void {
-  if (selectedIds.value.includes(id)) {
-    selectedIds.value = selectedIds.value.filter((item) => item !== id);
-  } else {
-    selectedIds.value = [...selectedIds.value, id];
-  }
-}
-
-async function runBulkAction(action: 'published' | 'draft' | 'archived' | 'delete', ids: number[]): Promise<void> {
+async function runBulkAction(
+  action: 'published' | 'draft' | 'archived' | 'delete',
+  ids: readonly number[],
+): Promise<void> {
   if (isMutating.value || ids.length === 0) return;
   if (!confirm(`آیا از انجام این عملیات روی ${ids.length} مورد اطمینان دارید؟`)) return;
 
@@ -109,14 +101,13 @@ async function runBulkAction(action: 'published' | 'draft' | 'archived' | 'delet
   try {
     const res = await adminRequest<{ message: string }>('/api/admin/posts/bulk', {
       method: 'POST',
-      body: { action, postIds: ids },
+      body: { action, postIds: [...ids] },
     });
     toast.success(res.message);
-    selectedIds.value = [];
+    shiftSelect.clearSelection();
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در اجرای عملیات گروهی.');
+    toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات گروهی.'));
   } finally {
     isMutating.value = false;
   }
@@ -127,7 +118,7 @@ function handleBulkSelect(e: Event): void {
   const action = select.value as 'published' | 'draft' | 'archived' | 'delete' | '';
   select.value = '';
   if (!action) return;
-  runBulkAction(action, selectedIds.value);
+  runBulkAction(action, shiftSelect.selectedIds.value);
 }
 
 async function handleQuickEditSave(postId: number, payload: QuickEditPostInput): Promise<void> {
@@ -142,23 +133,10 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
     editingPostId.value = null;
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در ویرایش سریع.');
+    toast.error(extractApiErrorMessage(err, 'خطا در ویرایش سریع.'));
   } finally {
     isMutating.value = false;
   }
-}
-
-function statusBadgeLabel(st: AdminPostStatus): string {
-  if (st === 'published') return 'منتشر شده';
-  if (st === 'archived') return 'بایگانی';
-  return 'پیش‌نویس';
-}
-
-function statusBadgeClass(st: AdminPostStatus): string {
-  if (st === 'published') return 'bg-success-surface text-success border-success-border';
-  if (st === 'archived') return 'bg-surface-subtle text-muted-foreground border-border';
-  return 'bg-warning-surface text-warning border-warning-border';
 }
 </script>
 
@@ -212,9 +190,9 @@ function statusBadgeClass(st: AdminPostStatus): string {
           class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground outline-none focus:border-primary"
         >
           <option value="all">همه وضعیت‌ها</option>
-          <option value="published">منتشر شده</option>
-          <option value="draft">پیش‌نویس</option>
-          <option value="archived">بایگانی</option>
+          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
+            {{ opt.label }}
+          </option>
         </select>
       </div>
 
@@ -230,22 +208,22 @@ function statusBadgeClass(st: AdminPostStatus): string {
     <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:flex-row">
       <div class="flex w-full items-center gap-3 sm:w-auto">
         <select
-          :disabled="selectedIds.length === 0 || isMutating"
+          :disabled="shiftSelect.selectedIds.value.length === 0 || isMutating"
           class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground outline-none disabled:opacity-50 sm:w-64"
           @change="handleBulkSelect"
         >
           <option value="">انتخاب عملیات گروهی...</option>
-          <option value="published">تغییر وضعیت: منتشر شده</option>
-          <option value="draft">تغییر وضعیت: پیش‌نویس</option>
-          <option value="archived">تغییر وضعیت: بایگانی</option>
+          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
+            تغییر وضعیت: {{ opt.label }}
+          </option>
           <option value="delete">حذف موارد انتخاب‌شده</option>
         </select>
 
         <span
-          v-if="selectedIds.length > 0"
+          v-if="shiftSelect.selectedIds.value.length > 0"
           class="shrink-0 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
         >
-          {{ toPersianDigits(selectedIds.length) }} انتخاب شده
+          {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} انتخاب شده
         </span>
       </div>
 
@@ -269,7 +247,12 @@ function statusBadgeClass(st: AdminPostStatus): string {
     <template v-else>
       <div class="space-y-4 md:hidden">
         <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-bold">
-          <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll">
+          <input
+            type="checkbox"
+            :checked="shiftSelect.isAllSelected.value"
+            class="h-4 w-4 accent-primary"
+            @change="shiftSelect.toggleAll(($event.target as HTMLInputElement).checked)"
+          >
           <span>انتخاب همه</span>
         </label>
 
@@ -286,8 +269,8 @@ function statusBadgeClass(st: AdminPostStatus): string {
           <AdminPostMobileCard
             v-else
             :post="post"
-            :selected="selectedIds.includes(post.id)"
-            @toggle-select="toggleSelectOne"
+            :selected="shiftSelect.isSelected(post.id)"
+            @toggle-select="shiftSelect.handleSelect($event)"
             @quick-edit="editingPostId = $event"
             @delete="runBulkAction('delete', [$event])"
           />
@@ -299,7 +282,12 @@ function statusBadgeClass(st: AdminPostStatus): string {
           <thead class="border-b border-border bg-surface-subtle text-xs font-bold text-muted-foreground">
             <tr>
               <th class="w-12 p-4 text-center">
-                <input type="checkbox" :checked="isAllSelected" class="h-4 w-4 accent-primary" @change="toggleSelectAll">
+                <input
+                  type="checkbox"
+                  :checked="shiftSelect.isAllSelected.value"
+                  class="h-4 w-4 accent-primary"
+                  @change="shiftSelect.toggleAll(($event.target as HTMLInputElement).checked)"
+                >
               </th>
               <th class="p-4">عنوان و نامک</th>
               <th class="w-32 p-4 text-center">وضعیت</th>
@@ -327,14 +315,14 @@ function statusBadgeClass(st: AdminPostStatus): string {
               <tr
                 v-else
                 class="transition-colors hover:bg-surface-subtle/60"
-                :class="selectedIds.includes(post.id) ? 'bg-primary/5' : ''"
+                :class="shiftSelect.isSelected(post.id) ? 'bg-primary/5' : ''"
               >
                 <td class="p-4 text-center">
                   <input
                     type="checkbox"
-                    :checked="selectedIds.includes(post.id)"
+                    :checked="shiftSelect.isSelected(post.id)"
                     class="h-4 w-4 accent-primary"
-                    @change="toggleSelectOne(post.id)"
+                    @click.prevent="shiftSelect.handleSelect(post.id, $event.shiftKey)"
                   >
                 </td>
 
@@ -348,8 +336,8 @@ function statusBadgeClass(st: AdminPostStatus): string {
                 </td>
 
                 <td class="p-4 text-center">
-                  <span class="inline-block rounded-lg border px-2.5 py-1 text-xs font-bold" :class="statusBadgeClass(post.status)">
-                    {{ statusBadgeLabel(post.status) }}
+                  <span class="inline-block rounded-lg border px-2.5 py-1 text-xs font-bold" :class="POST_STATUS_META[post.status].classes">
+                    {{ POST_STATUS_META[post.status].label }}
                   </span>
                 </td>
 
@@ -369,7 +357,7 @@ function statusBadgeClass(st: AdminPostStatus): string {
                 </td>
 
                 <td class="p-4 text-center text-sm font-bold tabular-nums text-foreground">
-                  {{ toPersianDigits(post.viewCount.toLocaleString('en-US')) }}
+                  {{ formatPersianNumber(post.viewCount) }}
                 </td>
 
                 <td class="p-4 text-xs text-muted-foreground">

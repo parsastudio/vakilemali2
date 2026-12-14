@@ -9,6 +9,12 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-vue-next';
+import {
+  buildEitaaHref,
+  buildPhoneHref,
+  buildWhatsappHref,
+  OFFICE_ADDRESS,
+} from '~/core/ctaContent';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 
 const config = useRuntimeConfig();
@@ -18,9 +24,6 @@ useSeoMeta({
   description:
     'ارتباط مستقیم تلفنی، واتساپ، ایتا و ثبت درخواست مشاوره حقوقی تخصصی با مرضیه توانگر، وکیل پایه یک دادگستری در تهران.',
 });
-
-const OFFICE_ADDRESS =
-  'تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴';
 
 const form = reactive<{
   name: string;
@@ -37,12 +40,7 @@ const form = reactive<{
 const isCopied = ref(false);
 const inquiry = useContactInquiry();
 const analytics = useAnalytics();
-
-const whatsappHref = computed(() => {
-  const digits = config.public.lawyerPhone.replace(/\D/g, '');
-  const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
-  return `https://wa.me/${e164}`;
-});
+const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
 
 async function handleSubmit(): Promise<void> {
   const ok = await inquiry.submitInquiry({
@@ -70,7 +68,7 @@ async function copyAddress(): Promise<void> {
 </script>
 
 <template>
-  <NuxtErrorBoundary>
+  <UiPageErrorBoundary>
     <div class="min-h-screen bg-background py-12 md:py-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <header class="mb-12 border-b border-border pb-8">
@@ -90,7 +88,7 @@ async function copyAddress(): Promise<void> {
 
               <div class="space-y-3">
                 <a
-                  :href="`tel:${config.public.lawyerPhone}`"
+                  :href="buildPhoneHref(config.public.lawyerPhone)"
                   class="flex items-center justify-between rounded-xl border border-border bg-surface-subtle px-4 py-3.5 transition-colors hover:border-primary"
                   @click="analytics.trackCta('phone', 'contact_page')"
                 >
@@ -114,7 +112,7 @@ async function copyAddress(): Promise<void> {
                   </a>
 
                   <a
-                    :href="`https://eitaa.com/${config.public.eitaaId}`"
+                    :href="buildEitaaHref(config.public.eitaaId)"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
@@ -147,15 +145,7 @@ async function copyAddress(): Promise<void> {
                 <p class="text-sm leading-7 text-muted-foreground">{{ OFFICE_ADDRESS }}</p>
               </div>
 
-              <div class="h-52 w-full bg-surface-subtle">
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d259.00305089569133!2d51.44937662468776!3d35.749075571971765!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f8e040a5967f983%3A0x13f7ad187a22d3a5!2z2LPYp9iu2KrZhdin2YYg2b7Ysti02qnYp9mGINi02LHbjNi52KrbjA!5e1!3m2!1sfa!2sus!4v1765373414141!5m2!1sfa!2sus"
-                  class="h-full w-full border-0"
-                  loading="lazy"
-                  referrerpolicy="no-referrer-when-downgrade"
-                  title="نقشه دفتر وکیل مالی"
-                />
-              </div>
+              <UiOfficeMap height-class="h-52" title="نقشه دفتر وکیل مالی" />
             </div>
           </div>
 
@@ -288,10 +278,5 @@ async function copyAddress(): Promise<void> {
       </div>
     </div>
 
-    <template #error="{ clearError }">
-      <div class="mx-auto max-w-3xl px-4 py-12">
-        <UiAppErrorState @retry="clearError" />
-      </div>
-    </template>
-  </NuxtErrorBoundary>
+  </UiPageErrorBoundary>
 </template>

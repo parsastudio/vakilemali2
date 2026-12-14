@@ -178,61 +178,62 @@ function normalizeStructureInCheerio($: CheerioDoc): void {
   });
 }
 
-export function normalizeWordPressHtml(rawHtml: string | null | undefined): string {
+function normalizeCheerioDocument(
+  rawHtml: string | null | undefined,
+  transform?: ($: CheerioDoc) => void,
+): string {
   if (!rawHtml || !rawHtml.trim()) {
     return '';
   }
 
   const $ = load(rawHtml.replace(/\r\n?/g, '\n'), null, false);
+  transform?.($);
   normalizeStructureInCheerio($);
   return $.html();
 }
 
+export function normalizeWordPressHtml(rawHtml: string | null | undefined): string {
+  return normalizeCheerioDocument(rawHtml);
+}
+
 export function normalizeLegacyWordPressHtml(rawHtml: string | null | undefined): string {
-  if (!rawHtml || !rawHtml.trim()) {
-    return '';
-  }
-
-  const $ = load(rawHtml.replace(/\r\n?/g, '\n'), null, false);
-
-  $('h1').each((_, el) => {
-    if (el.type === 'tag') {
-      el.tagName = 'h2';
-    }
-  });
-
-  $('*').each((_, el) => {
-    if (el.type !== 'tag') return;
-    const node = $(el);
-
-    for (const attr of LEGACY_ATTRS_TO_STRIP) {
-      node.removeAttr(attr);
-    }
-
-    const rawClass = node.attr('class');
-    if (rawClass) {
-      const kept = rawClass
-        .split(/\s+/)
-        .map((c) => c.trim())
-        .filter((c) => c.length > 0 && !LEGACY_WP_CLASS_REGEX.test(c));
-      if (kept.length > 0) {
-        node.attr('class', kept.join(' '));
-      } else {
-        node.removeAttr('class');
+  return normalizeCheerioDocument(rawHtml, ($) => {
+    $('h1').each((_, el) => {
+      if (el.type === 'tag') {
+        el.tagName = 'h2';
       }
-    }
-  });
+    });
 
-  $('li').each((_, el) => {
-    if (el.type !== 'tag') return;
-    const firstChild = el.children[0];
-    if (firstChild && firstChild.type === 'text') {
-      firstChild.data = firstChild.data.replace(/^[ \t]+/, '');
-    }
-  });
+    $('*').each((_, el) => {
+      if (el.type !== 'tag') return;
+      const node = $(el);
 
-  normalizeStructureInCheerio($);
-  return $.html();
+      for (const attr of LEGACY_ATTRS_TO_STRIP) {
+        node.removeAttr(attr);
+      }
+
+      const rawClass = node.attr('class');
+      if (rawClass) {
+        const kept = rawClass
+          .split(/\s+/)
+          .map((c) => c.trim())
+          .filter((c) => c.length > 0 && !LEGACY_WP_CLASS_REGEX.test(c));
+        if (kept.length > 0) {
+          node.attr('class', kept.join(' '));
+        } else {
+          node.removeAttr('class');
+        }
+      }
+    });
+
+    $('li').each((_, el) => {
+      if (el.type !== 'tag') return;
+      const firstChild = el.children[0];
+      if (firstChild && firstChild.type === 'text') {
+        firstChild.data = firstChild.data.replace(/^[ \t]+/, '');
+      }
+    });
+  });
 }
 
 function isUnsafeUri(rawValue: string): boolean {
@@ -350,40 +351,4 @@ export function estimateReadingTimeMinutes(rawHtml: string | null | undefined): 
   const $ = load(rawHtml, null, false);
   const wordCount = $.text().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
   return Math.max(1, Math.ceil(wordCount / 190));
-}
-
-export function sanitizeVideoEmbed(rawEmbed: string | null | undefined): string | null {
-  if (!rawEmbed || !rawEmbed.trim()) {
-    return null;
-  }
-
-  const $ = load(rawEmbed, null, false);
-  const allowedHosts = new Set(['www.aparat.com', 'aparat.com']);
-
-  const scriptSrc = $('script').first().attr('src');
-  if (scriptSrc) {
-    try {
-      const url = new URL(scriptSrc);
-      if (url.protocol === 'https:' && allowedHosts.has(url.hostname) && url.pathname.startsWith('/embed/')) {
-        const containerId = $('div').first().attr('id')?.replace(/[^a-zA-Z0-9_-]/g, '') || 'aparat-embed';
-        return `<div id="${containerId}"><script type="text/javascript" src="${url.toString()}"></script></div>`;
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  const iframeSrc = $('iframe').first().attr('src');
-  if (iframeSrc) {
-    try {
-      const url = new URL(iframeSrc);
-      if (url.protocol === 'https:' && allowedHosts.has(url.hostname)) {
-        return `<iframe src="${url.toString()}" allowFullScreen="true" loading="lazy" class="w-full aspect-video rounded-xl border-0"></iframe>`;
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
 }

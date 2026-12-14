@@ -1,30 +1,9 @@
 <script setup lang="ts">
-import {
-  BookText,
-  ExternalLink,
-  FilePenLine,
-  LayoutDashboard,
-  ListChecks,
-  LogOut,
-  MailQuestion,
-  Menu,
-  MessagesSquare,
-  ShieldCheck,
-  X,
-} from 'lucide-vue-next';
+import { ExternalLink, LogOut, Menu, ShieldCheck, X } from 'lucide-vue-next';
 
 const route = useRoute();
 const { logout, isSubmitting } = useAuth();
 const isMobileNavOpen = ref(false);
-
-const navItems = [
-  { href: '/admin/statistics', label: 'داشبورد تحلیلی', icon: LayoutDashboard },
-  { href: '/admin/statistics/list', label: 'گزارش بازدیدها', icon: ListChecks },
-  { href: '/admin/posts', label: 'مدیریت نوشته‌ها', icon: FilePenLine },
-  { href: '/admin/comments', label: 'مدیریت دیدگاه‌ها', icon: MessagesSquare },
-  { href: '/admin/terms', label: 'دسته‌بندی‌ها', icon: BookText },
-  { href: '/admin/inquiries', label: 'درخواست‌های مشاوره', icon: MailQuestion },
-];
 
 function isRouteActive(href: string): boolean {
   if (href === '/admin/statistics') {
@@ -56,7 +35,7 @@ watch(
 
       <nav class="flex-1 space-y-1.5 p-4">
         <NuxtLink
-          v-for="item in navItems"
+          v-for="item in ADMIN_NAV_ITEMS"
           :key="item.href"
           :to="item.href"
           class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors"
@@ -125,7 +104,7 @@ watch(
 
           <nav class="flex-1 space-y-1.5">
             <NuxtLink
-              v-for="item in navItems"
+              v-for="item in ADMIN_NAV_ITEMS"
               :key="item.href"
               :to="item.href"
               class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CheckCircle, Clock, CornerDownLeft, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
-import type { AdminCommentItemDto, AdminCommentTreeNode, CommentStatus } from '~/domain/commentAdmin';
+import { COMMENT_STATUS_META } from '~/core/adminMeta';
+import type { AdminCommentItemDto, AdminCommentTreeNode } from '~/domain/commentAdmin';
 
 const props = withDefaults(
   defineProps<{
@@ -21,25 +22,7 @@ const emit = defineEmits<{
 }>();
 
 const selected = computed(() => props.isSelectedFn(props.comment.id));
-
-function badgeMeta(status: CommentStatus): { label: string; classes: string } {
-  if (status === 'approved') {
-    return {
-      label: 'تایید شده',
-      classes: 'bg-success-surface text-success border-success-border',
-    };
-  }
-  if (status === 'spam') {
-    return {
-      label: 'اسپم',
-      classes: 'bg-destructive-surface text-destructive border-destructive-border',
-    };
-  }
-  return {
-    label: 'در انتظار',
-    classes: 'bg-warning-surface text-warning border-warning-border',
-  };
-}
+const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
 
 function handleCheckboxClick(e: MouseEvent): void {
   emit('toggleSelect', props.comment.id, e.shiftKey);
@@ -93,12 +76,12 @@ function handleCheckboxClick(e: MouseEvent): void {
       <div class="flex flex-col items-start gap-1.5">
         <span
           class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold"
-          :class="badgeMeta(comment.status).classes"
+          :class="statusMeta.classes"
         >
           <CheckCircle v-if="comment.status === 'approved'" class="h-3 w-3" />
           <ShieldAlert v-else-if="comment.status === 'spam'" class="h-3 w-3" />
           <Clock v-else class="h-3 w-3" />
-          <span>{{ badgeMeta(comment.status).label }}</span>
+          <span>{{ statusMeta.label }}</span>
         </span>
         <span class="text-[11px] text-muted-foreground">
           {{ formatJalaliDate(comment.createdAt, { format: 'numeric' }) }}

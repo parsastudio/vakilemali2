@@ -4,6 +4,7 @@ import {
   CtaPlacementSchema,
   StaticPageKeySchema,
 } from '~/domain/analytics';
+import { normalizedInputSchema } from '~/domain/common';
 
 export const StatsPeriodSchema = z
   .enum(['today', 'yesterday', 'week', 'month', 'year', 'custom'])
@@ -12,10 +13,9 @@ export type StatsPeriod = z.infer<typeof StatsPeriodSchema>;
 
 export const StatsListQuerySchema = z.object({
   period: StatsPeriodSchema,
-  startDate: z.string().trim().max(16).optional().default(''),
-  endDate: z.string().trim().max(16).optional().default(''),
+  startDate: normalizedInputSchema(z.string().max(16).default('')),
+  endDate: normalizedInputSchema(z.string().max(16).default('')),
 });
-export type StatsListQuery = z.infer<typeof StatsListQuerySchema>;
 
 export const DashboardKpisDtoSchema = z.object({
   totalPosts: z.number().int().nonnegative(),
@@ -28,48 +28,41 @@ export const DashboardKpisDtoSchema = z.object({
   approvedComments: z.number().int().nonnegative(),
   pendingComments: z.number().int().nonnegative(),
 });
-export type DashboardKpisDto = z.infer<typeof DashboardKpisDtoSchema>;
 
 export const ChannelBreakdownDtoSchema = z.object({
   google: z.number().int().nonnegative(),
   social: z.number().int().nonnegative(),
   direct: z.number().int().nonnegative(),
 });
-export type ChannelBreakdownDto = z.infer<typeof ChannelBreakdownDtoSchema>;
 
 export const DeviceBreakdownDtoSchema = z.object({
   mobile: z.number().int().nonnegative(),
   desktop: z.number().int().nonnegative(),
 });
-export type DeviceBreakdownDto = z.infer<typeof DeviceBreakdownDtoSchema>;
 
 export const PageBreakdownItemSchema = z.object({
   pageKey: StaticPageKeySchema,
   label: z.string(),
   views: z.number().int().nonnegative(),
 });
-export type PageBreakdownItem = z.infer<typeof PageBreakdownItemSchema>;
 
 export const CtaChannelStatSchema = z.object({
   channel: CtaChannelSchema,
   label: z.string(),
   clicks: z.number().int().nonnegative(),
 });
-export type CtaChannelStat = z.infer<typeof CtaChannelStatSchema>;
 
 export const CtaPlacementStatSchema = z.object({
   placement: CtaPlacementSchema,
   label: z.string(),
   clicks: z.number().int().nonnegative(),
 });
-export type CtaPlacementStat = z.infer<typeof CtaPlacementStatSchema>;
 
 export const SearchQueryStatItemSchema = z.object({
   query: z.string(),
   searchCount: z.number().int().nonnegative(),
   lastResultCount: z.number().int().nonnegative(),
 });
-export type SearchQueryStatItem = z.infer<typeof SearchQueryStatItemSchema>;
 
 export const TopConvertingPostItemSchema = z.object({
   id: z.number().int().positive(),
@@ -79,7 +72,6 @@ export const TopConvertingPostItemSchema = z.object({
   conversions: z.number().int().nonnegative(),
   avgEngagedSeconds: z.number().int().nonnegative(),
 });
-export type TopConvertingPostItem = z.infer<typeof TopConvertingPostItemSchema>;
 
 export const ContentTrendPointSchema = z.object({
   key: z.string(),
@@ -94,9 +86,7 @@ export const CategoryPerformanceItemSchema = z.object({
   slug: z.string(),
   postCount: z.number().int().nonnegative(),
   totalViews: z.number().int().nonnegative(),
-  avgViews: z.number().nonnegative(),
 });
-export type CategoryPerformanceItem = z.infer<typeof CategoryPerformanceItemSchema>;
 
 export const TopPostStatItemSchema = z.object({
   id: z.number().int().positive(),
@@ -114,7 +104,6 @@ export const RecentCommentStatItemSchema = z.object({
   postSlug: z.string(),
   createdAt: z.string(),
 });
-export type RecentCommentStatItem = z.infer<typeof RecentCommentStatItemSchema>;
 
 export const DashboardOverviewDtoSchema = z.object({
   kpis: DashboardKpisDtoSchema,
@@ -167,7 +156,6 @@ export const StatsListDtoSchema = z.object({
   channelBreakdown: ChannelBreakdownDtoSchema,
   deviceBreakdown: DeviceBreakdownDtoSchema,
   pageBreakdown: z.array(PageBreakdownItemSchema),
-  topPost: PeriodPostStatItemSchema.nullable(),
   posts: z.array(PeriodPostStatItemSchema),
   overallTrend: z.array(TrafficTrendPointSchema),
 });

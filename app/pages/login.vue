@@ -25,7 +25,7 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <NuxtErrorBoundary>
+  <UiPageErrorBoundary>
     <section class="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-12">
       <div class="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-elevated">
         <div class="mb-8 text-center">
@@ -111,19 +111,5 @@ async function handleSubmit(): Promise<void> {
         </form>
       </div>
     </section>
-
-    <template #error="{ error, clearError: resetBoundary }">
-      <div class="mx-auto my-12 max-w-md rounded-2xl border border-destructive-border bg-destructive-surface p-6 text-center">
-        <p class="font-bold text-destructive">خطا در بارگذاری فرم ورود</p>
-        <p class="mt-2 text-xs text-muted-foreground">{{ error.message }}</p>
-        <button
-          type="button"
-          class="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-          @click="resetBoundary"
-        >
-          تلاش مجدد
-        </button>
-      </div>
-    </template>
-  </NuxtErrorBoundary>
+  </UiPageErrorBoundary>
 </template>

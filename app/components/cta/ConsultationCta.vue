@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ArrowLeft, Phone, ShieldCheck } from 'lucide-vue-next';
-import { getCategoryCtaCopy } from '~/core/ctaContent';
+import {
+  buildEitaaHref,
+  buildPhoneHref,
+  getCategoryCtaCopy,
+} from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = withDefaults(
@@ -24,8 +28,8 @@ const emit = defineEmits<{
 }>();
 
 const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
-const phoneHref = computed(() => `tel:${props.phoneNumber.replace(/\D/g, '')}`);
-const eitaaHref = computed(() => `https://eitaa.com/${props.eitaaId}`);
+const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
+const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
 </script>
 
 <template>

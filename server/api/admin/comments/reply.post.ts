@@ -1,29 +1,14 @@
 import { and, eq } from 'drizzle-orm';
-import { normalizeInput, normalizeText } from '~/core/normalize';
 import { ReplyCommentInputSchema } from '~/domain/commentAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  if (!rawBody || typeof rawBody !== 'object') {
-    throw createError({ statusCode: 400, message: 'بدنه درخواست نامعتبر است.' });
-  }
-
-  const parsed = ReplyCommentInputSchema.safeParse({
-    parentId: rawBody.parentId,
-    postId: rawBody.postId,
-    authorName: typeof rawBody.authorName === 'string' ? normalizeInput(rawBody.authorName) : '',
-    authorEmail: typeof rawBody.authorEmail === 'string' ? normalizeInput(rawBody.authorEmail) : '',
-    content: typeof rawBody.content === 'string' ? normalizeText(rawBody.content) : '',
-  });
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'اطلاعات پاسخ نامعتبر است.',
-    });
-  }
+  const data = await readValidatedBody(
+    event,
+    ReplyCommentInputSchema,
+    'اطلاعات پاسخ نامعتبر است.',
+  );
 
   const db = getDb();
   const [parent] = await db
@@ -31,8 +16,8 @@ export default defineEventHandler(async (event) => {
     .from(schema.comments)
     .where(
       and(
-        eq(schema.comments.id, parsed.data.parentId),
-        eq(schema.comments.postId, parsed.data.postId),
+        eq(schema.comments.id, data.parentId),
+        eq(schema.comments.postId, data.postId),
       ),
     )
     .limit(1);
@@ -42,22 +27,17 @@ export default defineEventHandler(async (event) => {
   }
 
   await db.insert(schema.comments).values({
-    postId: parsed.data.postId,
-    parentId: parsed.data.parentId,
-    authorName: parsed.data.authorName,
-    authorEmail: parsed.data.authorEmail,
-    content: parsed.data.content,
+    postId: data.postId,
+    parentId: data.parentId,
+    authorName: data.authorName,
+    authorEmail: data.authorEmail,
+    content: data.content,
     status: 'approved',
   });
 
-  const [postRow] = await db
-    .select({ slug: schema.posts.slug })
-    .from(schema.posts)
-    .where(eq(schema.posts.id, parsed.data.postId))
-    .limit(1);
-
-  if (postRow) {
-    await invalidateForCommentMutation([{ postId: parsed.data.postId, slug: postRow.slug }]);
+  const postSlug = await getPostSlugById(data.postId);
+  if (postSlug) {
+    await invalidateForCommentMutation([{ postId: data.postId, slug: postSlug }]);
   }
 
   return {

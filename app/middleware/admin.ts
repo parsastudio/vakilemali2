@@ -1,12 +1,6 @@
 export default defineNuxtRouteMiddleware(async () => {
-  const nuxtApp = useNuxtApp();
-  const { isAuthenticated, isHydrated, fetchSession } = useAuth();
-
-  if (!isHydrated.value || import.meta.server || !nuxtApp.isHydrating) {
-    await fetchSession(true);
-  }
-
-  if (!isAuthenticated.value) {
+  const { ensureSessionHydrated } = useAuth();
+  if (!(await ensureSessionHydrated())) {
     return navigateTo('/login');
   }
 });

@@ -61,17 +61,10 @@ export function detectImageFormatFromBuffer(buffer: Buffer): DetectedImageFormat
 }
 
 export function resolveUploadsRootDir(event?: H3Event): string {
-  let configured = '';
-  if (event && typeof useRuntimeConfig === 'function') {
-    configured = useRuntimeConfig(event).uploadsDir || '';
-  } else if (typeof useRuntimeConfig === 'function') {
-    try {
-      configured = useRuntimeConfig().uploadsDir || '';
-    } catch {
-      configured = '';
-    }
-  }
-
+  const configured =
+    event && typeof useRuntimeConfig === 'function'
+      ? useRuntimeConfig(event).uploadsDir
+      : '';
   const rawDir = configured || process.env.NUXT_UPLOADS_DIR || './storage/uploads';
   return path.resolve(process.cwd(), rawDir);
 }

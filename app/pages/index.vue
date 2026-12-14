@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ArrowLeft, MapPin, MessageSquare, Phone } from 'lucide-vue-next';
-import { LEGAL_SERVICES } from '~/core/ctaContent';
+import {
+  buildEitaaHref,
+  buildPhoneHref,
+  buildWhatsappHref,
+  LEGAL_SERVICES,
+  OFFICE_ADDRESS,
+} from '~/core/ctaContent';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -18,12 +24,7 @@ const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/post
 
 const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت مقالات صفحه اصلی.' : null));
-
-const whatsappHref = computed(() => {
-  const digits = config.public.lawyerPhone.replace(/\D/g, '');
-  const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
-  return `https://wa.me/${e164}`;
-});
+const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
 
 const stats = [
   { value: '+۱۳ سال', label: 'تجربه وکالت مستمر در کانون وکلا' },
@@ -55,7 +56,7 @@ const stats = [
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
-                :href="`tel:${config.public.lawyerPhone}`"
+                :href="buildPhoneHref(config.public.lawyerPhone)"
                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
                 @click="analytics.trackCta('phone', 'home_hero')"
               >
@@ -82,29 +83,11 @@ const stats = [
           </div>
 
           <div class="lg:col-span-5">
-            <div class="mx-auto max-w-sm overflow-hidden rounded-2xl border border-border bg-background p-3">
-              <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
-                <UiAppImage
-                  src="/uploads/lawyer-full.jpg"
-                  :alt="`${config.public.lawyerName} - وکیل پایه یک دادگستری`"
-                  priority
-                  img-class="h-full w-full object-cover"
-                />
-              </div>
-
-              <div class="mt-4 flex items-center justify-between px-1 pb-1">
-                <div>
-                  <p class="text-base font-bold text-primary">{{ config.public.lawyerName }}</p>
-                  <p class="text-xs text-muted-foreground">وکیل پایه یک دادگستری</p>
-                </div>
-                <NuxtLink
-                  to="/about-us"
-                  class="text-xs font-bold text-accent hover:underline"
-                >
-                  سوابق و پروانه
-                </NuxtLink>
-              </div>
-            </div>
+            <UiLawyerPortraitCard
+              :lawyer-name="config.public.lawyerName"
+              subtitle="وکیل پایه یک دادگستری"
+              show-about-link
+            />
           </div>
         </div>
       </div>
@@ -152,7 +135,7 @@ const stats = [
       </div>
     </section>
 
-    <NuxtErrorBoundary>
+    <UiPageErrorBoundary>
       <section class="border-t border-border bg-surface py-16 md:py-20">
         <div class="mx-auto max-w-6xl space-y-16 px-4 sm:px-6">
           <div>
@@ -194,13 +177,7 @@ const stats = [
           </div>
         </div>
       </section>
-
-      <template #error="{ clearError }">
-        <div class="mx-auto max-w-3xl px-4 py-12">
-          <UiAppErrorState @retry="clearError" />
-        </div>
-      </template>
-    </NuxtErrorBoundary>
+    </UiPageErrorBoundary>
 
     <section class="border-t border-border bg-background py-16 md:py-20">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
@@ -212,13 +189,13 @@ const stats = [
             </h2>
             <p class="flex items-start gap-2 text-sm leading-7 text-primary-foreground/80">
               <MapPin class="mt-1 h-4 w-4 shrink-0 text-accent" />
-              <span>تهران، خیابان شریعتی، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، واحد ۴</span>
+              <span>{{ OFFICE_ADDRESS }}</span>
             </p>
           </div>
 
           <div class="flex flex-col gap-3 md:col-span-5">
             <a
-              :href="`tel:${config.public.lawyerPhone}`"
+              :href="buildPhoneHref(config.public.lawyerPhone)"
               class="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3.5 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
               @click="analytics.trackCta('phone', 'home_bottom')"
             >
@@ -240,7 +217,7 @@ const stats = [
               </a>
 
               <a
-                :href="`https://eitaa.com/${config.public.eitaaId}`"
+                :href="buildEitaaHref(config.public.eitaaId)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"

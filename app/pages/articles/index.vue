@@ -57,21 +57,23 @@ const selectedCategoryName = computed(() => {
 });
 
 function updateQuery(next: { category?: string; sort?: PostSort; page?: number }): void {
-  const query: Record<string, string> = {};
   const nextCategory = next.category !== undefined ? next.category : currentCategory.value;
   const nextSort = next.sort !== undefined ? next.sort : currentSort.value;
   const nextPage = next.page !== undefined ? next.page : 1;
 
-  if (nextCategory) query.category = nextCategory;
-  if (nextSort && nextSort !== 'newest') query.sort = nextSort;
-  if (nextPage > 1) query.page = String(nextPage);
-
-  router.push({ path: '/articles', query });
+  router.push({
+    path: '/articles',
+    query: cleanRouteQuery({
+      category: nextCategory,
+      sort: nextSort !== 'newest' ? nextSort : '',
+      page: nextPage > 1 ? nextPage : '',
+    }),
+  });
 }
 </script>
 
 <template>
-  <NuxtErrorBoundary>
+  <UiPageErrorBoundary>
     <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
       <header class="mb-10 border-b border-border pb-8">
         <p class="mb-2 text-xs font-bold text-accent">بانک دانش حقوقی</p>
@@ -184,10 +186,5 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
       />
     </section>
 
-    <template #error="{ clearError }">
-      <div class="mx-auto max-w-3xl px-4 py-12">
-        <UiAppErrorState @retry="clearError" />
-      </div>
-    </template>
-  </NuxtErrorBoundary>
+  </UiPageErrorBoundary>
 </template>

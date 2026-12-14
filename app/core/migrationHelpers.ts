@@ -130,14 +130,10 @@ export function topologicalSortByParent<T extends { id: number; parentId: number
 
     if (node.parentId !== null) {
       const parent = resolvedMap.get(node.parentId);
-      if (parent) {
-        if (visited.get(parent.id) === 'visiting') {
-          node.parentId = null;
-        } else {
-          visit(parent);
-        }
-      } else {
+      if (!parent || visited.get(parent.id) === 'visiting') {
         node.parentId = null;
+      } else {
+        visit(parent);
       }
     }
 

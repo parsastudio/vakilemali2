@@ -11,8 +11,10 @@ import {
   Settings,
   X,
 } from 'lucide-vue-next';
+import { COMMENT_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type { CommentStatus } from '~/domain/commentAdmin';
-import type { AdminPostInlineCommentDto, AdminPostStatus, RedirectTargetDto } from '~/domain/postAdmin';
+import type { SimplePostItemDto } from '~/domain/common';
+import type { AdminPostInlineCommentDto, AdminPostStatus } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
 const props = defineProps<{
@@ -27,7 +29,7 @@ const props = defineProps<{
   viewCount: number;
   allCategories: readonly TermPublicDto[];
   comments: readonly AdminPostInlineCommentDto[];
-  redirectResults: readonly RedirectTargetDto[];
+  redirectResults: readonly SimplePostItemDto[];
   isSearchingRedirect: boolean;
   showRedirectDropdown: boolean;
 }>();
@@ -68,9 +70,9 @@ const filteredCategories = computed(() => {
             class="w-full rounded-xl border border-input-border bg-surface-subtle px-3 py-2.5 text-sm font-bold text-foreground outline-none focus:border-primary"
             @change="emit('update:status', ($event.target as HTMLSelectElement).value as AdminPostStatus)"
           >
-            <option value="published">منتشر شده</option>
-            <option value="draft">پیش‌نویس</option>
-            <option value="archived">بایگانی شده</option>
+            <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
           </select>
         </div>
 
@@ -94,7 +96,7 @@ const filteredCategories = computed(() => {
           </div>
           <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1"><BarChart2 class="h-3.5 w-3.5" /> تعداد بازدید:</span>
-            <span class="font-bold text-primary">{{ toPersianDigits(viewCount.toLocaleString('en-US')) }}</span>
+            <span class="font-bold text-primary">{{ formatPersianNumber(viewCount) }}</span>
           </div>
         </div>
       </div>
@@ -235,16 +237,10 @@ const filteredCategories = computed(() => {
           <div class="mb-1.5 flex items-center justify-between">
             <strong class="text-foreground">{{ c.authorName }}</strong>
             <span
-              class="rounded-full px-2 py-0.5 text-[10px] font-bold"
-              :class="
-                c.status === 'approved'
-                  ? 'bg-success-surface text-success'
-                  : c.status === 'pending'
-                    ? 'bg-warning-surface text-warning'
-                    : 'bg-destructive-surface text-destructive'
-              "
+              class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+              :class="COMMENT_STATUS_META[c.status].classes"
             >
-              {{ c.status === 'approved' ? 'تایید' : c.status === 'pending' ? 'در انتظار' : 'اسپم' }}
+              {{ COMMENT_STATUS_META[c.status].label }}
             </span>
           </div>
           <p class="mb-2 line-clamp-2 text-muted-foreground">{{ c.content }}</p>

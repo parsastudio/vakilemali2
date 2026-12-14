@@ -39,6 +39,7 @@ const editingTermId = ref<number | null>(null);
 const selectedTerm = computed(
   () => allTerms.value.find((t) => t.id === editingTermId.value) ?? null,
 );
+const termPosts = useAdminTermPosts(editingTermId);
 
 const form = reactive({
   name: '',
@@ -47,22 +48,7 @@ const form = reactive({
 });
 const isSubmitting = ref(false);
 
-const hierarchicalTerms = computed(() => {
-  const tree = buildTermTree(
-    allTerms.value.map((t) => ({
-      id: t.id,
-      name: t.name,
-      slug: t.slug,
-      parentId: t.parentId,
-    })),
-  );
-  const flattened = flattenTermTree(tree);
-  const byId = new Map(allTerms.value.map((t) => [t.id, t]));
-  return flattened.map((node) => ({
-    ...node,
-    postCount: byId.get(node.id)?.postCount ?? 0,
-  }));
-});
+const hierarchicalTerms = computed(() => flattenTermTree(buildTermTree(allTerms.value)));
 
 const displayedTerms = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -128,8 +114,7 @@ async function handleSubmit(): Promise<void> {
     }
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در ذخیره دسته‌بندی.');
+    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره دسته‌بندی.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -150,8 +135,7 @@ async function handleDelete(id: number): Promise<void> {
     }
     await refresh();
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { message?: string } };
-    toast.error(fetchErr?.data?.message || 'خطا در حذف دسته‌بندی.');
+    toast.error(extractApiErrorMessage(err, 'خطا در حذف دسته‌بندی.'));
   } finally {
     isSubmitting.value = false;
   }
@@ -185,7 +169,20 @@ async function handleDelete(id: number): Promise<void> {
           @update:parent-id="form.parentId = $event"
           @reset="startCreate"
           @submit="handleSubmit"
-        />
+        >
+          <template v-if="selectedTerm" #footer>
+            <AdminTermPostManager
+              :connected-posts="termPosts.connectedPosts.value"
+              :is-loading="termPosts.isLoading.value"
+              :search-text="termPosts.searchText.value"
+              :search-results="termPosts.searchResults.value"
+              :is-searching="termPosts.isSearching.value"
+              @update:search-text="termPosts.setSearchText"
+              @attach="termPosts.attachPost"
+              @detach="termPosts.detachPost"
+            />
+          </template>
+        </AdminTermFormCard>
       </div>
 
       <div class="min-w-0 flex-1">

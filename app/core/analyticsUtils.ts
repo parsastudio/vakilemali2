@@ -1,3 +1,4 @@
+import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
 import type {
   AnalyticsDevice,
   AnalyticsSource,
@@ -50,16 +51,61 @@ const MOBILE_UA_PATTERN =
 const BOT_UA_PATTERN =
   /bot|crawler|spider|crawling|slurp|bing|google|baidu|yandex|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora\slink\spreview|showyoubot|outbrain|pinterest\/0\.|zeitgeist|vkShare|W3C_Validator|whatsapp|telegrambot|slackbot|discordbot|applebot|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|oai-searchbot|perplexitybot|ccbot|screaming\s?frog|headlesschrome|playwright|puppeteer|phantomjs|selenium|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|curl|wget|python-requests|python-urllib|httpx|axios|go-http-client|node-fetch|undici/i;
 
-const RESERVED_SINGLE_SEGMENTS = new Set([
-  'about-us',
-  'contact',
-  'articles',
-  'login',
-  'admin',
-  'sitemap.xml',
-  'robots.txt',
-  'favicon.ico',
-]);
+>>>>>>>
+<<<<<<< SEARCH
+export function resolvePublicPageKey(rawPathname: string): PageKey | null {
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(rawPathname);
+  } catch {
+    pathname = rawPathname;
+  }
+
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    pathname = pathname.slice(0, -1);
+  }
+
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/uploads/') ||
+    pathname.startsWith('/p/')
+  ) {
+    return null;
+  }
+
+  if (pathname === '/') return 'home';
+  if (pathname === '/articles') return 'articles';
+  if (pathname === '/about-us') return 'about-us';
+  if (pathname === '/contact') return 'contact';
+
+  const trimmed = pathname.replace(/^\/+/, '');
+  if (!trimmed || trimmed.includes('/') || RESERVED_SINGLE_SEGMENTS.has(trimmed)) {
+    return null;
+  }
+
+  return 'post';
+}
+=======
+export function resolvePublicPageKey(rawPathname: string): PageKey | null {
+  const pathname = normalizePathname(rawPathname);
+  if (isBypassedRoutePath(pathname)) {
+    return null;
+  }
+
+  if (pathname === '/') return 'home';
+  if (pathname === '/articles') return 'articles';
+  if (pathname === '/about-us') return 'about-us';
+  if (pathname === '/contact') return 'contact';
+
+  const trimmed = pathname.replace(/^\/+/, '');
+  if (!trimmed || trimmed.includes('/')) {
+    return null;
+  }
+
+  return 'post';
+}
 
 export function classifySourceChannel(
   referrerUrl: string | null | undefined,

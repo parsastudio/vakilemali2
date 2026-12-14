@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Mail, MessageSquare, User, X } from 'lucide-vue-next';
+import { Loader2, Mail, MessageSquare, User } from 'lucide-vue-next';
 import type { AdminCommentItemDto, EditCommentInput } from '~/domain/commentAdmin';
 
 const props = defineProps<{
@@ -39,26 +39,12 @@ function handleSubmit(): void {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      v-if="comment"
-      role="dialog"
-      aria-modal="true"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-shell-dark/60 p-4 backdrop-blur-sm"
-      @click="emit('close')"
-    >
-      <div
-        class="w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface shadow-elevated"
-        @click.stop
-      >
-        <div class="flex items-center justify-between border-b border-border bg-surface-subtle px-6 py-4">
-          <h3 class="text-lg font-bold text-primary">ویرایش دیدگاه</h3>
-          <button type="button" class="rounded-full p-1.5 text-muted-foreground hover:text-foreground" @click="emit('close')">
-            <X class="h-5 w-5" />
-          </button>
-        </div>
-
-        <form class="space-y-5 p-6" @submit.prevent="handleSubmit">
+  <UiAppModal
+    :is-open="Boolean(comment)"
+    title="ویرایش دیدگاه"
+    @close="emit('close')"
+  >
+    <form class="space-y-5 p-6" @submit.prevent="handleSubmit">
           <div class="grid gap-4 md:grid-cols-2">
             <div class="space-y-1.5">
               <label class="flex items-center gap-1.5 text-xs font-bold text-foreground">
@@ -121,8 +107,6 @@ function handleSubmit(): void {
               <span>ذخیره تغییرات</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-  </Teleport>
+    </form>
+  </UiAppModal>
 </template>

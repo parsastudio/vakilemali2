@@ -1,8 +1,10 @@
 export interface AdminToastItem {
   id: number;
-  type: 'success' | 'error' | 'info';
+  type: 'success' | 'error';
   message: string;
 }
+
+let nextToastId = 1;
 
 export function useAdminToast() {
   const toasts = useState<AdminToastItem[]>('admin-toasts', () => []);
@@ -12,7 +14,7 @@ export function useAdminToast() {
   }
 
   function push(type: AdminToastItem['type'], message: string, durationMs = 4000): void {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
+    const id = nextToastId++;
     toasts.value = [...toasts.value, { id, type, message }];
 
     if (import.meta.client) {
@@ -24,10 +26,8 @@ export function useAdminToast() {
 
   return {
     toasts: readonly(toasts),
-    push,
     dismiss,
     success: (message: string) => push('success', message),
     error: (message: string) => push('error', message),
-    info: (message: string) => push('info', message),
   };
 }

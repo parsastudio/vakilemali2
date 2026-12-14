@@ -106,7 +106,7 @@ function handleParentChange(e: Event): void {
         </button>
       </form>
 
-      <AdminTermPostManager v-if="selectedTerm" :term-id="selectedTerm.id" />
+      <slot name="footer" />
     </div>
   </div>
 </template>

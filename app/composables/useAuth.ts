@@ -1,4 +1,3 @@
-import { normalizeInput } from '~/core/normalize';
 import { LoginInputSchema, type LoginInput, type SessionDto } from '~/domain/auth';
 
 export function useAuth() {
@@ -30,18 +29,21 @@ export function useAuth() {
     }
   }
 
+  async function ensureSessionHydrated(): Promise<boolean> {
+    const nuxtApp = useNuxtApp();
+    if (!isHydrated.value || import.meta.server || !nuxtApp.isHydrating) {
+      await fetchSession(true);
+    }
+    return isAuthenticated.value;
+  }
+
   async function login(input: LoginInput): Promise<boolean> {
     if (isSubmitting.value) {
       return false;
     }
 
     authError.value = null;
-    const normalized = {
-      password: normalizeInput(input.password),
-      rememberMe: input.rememberMe,
-    };
-
-    const parsed = LoginInputSchema.safeParse(normalized);
+    const parsed = LoginInputSchema.safeParse(input);
     if (!parsed.success) {
       authError.value = parsed.error.issues[0]?.message || 'لطفاً رمز عبور را وارد کنید.';
       return false;
@@ -59,8 +61,10 @@ export function useAuth() {
       await navigateTo('/admin/statistics');
       return true;
     } catch (error: unknown) {
-      const fetchError = error as { data?: { message?: string }; message?: string };
-      authError.value = fetchError?.data?.message || 'خطا در برقراری ارتباط با سرور احراز هویت.';
+      authError.value = extractApiErrorMessage(
+        error,
+        'خطا در برقراری ارتباط با سرور احراز هویت.',
+      );
       return false;
     } finally {
       isSubmitting.value = false;
@@ -104,6 +108,7 @@ export function useAuth() {
     isSubmitting: readonly(isSubmitting),
     authError: readonly(authError),
     fetchSession,
+    ensureSessionHydrated,
     login,
     logout,
     handleUnauthorized,

@@ -158,8 +158,3 @@ export async function invalidateForCommentMutation(
     invalidatePostSlugs(uniqueSlugs),
   ]);
 }
-
-export async function purgeAllIsrCache(): Promise<void> {
-  const storage = useStorage('isr');
-  await storage.clear();
-}

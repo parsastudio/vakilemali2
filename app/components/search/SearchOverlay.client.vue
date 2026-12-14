@@ -177,15 +177,11 @@ onBeforeUnmount(() => {
               @click="emit('close')"
             >
               <div class="relative h-15 w-15 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle">
-                <img
-                  v-if="post.thumbnail"
+                <UiAppImage
                   :src="post.thumbnail"
                   :alt="post.title"
-                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                >
-                <div v-else class="flex h-full w-full items-center justify-center text-muted-foreground">
-                  <Search class="h-5 w-5 opacity-40" />
-                </div>
+                  img-class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
 
               <div class="min-w-0 flex-1">

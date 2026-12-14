@@ -4,16 +4,11 @@ import { BulkPostActionSchema } from '~/domain/postAdmin';
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  const parsed = BulkPostActionSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'عملیات گروهی نامعتبر است.',
-    });
-  }
-
-  const { action, postIds } = parsed.data;
+  const { action, postIds } = await readValidatedBody(
+    event,
+    BulkPostActionSchema,
+    'عملیات گروهی نامعتبر است.',
+  );
   const db = getDb();
 
   const affected = await db.transaction(async (tx) => {

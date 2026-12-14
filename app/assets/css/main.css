@@ -40,16 +40,11 @@
   --warning-surface: #fffbeb;
   --warning-border: #fde68a;
 
-  /* Shell & Restrained Communication Tokens */
+  /* Shell Tokens */
   --shell-dark: #0f1b2d;
   --shell-dark-elevated: #1a2942;
   --shell-dark-foreground: #f8fafc;
   --shell-dark-muted: #94a3b8;
-  --cta-eitaa-start: #a67c37;
-  --cta-eitaa-end: #8f682b;
-  --cta-whatsapp-start: #1e3a2f;
-  --cta-whatsapp-end: #162b23;
-  --cta-telegram: #243b5c;
 
   /* Forms */
   --input-background: #ffffff;
@@ -59,7 +54,6 @@
 
   /* Typography */
   --font-sans: "Vazirmatn", sans-serif;
-  --font-mono: "Vazirmatn", monospace;
 
   /* Radii */
   --radius-sm: 0.25rem;
@@ -104,11 +98,6 @@
   --color-shell-dark-elevated: var(--shell-dark-elevated);
   --color-shell-dark-foreground: var(--shell-dark-foreground);
   --color-shell-dark-muted: var(--shell-dark-muted);
-  --color-cta-eitaa-start: var(--cta-eitaa-start);
-  --color-cta-eitaa-end: var(--cta-eitaa-end);
-  --color-cta-whatsapp-start: var(--cta-whatsapp-start);
-  --color-cta-whatsapp-end: var(--cta-whatsapp-end);
-  --color-cta-telegram: var(--cta-telegram);
 
   --color-input-bg: var(--input-background);
   --color-input-border: var(--input-border);
@@ -116,7 +105,6 @@
   --color-input-placeholder: var(--input-placeholder);
 
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -341,19 +329,4 @@
   .article-prose ol > li > p:last-of-type {
     margin-bottom: 0;
   }
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.35s ease-out both;
 }

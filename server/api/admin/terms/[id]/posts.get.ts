@@ -1,14 +1,10 @@
 import { desc, eq } from 'drizzle-orm';
-import { PositiveIdSchema } from '~/domain/common';
-import { TermPostItemDtoSchema } from '~/domain/termAdmin';
+import { SimplePostItemDtoSchema } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
-  if (!idParsed.success) {
-    throw createError({ statusCode: 400, message: 'شناسه دسته‌بندی نامعتبر است.' });
-  }
+  const termId = readPositiveIdParam(event, 'id', 'شناسه دسته‌بندی نامعتبر است.');
 
   const db = getDb();
   const rows = await db
@@ -19,11 +15,11 @@ export default defineEventHandler(async (event) => {
     })
     .from(schema.posts)
     .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
-    .where(eq(schema.postTerms.termId, idParsed.data))
+    .where(eq(schema.postTerms.termId, termId))
     .orderBy(desc(schema.posts.createdAt))
     .limit(50);
 
   return {
-    posts: rows.map((r) => TermPostItemDtoSchema.parse(r)),
+    posts: rows.map((r) => SimplePostItemDtoSchema.parse(r)),
   };
 });

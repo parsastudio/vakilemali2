@@ -39,14 +39,12 @@ export const TrackViewInputSchema = z
   .refine((data) => (data.pageKey === 'post' ? data.postId !== null : data.postId === null), {
     message: 'شناسه صفحه و مقاله هم‌خوانی ندارد.',
   });
-export type TrackViewInput = z.infer<typeof TrackViewInputSchema>;
 
 export const TrackEngageInputSchema = z.object({
   postId: z.coerce.number().int().positive(),
   engagedSeconds: z.coerce.number().int().min(1).max(600),
   scrollDepthPercent: z.coerce.number().int().min(0).max(100).default(0),
 });
-export type TrackEngageInput = z.infer<typeof TrackEngageInputSchema>;
 
 export const TrackCtaInputSchema = z.object({
   channel: CtaChannelSchema,
@@ -57,7 +55,6 @@ export const TrackCtaInputSchema = z.object({
   sourceChannel: AnalyticsSourceSchema.default('direct'),
   deviceType: AnalyticsDeviceSchema.default('desktop'),
 });
-export type TrackCtaInput = z.infer<typeof TrackCtaInputSchema>;
 
 export const AnalyticsActionResultDtoSchema = z.object({
   recorded: z.boolean(),

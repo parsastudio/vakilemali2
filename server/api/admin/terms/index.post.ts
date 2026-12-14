@@ -1,48 +1,36 @@
 import { eq } from 'drizzle-orm';
-import { normalizeInput, normalizeSlug, normalizeText } from '~/core/normalize';
+import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawBody = await readBody<Record<string, unknown>>(event).catch(() => null);
-  if (!rawBody || typeof rawBody !== 'object') {
-    throw createError({ statusCode: 400, message: 'بدنه درخواست نامعتبر است.' });
-  }
-
+  const rawBody = await readJsonBody(event);
   const name = typeof rawBody.name === 'string' ? normalizeText(rawBody.name) : '';
-  const rawSlug = typeof rawBody.slug === 'string' ? normalizeInput(rawBody.slug) : '';
-  const slug = rawSlug || normalizeSlug(name, 80);
+  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
 
-  const parsed = UpsertTermInputSchema.safeParse({
-    name,
-    slug,
-    parentId: rawBody.parentId ? rawBody.parentId : null,
-  });
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      message: parsed.error.issues[0]?.message || 'اطلاعات دسته‌بندی نامعتبر است.',
-    });
-  }
+  const data = validateWithSchema(
+    UpsertTermInputSchema,
+    { ...rawBody, slug: rawSlug || normalizeSlug(name, 80) },
+    'اطلاعات دسته‌بندی نامعتبر است.',
+  );
 
   const db = getDb();
   const [duplicate] = await db
     .select({ id: schema.terms.id })
     .from(schema.terms)
-    .where(eq(schema.terms.slug, parsed.data.slug))
+    .where(eq(schema.terms.slug, data.slug))
     .limit(1);
 
   if (duplicate) {
     throw createError({ statusCode: 409, message: 'این نامک (Slug) قبلاً ثبت شده است.' });
   }
 
-  if (parsed.data.parentId !== null) {
+  if (data.parentId !== null) {
     const [parent] = await db
       .select({ id: schema.terms.id })
       .from(schema.terms)
-      .where(eq(schema.terms.id, parsed.data.parentId))
+      .where(eq(schema.terms.id, data.parentId))
       .limit(1);
 
     if (!parent) {
@@ -53,9 +41,9 @@ export default defineEventHandler(async (event) => {
   const [created] = await db
     .insert(schema.terms)
     .values({
-      name: parsed.data.name,
-      slug: parsed.data.slug,
-      parentId: parsed.data.parentId,
+      name: data.name,
+      slug: data.slug,
+      parentId: data.parentId,
     })
     .returning({ id: schema.terms.id });
 

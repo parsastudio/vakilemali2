@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   date,
@@ -212,73 +211,3 @@ export const contactInquiries = pgTable(
   },
   (table) => [index('idx_inquiries_status_created').on(table.status, table.createdAt)],
 );
-
-export const postsRelations = relations(posts, ({ many }) => ({
-  postTerms: many(postTerms),
-  comments: many(comments),
-  views: many(postViews),
-  ctaEvents: many(ctaEvents, { relationName: 'ctaDirectPost' }),
-  attributedCtaEvents: many(ctaEvents, { relationName: 'ctaAttributedPost' }),
-  inquiries: many(contactInquiries),
-}));
-
-export const ctaEventsRelations = relations(ctaEvents, ({ one }) => ({
-  post: one(posts, {
-    fields: [ctaEvents.postId],
-    references: [posts.id],
-    relationName: 'ctaDirectPost',
-  }),
-  attributedPost: one(posts, {
-    fields: [ctaEvents.attributedPostId],
-    references: [posts.id],
-    relationName: 'ctaAttributedPost',
-  }),
-}));
-
-export const contactInquiriesRelations = relations(contactInquiries, ({ one }) => ({
-  sourcePost: one(posts, {
-    fields: [contactInquiries.sourcePostId],
-    references: [posts.id],
-  }),
-}));
-
-export const termsRelations = relations(terms, ({ one, many }) => ({
-  parent: one(terms, {
-    fields: [terms.parentId],
-    references: [terms.id],
-    relationName: 'termHierarchy',
-  }),
-  children: many(terms, { relationName: 'termHierarchy' }),
-  postTerms: many(postTerms),
-}));
-
-export const postTermsRelations = relations(postTerms, ({ one }) => ({
-  post: one(posts, {
-    fields: [postTerms.postId],
-    references: [posts.id],
-  }),
-  term: one(terms, {
-    fields: [postTerms.termId],
-    references: [terms.id],
-  }),
-}));
-
-export const commentsRelations = relations(comments, ({ one, many }) => ({
-  post: one(posts, {
-    fields: [comments.postId],
-    references: [posts.id],
-  }),
-  parent: one(comments, {
-    fields: [comments.parentId],
-    references: [comments.id],
-    relationName: 'commentHierarchy',
-  }),
-  replies: many(comments, { relationName: 'commentHierarchy' }),
-}));
-
-export const postViewsRelations = relations(postViews, ({ one }) => ({
-  post: one(posts, {
-    fields: [postViews.postId],
-    references: [posts.id],
-  }),
-}));

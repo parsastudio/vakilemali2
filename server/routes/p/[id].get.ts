@@ -39,11 +39,7 @@ export default defineEventHandler(async (event) => {
 
       const trimmedRedirect = found.redirectUrl?.trim() ?? '';
       const target = trimmedRedirect
-        ? trimmedRedirect.startsWith('http://') ||
-          trimmedRedirect.startsWith('https://') ||
-          trimmedRedirect.startsWith('/')
-          ? trimmedRedirect
-          : `/${trimmedRedirect}`
+        ? normalizeRedirectTarget(trimmedRedirect)
         : `/${found.slug}`;
 
       return { target };

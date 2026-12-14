@@ -1,4 +1,4 @@
-import { desc, sql } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { HomePostsDtoSchema } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
@@ -7,38 +7,15 @@ export default defineEventHandler(async (event) => {
   return getTimelessCached(ISR_KEYS.homeData, async () => {
     const db = getDb();
 
-    const selectFields = {
-    id: schema.posts.id,
-    title: schema.posts.title,
-    slug: schema.posts.slug,
-    thumbnail: schema.posts.thumbnail,
-    categoryName: sql<string | null>`(
-      SELECT t.name
-      FROM terms t
-      INNER JOIN post_terms pt ON pt.term_id = t.id
-      WHERE pt.post_id = ${schema.posts.id}
-      ORDER BY t.id ASC
-      LIMIT 1
-    )`,
-    categorySlug: sql<string | null>`(
-      SELECT t.slug
-      FROM terms t
-      INNER JOIN post_terms pt ON pt.term_id = t.id
-      WHERE pt.post_id = ${schema.posts.id}
-      ORDER BY t.id ASC
-      LIMIT 1
-    )`,
-  };
-
     const [latestRows, popularRows] = await Promise.all([
       db
-        .select(selectFields)
+        .select(postCardSelectFields)
         .from(schema.posts)
         .where(publishedMainPostWhere())
         .orderBy(desc(schema.posts.createdAt))
         .limit(12),
       db
-        .select(selectFields)
+        .select(postCardSelectFields)
         .from(schema.posts)
         .where(publishedMainPostWhere())
         .orderBy(desc(schema.posts.viewCount), desc(schema.posts.createdAt))
