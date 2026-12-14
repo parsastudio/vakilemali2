@@ -1,23 +1,40 @@
 <script setup lang="ts">
-import { List } from 'lucide-vue-next';
+import { ChevronDown, List } from 'lucide-vue-next';
 import type { TocItem } from '~/core/htmlProcessor';
 
 defineProps<{
   items: readonly TocItem[];
 }>();
+
+const isMobileExpanded = ref(false);
 </script>
 
 <template>
   <nav
     v-if="items.length > 0"
     aria-label="فهرست مطالب مقاله"
-    class="my-8 border-r-2 border-accent bg-surface-subtle/70 py-4 pr-5 pl-4"
+    class="my-8 rounded-xl border border-border border-r-2 border-r-accent bg-surface-subtle/70 p-4 sm:px-5"
   >
-    <div class="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-muted-foreground">
-      <List class="h-4 w-4 text-accent" />
-      <span>فهرست عناوین این نوشتار</span>
-    </div>
-    <ul class="space-y-2">
+    <button
+      type="button"
+      class="flex w-full items-center justify-between text-xs font-bold tracking-wide text-primary md:pointer-events-none"
+      :aria-expanded="isMobileExpanded"
+      @click="isMobileExpanded = !isMobileExpanded"
+    >
+      <span class="flex items-center gap-2">
+        <List class="h-4 w-4 text-accent" />
+        <span>فهرست عناوین این نوشتار ({{ toPersianDigits(items.length) }})</span>
+      </span>
+      <ChevronDown
+        class="h-4 w-4 text-muted-foreground transition-transform md:hidden"
+        :class="isMobileExpanded ? 'rotate-180' : ''"
+      />
+    </button>
+
+    <ul
+      class="mt-3 space-y-2 border-t border-border/70 pt-3"
+      :class="isMobileExpanded ? 'block' : 'hidden md:block'"
+    >
       <li
         v-for="item in items"
         :key="item.id"

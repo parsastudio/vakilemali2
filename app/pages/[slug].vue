@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { CalendarDays, FolderOpen, User } from 'lucide-vue-next';
-import { processArticleHtml, stripHtmlToText } from '~/core/htmlProcessor';
-import { buildBlogPostingJsonLd } from '~/core/schemaOrg';
+import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-next';
+import {
+  estimateReadingTimeMinutes,
+  processArticleHtml,
+  stripHtmlToText,
+} from '~/core/htmlProcessor';
+import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
 import type { CommentListResponseDto } from '~/domain/comment';
 import type { PostPageResponseDto } from '~/domain/post';
 
@@ -44,6 +48,7 @@ const terms = computed(() => data.value?.terms ?? []);
 const relatedPosts = computed(() => data.value?.relatedPosts ?? []);
 const primaryCategory = computed(() => terms.value[0] ?? null);
 const processed = computed(() => processArticleHtml(post.value?.content));
+const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
 const displayDate = computed(() => post.value?.updatedAt || post.value?.createdAt || '');
 const formattedDate = computed(() =>
   displayDate.value ? formatJalaliDate(displayDate.value, { format: 'long' }) : '',
@@ -97,6 +102,22 @@ useHead(() => ({
             }),
           ),
         },
+        {
+          type: 'application/ld+json',
+          innerHTML: JSON.stringify(
+            buildBreadcrumbListJsonLd(
+              post.value.title,
+              post.value.slug,
+              primaryCategory.value,
+              {
+                siteUrl: config.public.siteUrl,
+                siteName: config.public.siteName,
+                lawyerName: config.public.lawyerName,
+                lawyerPhone: config.public.lawyerPhone,
+              },
+            ),
+          ),
+        },
       ]
     : [],
 }));
@@ -130,6 +151,21 @@ onBeforeUnmount(() => {
     <div v-if="post" class="w-full pb-24">
       <article class="mx-auto w-full max-w-3xl px-4 pt-10 pb-8 sm:px-6 md:pt-14">
         <header class="mb-10">
+          <nav aria-label="مسیر صفحه" class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <NuxtLink to="/" class="transition-colors hover:text-primary">صفحه اصلی</NuxtLink>
+            <ChevronLeft class="h-3.5 w-3.5" />
+            <NuxtLink to="/articles" class="transition-colors hover:text-primary">مقالات</NuxtLink>
+            <template v-if="primaryCategory">
+              <ChevronLeft class="h-3.5 w-3.5" />
+              <NuxtLink
+                :to="`/articles?category=${primaryCategory.slug}`"
+                class="font-medium text-primary transition-colors hover:text-accent"
+              >
+                {{ primaryCategory.name }}
+              </NuxtLink>
+            </template>
+          </nav>
+
           <div v-if="terms.length > 0" class="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold text-accent">
             <FolderOpen class="h-3.5 w-3.5" />
             <template v-for="(cat, idx) in terms" :key="cat.id">
@@ -155,6 +191,13 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-1.5">
               <CalendarDays class="h-4 w-4" />
               <time :datetime="displayDate">به‌روزرسانی: {{ formattedDate }}</time>
+            </div>
+
+            <span class="h-3.5 w-px bg-border" />
+
+            <div class="flex items-center gap-1.5">
+              <Clock class="h-4 w-4 text-accent" />
+              <span>مطالعه: {{ toPersianDigits(readingMinutes) }} دقیقه</span>
             </div>
           </div>
         </header>

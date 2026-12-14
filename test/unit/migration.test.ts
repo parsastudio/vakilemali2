@@ -30,7 +30,7 @@ describe('core/migrationSanitizer', () => {
     const cleaned = normalizeLegacyContentHtml(rawHtml);
     expect(cleaned).toContain('src="/uploads/2024/05/a.webp"');
     expect(cleaned).toContain('src="/uploads/2024/06/b.jpg"');
-    expect(cleaned).toContain('href="https://vakilemali.com/chek-bargashi"');
+    expect(cleaned).toContain('<p><a href="https://vakilemali.com/chek-bargashi">لینک مقاله</a></p>');
   });
 
   it('sanitizes posts, deduplicates slugs, and replaces empty redirectUrl with null', () => {

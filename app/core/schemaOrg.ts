@@ -70,6 +70,51 @@ export function buildBlogPostingJsonLd(
   };
 }
 
+export function buildBreadcrumbListJsonLd(
+  postTitle: string,
+  postSlug: string,
+  primaryTerm: TermPublicDto | null,
+  config: SiteSchemaConfig,
+): Record<string, unknown> {
+  const cleanBase = config.siteUrl.replace(/\/+$/, '');
+  const items: Array<Record<string, unknown>> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'صفحه اصلی',
+      item: cleanBase,
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'مقالات',
+      item: `${cleanBase}/articles`,
+    },
+  ];
+
+  if (primaryTerm) {
+    items.push({
+      '@type': 'ListItem',
+      position: items.length + 1,
+      name: primaryTerm.name,
+      item: `${cleanBase}/articles?category=${encodeURIComponent(primaryTerm.slug)}`,
+    });
+  }
+
+  items.push({
+    '@type': 'ListItem',
+    position: items.length + 1,
+    name: postTitle,
+    item: `${cleanBase}/${encodeURIComponent(postSlug)}`,
+  });
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items,
+  };
+}
+
 export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string, unknown> {
   const cleanBase = config.siteUrl.replace(/\/+$/, '');
   const e164Phone = config.lawyerPhone.startsWith('0')

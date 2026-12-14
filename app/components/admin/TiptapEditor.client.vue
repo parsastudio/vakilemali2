@@ -8,14 +8,19 @@ import {
   Heading3,
   Heading4,
   Italic,
+  Link2,
   List,
   ListOrdered,
+  Minus,
   Quote,
   Redo,
   Strikethrough,
   Table as TableIcon,
+  Underline as UnderlineIcon,
   Undo,
+  Unlink,
 } from 'lucide-vue-next';
+import { normalizeWordPressHtml } from '~/core/htmlProcessor';
 
 const props = defineProps<{
   modelValue: string;
@@ -25,12 +30,17 @@ const emit = defineEmits<{
   'update:modelValue': [value: string];
 }>();
 
+const lastEmittedHtml = ref<string | null>(null);
+
 const editor = useEditor({
-  content: props.modelValue,
+  content: normalizeWordPressHtml(props.modelValue),
   extensions: [
     StarterKit.configure({
       heading: {
         levels: [2, 3, 4],
+      },
+      link: {
+        openOnClick: false,
       },
     }),
     Table.configure({
@@ -43,21 +53,42 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class:
-        'prose max-w-none min-h-[420px] rounded-b-xl border border-t-0 border-input-border bg-surface p-5 text-right focus:outline-none',
+        'article-prose min-h-[420px] rounded-b-xl border border-t-0 border-input-border bg-surface p-5 text-right focus:outline-none',
     },
   },
   onUpdate: ({ editor: instance }) => {
-    emit('update:modelValue', instance.getHTML());
+    const html = instance.getHTML();
+    lastEmittedHtml.value = html;
+    emit('update:modelValue', html);
   },
 });
+
+function handleSetLink(): void {
+  const instance = editor.value;
+  if (!instance) return;
+
+  const previousUrl = instance.getAttributes('link').href as string | undefined;
+  const rawUrl = window.prompt('نشانی پیوند (URL) را وارد کنید:', previousUrl ?? 'https://');
+  if (rawUrl === null) return;
+
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    instance.chain().focus().unsetLink().run();
+    return;
+  }
+
+  instance.chain().focus().setLink({ href: trimmed }).run();
+}
 
 watch(
   () => props.modelValue,
   (nextHtml) => {
     const instance = editor.value;
-    if (!instance) return;
-    if (instance.getHTML() !== nextHtml) {
-      instance.commands.setContent(nextHtml, { emitUpdate: false });
+    if (!instance || nextHtml === lastEmittedHtml.value) return;
+
+    const normalized = normalizeWordPressHtml(nextHtml);
+    if (instance.getHTML() !== normalized) {
+      instance.commands.setContent(normalized, { emitUpdate: false });
     }
   },
 );
@@ -88,6 +119,16 @@ onBeforeUnmount(() => {
         @click="editor.chain().focus().toggleItalic().run()"
       >
         <Italic class="h-4 w-4" />
+      </button>
+
+      <button
+        type="button"
+        title="زیرخط"
+        class="rounded-lg p-2 transition-colors hover:bg-muted"
+        :class="editor.isActive('underline') ? 'bg-primary text-primary-foreground' : 'text-foreground'"
+        @click="editor.chain().focus().toggleUnderline().run()"
+      >
+        <UnderlineIcon class="h-4 w-4" />
       </button>
 
       <button
@@ -162,6 +203,35 @@ onBeforeUnmount(() => {
         @click="editor.chain().focus().toggleBlockquote().run()"
       >
         <Quote class="h-4 w-4" />
+      </button>
+
+      <button
+        type="button"
+        title="خط جداکننده"
+        class="rounded-lg p-2 text-foreground transition-colors hover:bg-muted"
+        @click="editor.chain().focus().setHorizontalRule().run()"
+      >
+        <Minus class="h-4 w-4" />
+      </button>
+
+      <button
+        type="button"
+        title="درج یا ویرایش پیوند"
+        class="rounded-lg p-2 transition-colors hover:bg-muted"
+        :class="editor.isActive('link') ? 'bg-primary text-primary-foreground' : 'text-foreground'"
+        @click="handleSetLink"
+      >
+        <Link2 class="h-4 w-4" />
+      </button>
+
+      <button
+        v-if="editor.isActive('link')"
+        type="button"
+        title="حذف پیوند"
+        class="rounded-lg p-2 text-destructive transition-colors hover:bg-destructive-surface"
+        @click="editor.chain().focus().unsetLink().run()"
+      >
+        <Unlink class="h-4 w-4" />
       </button>
 
       <span class="mx-1 h-5 w-px bg-border" />

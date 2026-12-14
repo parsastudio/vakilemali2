@@ -1,4 +1,5 @@
 import { getTehranDateKey } from '~/core/date';
+import { normalizeLegacyWordPressHtml } from '~/core/htmlProcessor';
 import { normalizeSlug } from '~/core/normalize';
 
 export function stripNullBytes(value: string): string {
@@ -64,10 +65,12 @@ export function normalizeThumbnailPath(rawPath: string | null | undefined): stri
 
 export function normalizeLegacyContentHtml(rawHtml: string | null | undefined): string {
   if (!rawHtml) return '';
-  return stripNullBytes(rawHtml)
+  const rewrittenUrls = stripNullBytes(rawHtml)
     .replace(/https?:\/\/(?:www\.)?vakilemali\.com\/wp-content\/uploads\//gi, '/uploads/')
     .replace(/\/wp-content\/uploads\//gi, '/uploads/')
     .replace(/(src=["'])https?:\/\/(?:www\.)?vakilemali\.com\/uploads\//gi, '$1/uploads/');
+
+  return normalizeLegacyWordPressHtml(rewrittenUrls);
 }
 
 export function decodeLegacySlug(raw: string | null | undefined, fallbackTitle: string, fallbackPrefix: string, id: number): string {

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { processArticleHtml, sanitizeVideoEmbed, stripHtmlToText } from '~/core/htmlProcessor';
-import { buildBlogPostingJsonLd, buildLegalServiceJsonLd } from '~/core/schemaOrg';
+import {
+  estimateReadingTimeMinutes,
+  normalizeLegacyWordPressHtml,
+  normalizeWordPressHtml,
+  processArticleHtml,
+  sanitizeVideoEmbed,
+  stripHtmlToText,
+} from '~/core/htmlProcessor';
+import {
+  buildBlogPostingJsonLd,
+  buildBreadcrumbListJsonLd,
+  buildLegalServiceJsonLd,
+} from '~/core/schemaOrg';
 import { buildCommentTree, buildTermTree, wouldCreateTermCycle } from '~/core/treeBuilder';
 
 describe('core/htmlProcessor', () => {
@@ -35,8 +46,41 @@ describe('core/htmlProcessor', () => {
     expect(sanitizeVideoEmbed(evilScript)).toBeNull();
   });
 
-  it('extracts plain text cleanly for descriptions', () => {
+  it('normalizes legacy WordPress newline paragraphs, FAQ answers, and table cells safely', () => {
+    const legacy = [
+      '<strong>خلاصه سریع:</strong>',
+      '<ul><li>مورد اول</li></ul>',
+      'پاراگراف اول با <a href="https://vakilemali.com/test">لینک</a> داخلی.',
+      '',
+      'پاراگراف دوم.',
+      '<h3>۱. آیا هزینه دارد؟</h3>',
+      'بله، هزینه دارد.',
+      '<table><tr><td>کیفری: بدون مهلت\nحقوقی: ۲۰ روز</td></tr></table>',
+    ].join('\n');
+
+    const normalized = normalizeWordPressHtml(legacy);
+    expect(normalized).toContain('<p><strong>خلاصه سریع:</strong></p>');
+    expect(normalized).toContain('<p>پاراگراف اول با <a href="https://vakilemali.com/test">لینک</a> داخلی.</p>');
+    expect(normalized).toContain('<p>پاراگراف دوم.</p>');
+    expect(normalized).toContain('<h3>۱. آیا هزینه دارد؟</h3>\n<p>بله، هزینه دارد.</p>');
+    expect(normalized).toContain('<td>کیفری: بدون مهلت<br>حقوقی: ۲۰ روز</td>');
+    expect(normalizeWordPressHtml('<p>یک</p><p>دو</p>')).toBe('<p>یک</p>\n<p>دو</p>');
+  });
+
+  it('strips legacy WordPress classes and inline styles during migration normalization', () => {
+    const dirty = '<h1 style="color:red" data-start="0">تیتر</h1>\n<p class="aligncenter wp-image-12">&nbsp;</p>\nمتن <strong style="font-size:14px">تست</strong>';
+    const cleaned = normalizeLegacyWordPressHtml(dirty);
+    expect(cleaned).toContain('<h2>تیتر</h2>');
+    expect(cleaned).not.toContain('style=');
+    expect(cleaned).not.toContain('wp-image-12');
+    expect(cleaned).not.toContain('data-start');
+    expect(cleaned).toContain('<p>متن <strong>تست</strong></p>');
+  });
+
+  it('extracts plain text and estimates reading time cleanly', () => {
     expect(stripHtmlToText('<p>سلام <strong>دنیا</strong></p>', 50)).toBe('سلام دنیا');
+    expect(estimateReadingTimeMinutes('<p>متن کوتاه</p>')).toBe(1);
+    expect(estimateReadingTimeMinutes(`<p>${'کلمه '.repeat(400)}</p>`)).toBe(3);
   });
 });
 
@@ -100,6 +144,14 @@ describe('core/schemaOrg', () => {
 
     expect(blogSchema['@type']).toBe('BlogPosting');
     expect(blogSchema.headline).toBe('چک برگشتی');
+
+    const breadcrumbSchema = buildBreadcrumbListJsonLd(
+      'چک برگشتی',
+      'چک-برگشتی',
+      { id: 1, name: 'چک', slug: 'check', parentId: null },
+      config,
+    );
+    expect(breadcrumbSchema['@type']).toBe('BreadcrumbList');
 
     const serviceSchema = buildLegalServiceJsonLd(config);
     expect(serviceSchema['@graph']).toBeDefined();
