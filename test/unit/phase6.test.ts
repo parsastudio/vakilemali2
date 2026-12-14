@@ -29,7 +29,7 @@ describe('core/statsUtils', () => {
 
   it('aggregates post creation dates into sorted Jalali monthly buckets', () => {
     const points = aggregateJalaliContentTrend([
-      new Date('2026-04-05T10:00:00.000Z'),
+      new Date('2026-04-25T10:00:00.000Z'),
       new Date('2026-03-21T10:00:00.000Z'),
       new Date('2026-03-25T10:00:00.000Z'),
     ]);

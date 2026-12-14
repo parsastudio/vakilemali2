@@ -106,7 +106,7 @@ export function isJalaliLeapYear(jy: number): boolean {
   return leap === 0;
 }
 
-function jalaliToJdn(jy: number, jm: number, jd: number): number {
+function resolveJalaliMarchStart(jy: number): { gy: number; march: number } {
   const gy = jy + 621;
   let leapJ = -14;
   let jp = -61;
@@ -128,28 +128,13 @@ function jalaliToJdn(jy: number, jm: number, jd: number): number {
       const leapG =
         Math.floor(gy / 4) - Math.floor((Math.floor(gy / 100) + 1) * 3 / 4) - 150;
       const march = 20 + leapJ - leapG;
-      const g2d =
-        Math.floor((1461 * (gy + 4800 - 1)) / 4) +
-        Math.floor((367 * (3 - 2 + 12)) / 12) -
-        Math.floor((3 * Math.floor((gy + 4900 - 1) / 100)) / 4) +
-        march -
-        32075;
-      return g2d + (jm - 1) * 31 - Math.floor(jm / 7) * (jm - 7) + jd - 1;
+      return { gy, march };
     }
     leapJ = leapJ + Math.floor(jump / 33) * 8 + Math.floor((jump % 33) / 4);
     jp = jmBreak;
   }
 
   throw new Error('سال شمسی خارج از محدوده مجاز است.');
-}
-
-function jdnToGregorian(jdn: number): { year: number; month: number; day: number } {
-  const j = 4 * jdn + 139361631;
-  const k = Math.floor(((j % 146097) / 4)) * 5 + 308;
-  const day = Math.floor((k % 153) / 5) + 1;
-  const month = (Math.floor(k / 153) % 12) + 1;
-  const year = Math.floor(j / 146097) - 100100 + Math.floor((8 - month) / 6);
-  return { year, month, day };
 }
 
 export function jalaliToGregorianDateKey(jalaliInput: string): string | null {
@@ -166,8 +151,12 @@ export function jalaliToGregorianDateKey(jalaliInput: string): string | null {
   const maxDays = jm <= 6 ? 31 : jm <= 11 ? 30 : isJalaliLeapYear(jy) ? 30 : 29;
   if (jd > maxDays) return null;
 
-  const jdn = jalaliToJdn(jy, jm, jd);
-  const { year, month, day } = jdnToGregorian(jdn);
+  const { gy, march } = resolveJalaliMarchStart(jy);
+  const dayOffset = (jm - 1) * 31 - Math.floor(jm / 7) * (jm - 7) + (jd - 1);
+  const utc = new Date(Date.UTC(gy, 2, march + dayOffset));
 
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const year = String(utc.getUTCFullYear()).padStart(4, '0');
+  const month = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(utc.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
