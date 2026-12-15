@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Check, Copy, FileText, Phone, X } from 'lucide-vue-next';
+import { ArrowLeft, FileText, Phone, X } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -29,7 +29,6 @@ const emit = defineEmits<{
 }>();
 
 const showPhoneNumber = ref(false);
-const isCopiedTemplate = ref(false);
 
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
 const whatsappHref = computed(() =>
@@ -40,15 +39,6 @@ const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 function handleClose(): void {
   showPhoneNumber.value = false;
   emit('close');
-}
-
-async function copyMessageTemplate(): Promise<void> {
-  if (!import.meta.client) return;
-  await navigator.clipboard.writeText(props.ctaCopy.whatsappText);
-  isCopiedTemplate.value = true;
-  setTimeout(() => {
-    isCopiedTemplate.value = false;
-  }, 2000);
 }
 </script>
 
@@ -118,19 +108,6 @@ async function copyMessageTemplate(): Promise<void> {
           <UiWhatsappIcon class="h-4 w-4 text-secondary" />
           <span>ارسال در واتساپ</span>
         </a>
-      </div>
-
-      <div class="flex items-center justify-between gap-2 text-[11px]">
-        <span class="text-muted-foreground">برای پیام در ایتا می‌توانید متن آماده را کپی کنید:</span>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-surface-subtle px-2.5 py-1 font-bold text-primary hover:bg-muted"
-          @click="copyMessageTemplate"
-        >
-          <Check v-if="isCopiedTemplate" class="h-3 w-3 text-success" />
-          <Copy v-else class="h-3 w-3" />
-          <span>{{ isCopiedTemplate ? 'کپی شد' : 'کپی قالب پیام' }}</span>
-        </button>
       </div>
 
       <NuxtLink

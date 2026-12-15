@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import {
-  Check,
   CheckCircle2,
-  Copy,
   FileText,
   Loader2,
   Phone,
@@ -46,7 +44,6 @@ const phone = ref('');
 const message = ref('');
 const customSubject = ref<ContactSubject | null>(null);
 const showPhoneNumber = ref(false);
-const isCopiedTemplate = ref(false);
 
 const activeSubject = computed(() => customSubject.value ?? props.defaultSubject);
 const subjectOptions = (
@@ -80,15 +77,6 @@ function handleResetNew(): void {
   message.value = '';
   customSubject.value = null;
   emit('resetForm');
-}
-
-async function copyEitaaTemplate(): Promise<void> {
-  if (!import.meta.client) return;
-  await navigator.clipboard.writeText(props.ctaCopy.whatsappText);
-  isCopiedTemplate.value = true;
-  setTimeout(() => {
-    isCopiedTemplate.value = false;
-  }, 2000);
 }
 
 watch(
@@ -250,22 +238,10 @@ watch(
       </form>
 
       <div class="space-y-3 border-t border-border pt-4">
-        <div class="flex items-center justify-between gap-2">
-          <span class="flex items-center gap-1.5 text-xs font-bold text-primary">
-            <FileText class="h-3.5 w-3.5 text-accent" />
-            <span>ترجیح می‌دهید تصویر مدارک یا ویس بفرستید؟</span>
-          </span>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg bg-surface-subtle px-2.5 py-1 text-[11px] font-bold text-muted-foreground transition-colors hover:text-primary"
-            @click="copyEitaaTemplate"
-          >
-            <Check v-if="isCopiedTemplate" class="h-3 w-3 text-success" />
-            <Copy v-else class="h-3 w-3" />
-            <span>{{ isCopiedTemplate ? 'قالب پیام کپی شد' : 'کپی قالب پیام' }}</span>
-          </button>
-        </div>
+        <p class="flex items-center gap-1.5 text-xs font-bold text-primary">
+          <FileText class="h-3.5 w-3.5 text-accent" />
+          <span>ترجیح می‌دهید تصویر مدارک یا ویس بفرستید؟</span>
+        </p>
 
         <div class="grid grid-cols-2 gap-2.5">
           <a
