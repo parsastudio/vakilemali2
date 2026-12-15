@@ -8,6 +8,7 @@ import {
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import { buildCanonicalUrl } from '~/core/routeUtils';
+import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -35,9 +36,22 @@ useSeoMeta({
   twitterImage: homeOgImage,
 });
 
-useHead({
+useHead(() => ({
   link: [{ rel: 'canonical', href: homeCanonical }],
-});
+  script: [
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify(
+        buildLegalServiceJsonLd({
+          siteUrl: config.public.siteUrl,
+          siteName: config.public.siteName,
+          lawyerName: config.public.lawyerName,
+          lawyerPhone: config.public.lawyerPhone,
+        }),
+      ),
+    },
+  ],
+}));
 
 const showHeroPhone = ref(false);
 const showBottomPhone = ref(false);

@@ -11,7 +11,13 @@ import {
   buildBreadcrumbListJsonLd,
   buildLegalServiceJsonLd,
 } from '~/core/schemaOrg';
-import { buildCommentTree, buildTermTree, wouldCreateTermCycle } from '~/core/treeBuilder';
+import {
+  buildAdminCommentTree,
+  buildCommentTree,
+  buildTermTree,
+  flattenAdminCommentTreeIds,
+  wouldCreateTermCycle,
+} from '~/core/treeBuilder';
 
 describe('core/htmlProcessor', () => {
   it('strips dangerous scripts, event handlers, and unsafe URIs while building TOC', () => {
@@ -125,6 +131,49 @@ describe('core/treeBuilder', () => {
     expect(wouldCreateTermCycle(terms, 1, 3)).toBe(true);
     expect(wouldCreateTermCycle(terms, 2, 2)).toBe(true);
     expect(wouldCreateTermCycle(terms, 3, 1)).toBe(false);
+  });
+
+  it('flattens admin comment tree in exact visual depth-first order for shift-select', () => {
+    const adminTree = buildAdminCommentTree([
+      {
+        id: 100,
+        postId: 1,
+        parentId: 10,
+        authorName: 'پاسخ جدید',
+        authorEmail: null,
+        content: 'پاسخ',
+        status: 'approved',
+        createdAt: '2026-01-03T10:00:00Z',
+        postTitle: 'پست',
+        postSlug: 'post',
+      },
+      {
+        id: 20,
+        postId: 1,
+        parentId: null,
+        authorName: 'دوم',
+        authorEmail: null,
+        content: 'متن ۲',
+        status: 'approved',
+        createdAt: '2026-01-02T10:00:00Z',
+        postTitle: 'پست',
+        postSlug: 'post',
+      },
+      {
+        id: 10,
+        postId: 1,
+        parentId: null,
+        authorName: 'اول',
+        authorEmail: null,
+        content: 'متن ۱',
+        status: 'approved',
+        createdAt: '2026-01-01T10:00:00Z',
+        postTitle: 'پست',
+        postSlug: 'post',
+      },
+    ]);
+
+    expect(flattenAdminCommentTreeIds(adminTree)).toEqual([20, 10, 100]);
   });
 });
 

@@ -6,6 +6,7 @@ import type {
 
 export function useAdminMedia() {
   const toast = useAdminToast();
+  const confirmDialog = useAdminConfirm();
   const { adminRequest } = useAdminApi();
 
   const files = ref<MediaFileDto[]>([]);
@@ -75,7 +76,15 @@ export function useAdminMedia() {
 
   async function deleteFile(file: MediaFileDto, force = false): Promise<void> {
     if (deletingPath.value) return;
-    if (!force && !confirm(`آیا از حذف تصویر «${file.name}» اطمینان دارید؟`)) return;
+    if (!force) {
+      const confirmed = await confirmDialog.ask({
+        title: 'حذف تصویر',
+        message: `آیا از حذف تصویر «${file.name}» اطمینان دارید؟`,
+        confirmLabel: 'حذف تصویر',
+        tone: 'danger',
+      });
+      if (!confirmed) return;
+    }
 
     deletingPath.value = file.relativePath;
     try {
@@ -89,7 +98,13 @@ export function useAdminMedia() {
       const fetchErr = err as { statusCode?: number; data?: { message?: string } };
       if (fetchErr?.statusCode === 409 && !force) {
         const msg = fetchErr?.data?.message || 'این تصویر در یک نوشته استفاده شده است.';
-        if (confirm(`${msg}\nآیا با وجود این مایل به حذف قطعی فایل هستید؟`)) {
+        const forceConfirmed = await confirmDialog.ask({
+          title: 'تصویر در حال استفاده است',
+          message: `${msg} آیا با وجود این مایل به حذف قطعی فایل هستید؟`,
+          confirmLabel: 'حذف قطعی',
+          tone: 'danger',
+        });
+        if (forceConfirmed) {
           deletingPath.value = null;
           await deleteFile(file, true);
           return;

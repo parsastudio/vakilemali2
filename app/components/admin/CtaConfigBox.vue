@@ -53,6 +53,12 @@ const hasCustomFields = computed(() =>
 const isExpanded = ref(
   hasCustomFields.value || (props.showModeSelector && props.ctaMode !== 'auto'),
 );
+
+watch([hasCustomFields, () => props.ctaMode], ([custom, mode]) => {
+  if (custom || (props.showModeSelector && mode !== 'auto')) {
+    isExpanded.value = true;
+  }
+});
 const activeTab = ref<'visual' | 'json'>('visual');
 const jsonDraft = ref('');
 const jsonError = ref<string | null>(null);

@@ -59,6 +59,17 @@ export function buildAdminCommentTree(
   );
 }
 
+export function flattenAdminCommentTreeIds(nodes: readonly AdminCommentTreeNode[]): number[] {
+  const orderedIds: number[] = [];
+  for (const node of nodes) {
+    orderedIds.push(node.id);
+    if (node.children.length > 0) {
+      orderedIds.push(...flattenAdminCommentTreeIds(node.children));
+    }
+  }
+  return orderedIds;
+}
+
 export function buildTermTree<T extends TermPublicDto>(flatTerms: readonly T[]): TermTreeItem<T>[] {
   const roots = buildParentChildTree<T, TermTreeItem<T>>(
     flatTerms,

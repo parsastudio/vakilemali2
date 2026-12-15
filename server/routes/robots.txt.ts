@@ -10,6 +10,7 @@ export default defineEventHandler((event) => {
     'Allow: /',
     'Disallow: /admin/',
     'Disallow: /login',
+    'Disallow: /api/',
     'Disallow: /*?*sort=random*',
     'Disallow: /*?*q=*',
     'Disallow: /*?*utm_*',

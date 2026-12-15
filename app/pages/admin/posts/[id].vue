@@ -25,6 +25,7 @@ definePageMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const confirmDialog = useAdminConfirm();
 const config = useRuntimeConfig();
 const { adminRequest } = useAdminApi();
 const media = useAdminMedia();
@@ -138,6 +139,16 @@ function markDirty(): void {
   isDirty.value = true;
 }
 
+function switchEditorTab(tab: 'html' | 'visual'): void {
+  if (tab === 'visual' && /<img\b/i.test(form.content)) {
+    toast.error(
+      'این نوشته دارای تصویر (<img>) در متن است. ویرایشگر دیداری فعلی از تصاویر داخل متن پشتیبانی نمی‌کند و باز کردن آن باعث حذف عکس‌ها می‌شود؛ لطفاً در تب «کد HTML خام» ویرایش کنید.',
+    );
+    return;
+  }
+  activeEditorTab.value = tab;
+}
+
 function handleTitleInput(value: string): void {
   form.title = value;
   if (isNewPost.value || !form.slug.trim()) {
@@ -244,7 +255,13 @@ async function handleSave(): Promise<void> {
 
 async function handleDeletePost(): Promise<void> {
   if (isNewPost.value || isSubmitting.value) return;
-  if (!confirm('آیا از حذف کامل این نوشته اطمینان دارید؟')) return;
+  const confirmed = await confirmDialog.ask({
+    title: 'حذف کامل نوشته',
+    message: 'آیا از حذف کامل این نوشته اطمینان دارید؟ تمام دیدگاه‌ها و آمار آن نیز حذف خواهد شد.',
+    confirmLabel: 'حذف کامل',
+    tone: 'danger',
+  });
+  if (!confirmed) return;
 
   isSubmitting.value = true;
   try {
@@ -297,9 +314,15 @@ onBeforeUnmount(() => {
   if (redirectTimer) clearTimeout(redirectTimer);
 });
 
-onBeforeRouteLeave(() => {
+onBeforeRouteLeave(async () => {
   if (isDirty.value && !isSubmitting.value) {
-    return confirm('تغییرات ذخیره‌نشده وجود دارد. آیا مطمئن هستید که می‌خواهید صفحه را ترک کنید؟');
+    return confirmDialog.ask({
+      title: 'خروج بدون ذخیره',
+      message: 'تغییرات ذخیره‌نشده وجود دارد. آیا مطمئن هستید که می‌خواهید صفحه را ترک کنید؟',
+      confirmLabel: 'ترک صفحه',
+      cancelLabel: 'ماندن در صفحه',
+      tone: 'warning',
+    });
   }
   return true;
 });
@@ -432,7 +455,7 @@ onBeforeRouteLeave(() => {
                   type="button"
                   class="rounded-lg px-3 py-1.5 transition-colors"
                   :class="activeEditorTab === 'visual' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-                  @click="activeEditorTab = 'visual'"
+                  @click="switchEditorTab('visual')"
                 >
                   ویرایشگر دیداری
                 </button>

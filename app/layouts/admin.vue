@@ -3,6 +3,7 @@ import { ExternalLink, LogOut, Menu, ShieldCheck, X } from 'lucide-vue-next';
 
 const route = useRoute();
 const { logout, isSubmitting } = useAuth();
+const confirmDialog = useAdminConfirm();
 const isMobileNavOpen = ref(false);
 
 function isRouteActive(href: string): boolean {
@@ -132,6 +133,16 @@ watch(
       </div>
 
       <AdminToastHost />
+      <AdminConfirmModal
+        :is-open="confirmDialog.state.value.isOpen"
+        :title="confirmDialog.state.value.title"
+        :message="confirmDialog.state.value.message"
+        :confirm-label="confirmDialog.state.value.confirmLabel"
+        :cancel-label="confirmDialog.state.value.cancelLabel"
+        :tone="confirmDialog.state.value.tone"
+        @confirm="confirmDialog.confirm"
+        @cancel="confirmDialog.cancel"
+      />
 
       <main class="flex-1 p-4 md:p-8">
         <NuxtErrorBoundary>

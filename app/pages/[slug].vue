@@ -32,15 +32,16 @@ if (error.value) {
   });
 }
 
-if (data.value?.redirectTo) {
-  await navigateTo(data.value.redirectTo, {
+const redirectTo = computed(() => data.value?.redirectTo ?? null);
+if (redirectTo.value) {
+  await navigateTo(redirectTo.value, {
     redirectCode: 301,
-    external: /^https?:\/\//i.test(data.value.redirectTo),
+    external: /^https?:\/\//i.test(redirectTo.value),
   });
 }
 
 const post = computed(() => data.value?.post ?? null);
-if (!post.value) {
+if (!redirectTo.value && !post.value) {
   throw createError({
     statusCode: 404,
     statusMessage: 'مقاله مورد نظر یافت نشد.',
@@ -180,10 +181,14 @@ const {
   status: commentsStatus,
   error: commentsError,
   refresh: refreshComments,
-} = await useFetch<CommentListResponseDto>(
-  () => `/api/comments/post/${post.value!.id}`,
+} = await useAsyncData<CommentListResponseDto | null>(
+  `post-comments-${rawSlug.value}`,
+  async () => {
+    if (!post.value) return null;
+    return $fetch<CommentListResponseDto>(`/api/comments/post/${post.value.id}`);
+  },
   {
-    key: `post-comments-${post.value.id}`,
+    watch: [() => post.value?.id],
   },
 );
 

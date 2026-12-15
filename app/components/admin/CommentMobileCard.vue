@@ -3,28 +3,40 @@ import { Pencil, Reply, Trash2 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META } from '~/core/adminMeta';
 import type { AdminCommentItemDto } from '~/domain/commentAdmin';
 
-defineProps<{
+const props = defineProps<{
   comment: AdminCommentItemDto;
   selected: boolean;
 }>();
 
 const emit = defineEmits<{
-  toggleSelect: [id: number];
+  toggleSelect: [id: number, shiftKey: boolean];
   reply: [comment: AdminCommentItemDto];
   edit: [comment: AdminCommentItemDto];
   delete: [id: number];
 }>();
+
+function handleCheckboxClick(e: MouseEvent): void {
+  if (e.shiftKey && typeof window !== 'undefined') {
+    window.getSelection()?.removeAllRanges();
+  }
+  const target = e.currentTarget as HTMLInputElement;
+  emit('toggleSelect', props.comment.id, e.shiftKey);
+  void nextTick(() => {
+    target.checked = props.selected;
+  });
+}
 </script>
 
 <template>
   <div class="space-y-3 p-4" :class="selected ? 'bg-primary/5' : ''">
     <div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 select-none">
         <input
           type="checkbox"
           :checked="selected"
-          class="h-4 w-4 accent-primary"
-          @change="emit('toggleSelect', comment.id)"
+          :aria-label="`انتخاب دیدگاه ${comment.authorName}`"
+          class="h-4 w-4 cursor-pointer accent-primary"
+          @click="handleCheckboxClick"
         >
         <div>
           <p class="text-sm font-bold text-foreground">{{ comment.authorName }}</p>

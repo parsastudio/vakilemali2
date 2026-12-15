@@ -23,6 +23,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const confirmDialog = useAdminConfirm();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
@@ -162,7 +163,13 @@ async function updateQuality(id: number, nextQuality: LeadQuality): Promise<void
 
 async function deleteInquiry(id: number): Promise<void> {
   if (isMutating.value) return;
-  if (!confirm('آیا از حذف این درخواست اطمینان دارید؟')) return;
+  const confirmed = await confirmDialog.ask({
+    title: 'حذف درخواست مشاوره',
+    message: 'آیا از حذف این درخواست مشاوره اطمینان دارید؟',
+    confirmLabel: 'حذف شود',
+    tone: 'danger',
+  });
+  if (!confirmed) return;
 
   isMutating.value = true;
   try {

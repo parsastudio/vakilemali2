@@ -1,4 +1,4 @@
-import { desc, max } from 'drizzle-orm';
+import { desc, eq, max } from 'drizzle-orm';
 
 function escapeXml(value: string): string {
   return value
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     return await getTimelessCached(ISR_KEYS.sitemapData, async () => {
-      const [postRows, [latestRow]] = await Promise.all([
+      const [postRows, [latestRow], termRows] = await Promise.all([
       db
         .select({
           slug: schema.posts.slug,
@@ -34,6 +34,14 @@ export default defineEventHandler(async (event) => {
         })
         .from(schema.posts)
         .where(publishedPublicWhere()),
+      db
+        .selectDistinct({
+          slug: schema.terms.slug,
+        })
+        .from(schema.terms)
+        .innerJoin(schema.postTerms, eq(schema.terms.id, schema.postTerms.termId))
+        .innerJoin(schema.posts, eq(schema.postTerms.postId, schema.posts.id))
+        .where(publishedMainPostWhere()),
     ]);
 
     const latestIso = latestRow?.lastUpdated
@@ -47,6 +55,13 @@ export default defineEventHandler(async (event) => {
       { loc: `${baseUrl}/articles`, lastmod: latestIso, changefreq: 'daily', priority: '0.8' },
     ];
 
+    const categoryEntries = termRows.map((term) => ({
+      loc: `${baseUrl}/articles?category=${encodeURIComponent(term.slug)}`,
+      lastmod: latestIso,
+      changefreq: 'weekly',
+      priority: '0.6',
+    }));
+
     const postEntries = postRows.map((post) => ({
       loc: `${baseUrl}/${encodeURIComponent(post.slug)}`,
       lastmod: new Date(post.updatedAt).toISOString(),
@@ -54,7 +69,7 @@ export default defineEventHandler(async (event) => {
       priority: '0.7',
     }));
 
-    const urlNodes = [...staticEntries, ...postEntries]
+    const urlNodes = [...staticEntries, ...categoryEntries, ...postEntries]
       .map(
         (entry) => `  <url>
     <loc>${escapeXml(entry.loc)}</loc>

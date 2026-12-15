@@ -21,6 +21,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const confirmDialog = useAdminConfirm();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
@@ -104,12 +105,34 @@ function goToPage(page: number): void {
   });
 }
 
+function handlePostCheckboxClick(postId: number, e: MouseEvent): void {
+  if (e.shiftKey && typeof window !== 'undefined') {
+    window.getSelection()?.removeAllRanges();
+  }
+  const target = e.currentTarget as HTMLInputElement;
+  shiftSelect.handleSelect(postId, e.shiftKey);
+  void nextTick(() => {
+    target.checked = shiftSelect.isSelected(postId);
+  });
+}
+
 async function runBulkAction(
   action: 'published' | 'draft' | 'archived' | 'delete',
   ids: readonly number[],
 ): Promise<void> {
   if (isMutating.value || ids.length === 0) return;
-  if (!confirm(`آیا از انجام این عملیات روی ${ids.length} مورد اطمینان دارید؟`)) return;
+  const confirmed = await confirmDialog.ask({
+    title: action === 'delete' ? 'حذف نوشته' : 'تایید عملیات گروهی',
+    message:
+      action === 'delete'
+        ? ids.length === 1
+          ? 'آیا از حذف این نوشته اطمینان دارید؟ این عملیات قابل بازگشت نیست.'
+          : `آیا از حذف ${toPersianDigits(ids.length)} نوشته انتخاب‌شده اطمینان دارید؟`
+        : `آیا از تغییر وضعیت ${toPersianDigits(ids.length)} نوشته انتخاب‌شده اطمینان دارید؟`,
+    confirmLabel: action === 'delete' ? 'حذف شود' : 'اعمال تغییرات',
+    tone: action === 'delete' ? 'danger' : 'warning',
+  });
+  if (!confirmed) return;
 
   isMutating.value = true;
   try {
@@ -230,9 +253,12 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
         </span>
       </div>
 
-      <span class="text-xs font-medium text-muted-foreground">
-        نمایش {{ toPersianDigits(posts.length) }} مورد از {{ toPersianDigits(data?.pagination.total ?? 0) }}
-      </span>
+      <div class="flex items-center gap-3 text-xs font-medium text-muted-foreground">
+        <span class="hidden sm:inline">(انتخاب محدوده با کلید Shift)</span>
+        <span>
+          نمایش {{ toPersianDigits(posts.length) }} مورد از {{ toPersianDigits(data?.pagination.total ?? 0) }}
+        </span>
+      </div>
     </div>
 
     <div v-if="isLoading" class="space-y-3">
@@ -273,7 +299,7 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
             v-else
             :post="post"
             :selected="shiftSelect.isSelected(post.id)"
-            @toggle-select="shiftSelect.handleSelect($event)"
+            @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
             @quick-edit="editingPostId = $event"
             @delete="runBulkAction('delete', [$event])"
           />
@@ -320,12 +346,13 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 class="transition-colors hover:bg-surface-subtle/60"
                 :class="shiftSelect.isSelected(post.id) ? 'bg-primary/5' : ''"
               >
-                <td class="p-4 text-center">
+                <td class="select-none p-4 text-center">
                   <input
                     type="checkbox"
                     :checked="shiftSelect.isSelected(post.id)"
-                    class="h-4 w-4 accent-primary"
-                    @click.prevent="shiftSelect.handleSelect(post.id, $event.shiftKey)"
+                    :aria-label="`انتخاب نوشته ${post.title}`"
+                    class="h-4 w-4 cursor-pointer accent-primary"
+                    @click="handlePostCheckboxClick(post.id, $event)"
                   >
                 </td>
 

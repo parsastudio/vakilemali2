@@ -7,7 +7,7 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
-import { buildAdminCommentTree } from '~/core/treeBuilder';
+import { buildAdminCommentTree, flattenAdminCommentTreeIds } from '~/core/treeBuilder';
 import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,
@@ -29,6 +29,7 @@ useSeoMeta({
 const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
+const confirmDialog = useAdminConfirm();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
@@ -51,10 +52,9 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
 
 const isLoading = computed(() => status.value === 'pending');
 const flatComments = computed(() => data.value?.comments ?? []);
-const orderedIds = computed(() => flatComments.value.map((c) => c.id));
-const shiftSelect = useShiftSelect(orderedIds);
-
 const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
+const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));
+const shiftSelect = useShiftSelect(orderedIds);
 
 const editTarget = ref<AdminCommentItemDto | null>(null);
 const replyTarget = ref<AdminCommentItemDto | null>(null);
@@ -94,7 +94,18 @@ async function runBulkAction(
   ids: readonly number[] = shiftSelect.selectedIds.value,
 ): Promise<void> {
   if (isMutating.value || ids.length === 0) return;
-  if (action === 'delete' && !confirm(`آیا از حذف ${ids.length} دیدگاه اطمینان دارید؟`)) return;
+  if (action === 'delete') {
+    const confirmed = await confirmDialog.ask({
+      title: 'حذف دیدگاه',
+      message:
+        ids.length === 1
+          ? 'آیا از حذف این دیدگاه اطمینان دارید؟ این عملیات قابل بازگشت نیست.'
+          : `آیا از حذف ${toPersianDigits(ids.length)} دیدگاه انتخاب‌شده اطمینان دارید؟ این عملیات قابل بازگشت نیست.`,
+      confirmLabel: 'حذف شود',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+  }
 
   isMutating.value = true;
   try {
@@ -238,7 +249,12 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
         </div>
 
         <div v-else class="flex flex-wrap items-center justify-between gap-3">
-          <span class="text-sm font-bold text-muted-foreground">فیلتر وضعیت:</span>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-sm font-bold text-muted-foreground">فیلتر وضعیت:</span>
+            <span class="hidden text-xs text-muted-foreground sm:inline">
+              (برای انتخاب چندگانه، کلید Shift را نگه دارید)
+            </span>
+          </div>
           <UiAppSelect
             :model-value="currentStatus"
             :options="commentStatusFilterOptions"
@@ -304,7 +320,7 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
             :key="c.id"
             :comment="c"
             :selected="shiftSelect.isSelected(c.id)"
-            @toggle-select="shiftSelect.handleSelect($event)"
+            @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
             @reply="replyTarget = $event"
             @edit="editTarget = $event"
             @delete="runBulkAction('delete', [$event])"

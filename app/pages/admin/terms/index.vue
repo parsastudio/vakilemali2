@@ -23,6 +23,7 @@ useSeoMeta({
 });
 
 const toast = useAdminToast();
+const confirmDialog = useAdminConfirm();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 const searchQuery = ref('');
 
@@ -145,7 +146,13 @@ async function handleSubmit(): Promise<void> {
 
 async function handleDelete(id: number): Promise<void> {
   if (isSubmitting.value) return;
-  if (!confirm('آیا از حذف این دسته‌بندی اطمینان دارید؟')) return;
+  const confirmed = await confirmDialog.ask({
+    title: 'حذف دسته‌بندی',
+    message: 'آیا از حذف این دسته‌بندی اطمینان دارید؟ نوشته‌های متصل به آن حذف نخواهند شد.',
+    confirmLabel: 'حذف شود',
+    tone: 'danger',
+  });
+  if (!confirmed) return;
 
   isSubmitting.value = true;
   try {

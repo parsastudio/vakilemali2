@@ -3,16 +3,27 @@ import { Edit, Eye, Trash2, Zap } from 'lucide-vue-next';
 import { POST_STATUS_META } from '~/core/adminMeta';
 import type { AdminPostListItemDto } from '~/domain/postAdmin';
 
-defineProps<{
+const props = defineProps<{
   post: AdminPostListItemDto;
   selected: boolean;
 }>();
 
 const emit = defineEmits<{
-  toggleSelect: [id: number];
+  toggleSelect: [id: number, shiftKey: boolean];
   quickEdit: [id: number];
   delete: [id: number];
 }>();
+
+function handleCheckboxClick(e: MouseEvent): void {
+  if (e.shiftKey && typeof window !== 'undefined') {
+    window.getSelection()?.removeAllRanges();
+  }
+  const target = e.currentTarget as HTMLInputElement;
+  emit('toggleSelect', props.post.id, e.shiftKey);
+  void nextTick(() => {
+    target.checked = props.selected;
+  });
+}
 </script>
 
 <template>
@@ -24,8 +35,9 @@ const emit = defineEmits<{
       <input
         type="checkbox"
         :checked="selected"
-        class="mt-1 h-5 w-5 accent-primary"
-        @change="emit('toggleSelect', post.id)"
+        :aria-label="`انتخاب نوشته ${post.title}`"
+        class="mt-1 h-5 w-5 cursor-pointer accent-primary"
+        @click="handleCheckboxClick"
       >
       <div class="min-w-0 flex-1">
         <NuxtLink :to="`/admin/posts/${post.id}`" class="block font-bold text-foreground hover:text-primary">

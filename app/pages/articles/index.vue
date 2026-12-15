@@ -23,6 +23,20 @@ const currentSort = computed<PostSort>(() => {
   return s === 'popular' || s === 'random' ? s : 'newest';
 });
 
+const { data: termsData } = await useFetch<{ terms: TermPublicDto[] }>('/api/terms', {
+  key: 'public-terms',
+});
+
+const categories = computed(() => termsData.value?.terms ?? []);
+const activeCategoryTerm = computed(() => {
+  if (!currentCategory.value) return null;
+  return (
+    categories.value.find(
+      (c) => c.slug === currentCategory.value || String(c.id) === currentCategory.value,
+    ) ?? null
+  );
+});
+
 const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
 const archiveCanonicalUrl = computed(() =>
   currentSort.value === 'random'
@@ -33,35 +47,52 @@ const archiveCanonicalUrl = computed(() =>
         page: currentPage.value > 1 ? currentPage.value : '',
       }),
 );
-const archiveTitle = 'آرشیو مقالات و رویه‌های قضایی | وکیل مالی';
-const archiveDescription =
-  'جدیدترین مقالات حقوقی در حوزه چک و سفته، املاک، قراردادها، ارث و میراث، دعاوی کیفری و خانواده به قلم وکلای پایه یک دادگستری.';
+
+const archiveHeading = computed(() =>
+  activeCategoryTerm.value
+    ? `مقالات تخصصی ${activeCategoryTerm.value.name}`
+    : 'آرشیو مقالات و رویه‌های قضایی',
+);
+
+const archiveTitle = computed(() => {
+  const base = activeCategoryTerm.value
+    ? `مقالات و رویه‌های قضایی ${activeCategoryTerm.value.name}`
+    : 'آرشیو مقالات و رویه‌های قضایی';
+  const pageSuffix = currentPage.value > 1 ? ` - صفحه ${toPersianDigits(currentPage.value)}` : '';
+  return `${base}${pageSuffix} | ${config.public.siteName}`;
+});
+
+const archiveDescription = computed(() => {
+  const pageSuffix =
+    currentPage.value > 1 ? ` (صفحه ${toPersianDigits(currentPage.value)})` : '';
+  if (activeCategoryTerm.value) {
+    return `مجموعه مقالات و نکات کاربردی ${activeCategoryTerm.value.name} به قلم ${config.public.lawyerName}، وکیل پایه یک دادگستری${pageSuffix}.`;
+  }
+  return `جدیدترین مقالات حقوقی در حوزه چک و سفته، املاک، قراردادها، ارث و میراث، دعاوی کیفری و خانواده به قلم وکلای پایه یک دادگستری${pageSuffix}.`;
+});
+
 const archiveOgImage = `${siteUrl}/lawyer-full.jpg`;
 
 useSeoMeta({
-  title: archiveTitle,
-  description: archiveDescription,
+  title: () => archiveTitle.value,
+  description: () => archiveDescription.value,
   robots: () => (currentSort.value === 'random' ? 'noindex, follow' : 'index, follow'),
-  ogTitle: archiveTitle,
-  ogDescription: archiveDescription,
+  ogTitle: () => archiveTitle.value,
+  ogDescription: () => archiveDescription.value,
   ogUrl: () => archiveCanonicalUrl.value,
   ogSiteName: config.public.siteName,
   ogLocale: 'fa_IR',
   ogType: 'website',
   ogImage: archiveOgImage,
   twitterCard: 'summary_large_image',
-  twitterTitle: archiveTitle,
-  twitterDescription: archiveDescription,
+  twitterTitle: () => archiveTitle.value,
+  twitterDescription: () => archiveDescription.value,
   twitterImage: archiveOgImage,
 });
 
 useHead(() => ({
   link: [{ rel: 'canonical', href: archiveCanonicalUrl.value }],
 }));
-
-const { data: termsData } = await useFetch<{ terms: TermPublicDto[] }>('/api/terms', {
-  key: 'public-terms',
-});
 
 const { data: archiveData, status, error, refresh } = await useFetch<ArchivePostsDto>('/api/posts', {
   query: computed(() => ({
@@ -75,7 +106,6 @@ const { data: archiveData, status, error, refresh } = await useFetch<ArchivePost
 const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت لیست مقالات.' : null));
 
-const categories = computed(() => termsData.value?.terms ?? []);
 const hierarchicalTerms = computed(() => flattenTermTree(buildTermTree(categories.value)));
 const filteredCategories = computed(() => {
   const q = categorySearch.value.trim().toLowerCase();
@@ -116,13 +146,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleDocumentKeyDown);
 });
 
-const selectedCategoryName = computed(() => {
-  if (!currentCategory.value) return 'همه دسته‌بندی‌ها';
-  const match = categories.value.find(
-    (c) => c.slug === currentCategory.value || String(c.id) === currentCategory.value,
-  );
-  return match?.name ?? 'همه دسته‌بندی‌ها';
-});
+const selectedCategoryName = computed(
+  () => activeCategoryTerm.value?.name ?? 'همه دسته‌بندی‌ها',
+);
 
 function updateQuery(next: { category?: string; sort?: PostSort; page?: number }): void {
   const nextCategory = next.category !== undefined ? next.category : currentCategory.value;
@@ -145,7 +171,7 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
     <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
       <header class="mb-10 border-b border-border pb-8">
         <p class="mb-2 text-xs font-bold text-accent-text">بانک دانش حقوقی</p>
-        <h1 class="mb-2 text-3xl font-bold text-primary md:text-4xl">آرشیو مقالات و رویه‌های قضایی</h1>
+        <h1 class="mb-2 text-3xl font-bold text-primary md:text-4xl">{{ archiveHeading }}</h1>
         <p class="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
           راهنمای کاربردی پرونده‌های مالی، ملکی، قراردادها، ارث و امور خانواده به قلم {{ config.public.lawyerName }}.
         </p>
