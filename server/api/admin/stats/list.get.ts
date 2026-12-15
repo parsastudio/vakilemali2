@@ -35,9 +35,7 @@ export default defineEventHandler(async (event) => {
         totalViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
         google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
         social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
-        direct: sql<number>`COALESCE(SUM(${schema.postViews.directViews}), 0)::int`,
         mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
-        desktop: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
       })
       .from(schema.postViews)
       .where(and(gte(schema.postViews.viewDate, startDate), lte(schema.postViews.viewDate, endDate))),
@@ -46,9 +44,7 @@ export default defineEventHandler(async (event) => {
         totalViews: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
         google: sql<number>`COALESCE(SUM(${schema.pageViews.googleViews}), 0)::int`,
         social: sql<number>`COALESCE(SUM(${schema.pageViews.socialViews}), 0)::int`,
-        direct: sql<number>`COALESCE(SUM(${schema.pageViews.directViews}), 0)::int`,
         mobile: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
-        desktop: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
       })
       .from(schema.pageViews)
       .where(and(gte(schema.pageViews.viewDate, startDate), lte(schema.pageViews.viewDate, endDate))),
@@ -144,11 +140,9 @@ export default defineEventHandler(async (event) => {
     channelBreakdown: {
       google: (postTotalRow?.google ?? 0) + (pageTotalRow?.google ?? 0),
       social: (postTotalRow?.social ?? 0) + (pageTotalRow?.social ?? 0),
-      direct: (postTotalRow?.direct ?? 0) + (pageTotalRow?.direct ?? 0),
     },
     deviceBreakdown: {
       mobile: (postTotalRow?.mobile ?? 0) + (pageTotalRow?.mobile ?? 0),
-      desktop: (postTotalRow?.desktop ?? 0) + (pageTotalRow?.desktop ?? 0),
     },
     pageBreakdown: (Object.keys(STATIC_PAGE_LABELS) as StaticPageKey[]).map((key) => ({
       pageKey: key,

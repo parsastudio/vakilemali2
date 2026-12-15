@@ -130,7 +130,6 @@ export default defineEventHandler(async (event) => {
       .select({
         query: schema.searchQueries.query,
         searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
-        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
       })
       .from(schema.searchQueries)
       .where(gte(schema.searchQueries.searchDate, monthStart))
@@ -141,7 +140,6 @@ export default defineEventHandler(async (event) => {
       .select({
         query: schema.searchQueries.query,
         searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
-        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
       })
       .from(schema.searchQueries)
       .where(and(gte(schema.searchQueries.searchDate, monthStart), eq(schema.searchQueries.lastResultCount, 0)))
@@ -164,7 +162,6 @@ export default defineEventHandler(async (event) => {
       .select({
         id: schema.terms.id,
         name: schema.terms.name,
-        slug: schema.terms.slug,
         postCount: sql<number>`COUNT(${schema.posts.id})::int`,
         totalViews: sql<number>`COALESCE(SUM(${schema.posts.viewCount}), 0)::int`,
       })
@@ -219,7 +216,6 @@ export default defineEventHandler(async (event) => {
         id: schema.comments.id,
         authorName: schema.comments.authorName,
         content: schema.comments.content,
-        createdAt: schema.comments.createdAt,
         postTitle: schema.posts.title,
         postSlug: schema.posts.slug,
       })
@@ -339,7 +335,6 @@ export default defineEventHandler(async (event) => {
     categoryPerformance: categoryRows.map((cat) => ({
       id: cat.id,
       name: cat.name,
-      slug: cat.slug,
       postCount: cat.postCount,
       totalViews: cat.totalViews,
     })),
@@ -354,7 +349,6 @@ export default defineEventHandler(async (event) => {
       contentSnippet: c.content.length > 75 ? `${c.content.slice(0, 75)}...` : c.content,
       postTitle: c.postTitle,
       postSlug: c.postSlug,
-      createdAt: c.createdAt.toISOString(),
     })),
   });
 });

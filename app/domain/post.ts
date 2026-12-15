@@ -49,7 +49,6 @@ export const PostDetailDtoSchema = z.object({
   excerpt: z.string().nullable(),
   thumbnail: z.string().nullable(),
   videoLink: z.string().nullable(),
-  viewCount: z.number().int().nonnegative(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -40,8 +40,6 @@ export default defineEventHandler(async (event) => {
         status: schema.posts.status,
         viewCount: schema.posts.viewCount,
         createdAt: schema.posts.createdAt,
-        updatedAt: schema.posts.updatedAt,
-        thumbnail: schema.posts.thumbnail,
       })
       .from(schema.posts)
       .where(whereExpr)
@@ -88,8 +86,6 @@ export default defineEventHandler(async (event) => {
         status: p.status,
         viewCount: p.viewCount,
         createdAt: p.createdAt.toISOString(),
-        updatedAt: p.updatedAt.toISOString(),
-        thumbnail: p.thumbnail ?? null,
         categoryNames: termMeta?.names ?? [],
         categoryIds: termMeta?.ids ?? [],
       };

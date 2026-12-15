@@ -125,7 +125,6 @@ describe('core/schemaOrg', () => {
         excerpt: 'خلاصه سئو',
         thumbnail: '/uploads/thumb.webp',
         videoLink: null,
-        viewCount: 100,
         createdAt: '2025-01-01T00:00:00.000Z',
         updatedAt: '2025-01-02T00:00:00.000Z',
       },

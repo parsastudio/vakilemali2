@@ -14,7 +14,19 @@ export default defineEventHandler(async (event) => {
   return getTimelessCached(buildPostDataIsrKey(decodedSlug), async () => {
     const db = getDb();
     const [post] = await db
-      .select()
+      .select({
+        id: schema.posts.id,
+        title: schema.posts.title,
+        slug: schema.posts.slug,
+        content: schema.posts.content,
+        excerpt: schema.posts.excerpt,
+        thumbnail: schema.posts.thumbnail,
+        videoLink: schema.posts.videoLink,
+        redirectUrl: schema.posts.redirectUrl,
+        status: schema.posts.status,
+        createdAt: schema.posts.createdAt,
+        updatedAt: schema.posts.updatedAt,
+      })
       .from(schema.posts)
       .where(eq(schema.posts.slug, decodedSlug))
       .limit(1);

@@ -61,7 +61,6 @@ export const CtaPlacementStatSchema = z.object({
 export const SearchQueryStatItemSchema = z.object({
   query: z.string(),
   searchCount: z.number().int().nonnegative(),
-  lastResultCount: z.number().int().nonnegative(),
 });
 
 export const TopConvertingPostItemSchema = z.object({
@@ -83,7 +82,6 @@ export type ContentTrendPoint = z.infer<typeof ContentTrendPointSchema>;
 export const CategoryPerformanceItemSchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
-  slug: z.string(),
   postCount: z.number().int().nonnegative(),
   totalViews: z.number().int().nonnegative(),
 });
@@ -102,7 +100,6 @@ export const RecentCommentStatItemSchema = z.object({
   contentSnippet: z.string(),
   postTitle: z.string(),
   postSlug: z.string(),
-  createdAt: z.string(),
 });
 
 export const DashboardOverviewDtoSchema = z.object({
@@ -153,8 +150,13 @@ export const StatsListDtoSchema = z.object({
   totalSiteViews: z.number().int().nonnegative(),
   totalPageViews: z.number().int().nonnegative(),
   totalConversions: z.number().int().nonnegative(),
-  channelBreakdown: ChannelBreakdownDtoSchema,
-  deviceBreakdown: DeviceBreakdownDtoSchema,
+  channelBreakdown: z.object({
+    google: z.number().int().nonnegative(),
+    social: z.number().int().nonnegative(),
+  }),
+  deviceBreakdown: z.object({
+    mobile: z.number().int().nonnegative(),
+  }),
   pageBreakdown: z.array(PageBreakdownItemSchema),
   posts: z.array(PeriodPostStatItemSchema),
   overallTrend: z.array(TrafficTrendPointSchema),

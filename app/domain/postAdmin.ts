@@ -27,8 +27,6 @@ export const AdminPostListItemDtoSchema = z.object({
   status: AdminPostStatusSchema,
   viewCount: z.number().int().nonnegative(),
   createdAt: z.string(),
-  updatedAt: z.string(),
-  thumbnail: z.string().nullable(),
   categoryNames: z.array(z.string()),
   categoryIds: z.array(z.number().int().positive()),
 });

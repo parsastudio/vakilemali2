@@ -1,5 +1,4 @@
 import { desc, eq, ilike, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import { normalizeText } from '~/core/normalize';
 import { AdminTermItemDtoSchema } from '~/domain/termAdmin';
 
@@ -9,7 +8,6 @@ export default defineEventHandler(async (event) => {
   const rawQ = getQuery(event).q;
   const q = typeof rawQ === 'string' ? normalizeText(rawQ) : '';
   const db = getDb();
-  const parentTerms = alias(schema.terms, 'parent_terms');
 
   const whereExpr = q
     ? or(ilike(schema.terms.name, `%${q}%`), ilike(schema.terms.slug, `%${q}%`))
@@ -21,14 +19,12 @@ export default defineEventHandler(async (event) => {
       name: schema.terms.name,
       slug: schema.terms.slug,
       parentId: schema.terms.parentId,
-      parentName: parentTerms.name,
       postCount: sql<number>`COUNT(${schema.postTerms.postId})::int`,
     })
     .from(schema.terms)
-    .leftJoin(parentTerms, eq(schema.terms.parentId, parentTerms.id))
     .leftJoin(schema.postTerms, eq(schema.terms.id, schema.postTerms.termId))
     .where(whereExpr)
-    .groupBy(schema.terms.id, parentTerms.name)
+    .groupBy(schema.terms.id)
     .orderBy(desc(schema.terms.id));
 
   return {
@@ -38,7 +34,6 @@ export default defineEventHandler(async (event) => {
         name: row.name,
         slug: row.slug,
         parentId: row.parentId ?? null,
-        parentName: row.parentName ?? null,
         postCount: row.postCount,
       }),
     ),

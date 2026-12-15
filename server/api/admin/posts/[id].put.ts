@@ -104,7 +104,6 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    changed: result.changed,
     message: result.changed ? 'پست با موفقیت به‌روزرسانی شد.' : 'هیچ تغییری اعمال نشد.',
   };
 });

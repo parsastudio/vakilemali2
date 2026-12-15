@@ -52,7 +52,6 @@ export function toPostDetailDto(row: {
   excerpt: string | null;
   thumbnail: string | null;
   videoLink: string | null;
-  viewCount: number;
   createdAt: Date | string;
   updatedAt: Date | string;
 }): PostDetailDto {
@@ -64,7 +63,6 @@ export function toPostDetailDto(row: {
     excerpt: row.excerpt ?? null,
     thumbnail: row.thumbnail ?? null,
     videoLink: row.videoLink ?? null,
-    viewCount: row.viewCount,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
   };

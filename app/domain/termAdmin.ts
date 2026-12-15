@@ -10,7 +10,6 @@ export const AdminTermItemDtoSchema = z.object({
   name: z.string(),
   slug: z.string(),
   parentId: z.number().int().positive().nullable(),
-  parentName: z.string().nullable(),
   postCount: z.number().int().nonnegative(),
 });
 export type AdminTermItemDto = z.infer<typeof AdminTermItemDtoSchema>;
