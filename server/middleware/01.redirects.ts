@@ -1,5 +1,11 @@
 import { isBypassedRoutePath, safeDecodeUriComponent } from '~/core/routeUtils';
 
+const LEGACY_BRAND_ASSET_REDIRECTS: Record<string, string> = {
+  '/uploads/logo.webp': '/logo.webp',
+  '/uploads/lawyer-full.jpg': '/lawyer-full.jpg',
+  '/uploads/lawyer-avatar.webp': '/lawyer-avatar.webp',
+};
+
 const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
   '/مدارک-لازم-برای-انحصار-وراثت-و-مراحل-قا': '/مراحل-و-مدارک-لازم-برای-انحصار-وراثت',
   '/articles/مراحل-شکایت-چک-برگشتی': '/صفر-تا-صد-شکایت-چک',
@@ -7,6 +13,11 @@ const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
 
 export default defineEventHandler(async (event) => {
   const rawPath = getRequestURL(event).pathname;
+  const brandAssetTarget = LEGACY_BRAND_ASSET_REDIRECTS[rawPath];
+  if (brandAssetTarget) {
+    return sendRedirect(event, brandAssetTarget, 301);
+  }
+
   if (isBypassedRoutePath(rawPath)) {
     return;
   }

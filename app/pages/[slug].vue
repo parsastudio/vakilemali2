@@ -65,7 +65,7 @@ const description = computed(
   () => post.value?.excerpt?.trim() || stripHtmlToText(post.value?.content, 155) || post.value?.title || '',
 );
 const ogImage = computed(() => {
-  const thumb = post.value?.thumbnail || '/uploads/logo.webp';
+  const thumb = post.value?.thumbnail || '/logo.webp';
   return /^https?:\/\//i.test(thumb) ? thumb : `${siteUrl}${thumb.startsWith('/') ? '' : '/'}${thumb}`;
 });
 

@@ -25,8 +25,8 @@ export function buildBlogPostingJsonLd(
   config: SiteSchemaConfig,
 ): Record<string, unknown> {
   const postUrl = toAbsoluteUrl(config.siteUrl, `/${encodeURI(post.slug)}`, '/');
-  const imageUrl = toAbsoluteUrl(config.siteUrl, post.thumbnail, '/uploads/logo.webp');
-  const logoUrl = toAbsoluteUrl(config.siteUrl, '/uploads/logo.webp', '/uploads/logo.webp');
+  const imageUrl = toAbsoluteUrl(config.siteUrl, post.thumbnail, '/logo.webp');
+  const logoUrl = toAbsoluteUrl(config.siteUrl, '/logo.webp', '/logo.webp');
   const description = post.excerpt?.trim() || stripHtmlToText(post.content, 160) || post.title;
   const primaryTerm = terms[0];
 
@@ -121,8 +121,8 @@ export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string
         '@id': `${cleanBase}/#organization`,
         name: `موسسه حقوقی ${config.siteName}`,
         url: cleanBase,
-        logo: `${cleanBase}/uploads/logo.webp`,
-        image: `${cleanBase}/uploads/lawyer-full.jpg`,
+        logo: `${cleanBase}/logo.webp`,
+        image: `${cleanBase}/lawyer-full.jpg`,
         description: 'مرکز تخصصی دعاوی ملکی، مالی و ارث در تهران',
         telephone: e164Phone,
         address: {
@@ -137,7 +137,7 @@ export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string
           '@id': `${cleanBase}/#attorney`,
           name: config.lawyerName,
           jobTitle: 'وکیل پایه یک دادگستری و مدیر موسسه',
-          image: `${cleanBase}/uploads/lawyer-full.jpg`,
+          image: `${cleanBase}/lawyer-full.jpg`,
           knowsAbout: ['دعاوی ملکی', 'چک و سفته', 'تنظیم قرارداد', 'انحصار وراثت و ارث'],
         },
       },

@@ -45,7 +45,7 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
       <div class="flex items-center gap-3 border-b border-border pb-4">
         <div class="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border bg-surface-subtle">
           <UiAppImage
-            src="/uploads/lawyer-avatar.webp"
+            src="/lawyer-avatar.webp"
             :alt="lawyerName"
             img-class="h-full w-full object-cover"
           />

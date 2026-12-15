@@ -63,6 +63,15 @@ export default defineNuxtConfig({
         'Referrer-Policy': 'strict-origin-when-cross-origin',
       },
     },
+    '/logo.webp': {
+      headers: { 'Cache-Control': 'public, max-age=2592000' },
+    },
+    '/lawyer-full.jpg': {
+      headers: { 'Cache-Control': 'public, max-age=2592000' },
+    },
+    '/lawyer-avatar.webp': {
+      headers: { 'Cache-Control': 'public, max-age=2592000' },
+    },
   },
 
   nitro: {

@@ -10,7 +10,7 @@ defineProps<{
   <div class="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background p-3">
     <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
       <UiAppImage
-        src="/uploads/lawyer-full.jpg"
+        src="/lawyer-full.jpg"
         :alt="`${lawyerName} - وکیل پایه یک دادگستری`"
         priority
         img-class="h-full w-full object-cover"
