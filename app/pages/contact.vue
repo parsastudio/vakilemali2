@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Phone,
   Send,
-  ShieldCheck,
 } from 'lucide-vue-next';
 import {
   buildEitaaHref,
@@ -71,14 +70,10 @@ async function copyAddress(): Promise<void> {
   <UiPageErrorBoundary>
     <div class="min-h-screen bg-background py-12 md:py-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <header class="mb-12 border-b border-border pb-8">
-          <p class="mb-2 text-xs font-bold text-accent">ارتباط مستقیم با دفتر حقوقی</p>
-          <h1 class="mb-3 text-3xl font-bold text-primary md:text-4xl">
-            ثبت درخواست مشاوره و تماس با ما
+        <header class="mb-10 border-b border-border pb-6">
+          <h1 class="text-3xl font-bold text-primary md:text-4xl">
+            تماس با ما و درخواست مشاوره
           </h1>
-          <p class="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
-            شرح پرونده خود را ارسال کنید تا پیش از هر اقدام قضایی، توسط {{ config.public.lawyerName }} بررسی شود.
-          </p>
         </header>
 
         <div class="grid items-start gap-8 lg:grid-cols-12">
@@ -151,13 +146,10 @@ async function copyAddress(): Promise<void> {
 
           <div class="order-1 lg:order-2 lg:col-span-7">
             <div class="rounded-2xl border border-border bg-surface p-6 md:p-10">
-              <div class="mb-8 border-b border-border pb-5">
-                <h2 class="mb-2 text-xl font-bold text-primary md:text-2xl">
-                  فرم ثبت درخواست بررسی پرونده
+              <div class="mb-6 border-b border-border pb-4">
+                <h2 class="text-xl font-bold text-primary md:text-2xl">
+                  ثبت درخواست مشاوره
                 </h2>
-                <p class="text-sm text-muted-foreground">
-                  اطلاعات تماس و شرح کوتاه موضوع را ثبت نمایید؛ در اسرع وقت با شما تماس گرفته می‌شود.
-                </p>
               </div>
 
               <div
@@ -266,11 +258,6 @@ async function copyAddress(): Promise<void> {
                   <Send v-else class="h-4 w-4" />
                   <span>{{ inquiry.isSubmitting.value ? 'در حال ثبت...' : 'ثبت درخواست مشاوره' }}</span>
                 </button>
-
-                <p class="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                  <ShieldCheck class="h-4 w-4 text-accent" />
-                  <span>تمامی اطلاعات ارسالی تحت اصل محرمانگی وکیل و موکل محفوظ است.</span>
-                </p>
               </form>
             </div>
           </div>

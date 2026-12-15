@@ -33,9 +33,6 @@ async function handleSubmit(): Promise<void> {
             <KeyRound class="h-7 w-7" />
           </div>
           <h1 class="text-2xl font-bold text-primary">ورود به پنل مدیریت</h1>
-          <p class="mt-2 text-sm text-muted-foreground">
-            برای دسترسی به داشبورد تحلیلی و مدیریت محتوا، رمز عبور را وارد کنید.
-          </p>
         </div>
 
         <form class="space-y-6" @submit.prevent="handleSubmit">
@@ -106,7 +103,7 @@ async function handleSubmit(): Promise<void> {
           >
             <Loader2 v-if="isSubmitting" class="h-5 w-5 animate-spin" />
             <LogIn v-else class="h-5 w-5" />
-            <span>{{ isSubmitting ? 'در حال بررسی اعتبار...' : 'ورود به سیستم' }}</span>
+            <span>{{ isSubmitting ? 'در حال ورود...' : 'ورود به سیستم' }}</span>
           </button>
         </form>
       </div>

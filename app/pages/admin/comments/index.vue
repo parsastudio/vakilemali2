@@ -162,9 +162,6 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
           <LayoutList class="h-7 w-7 text-accent" />
           <span>مدیریت دیدگاه‌ها</span>
         </h1>
-        <p class="mt-1 text-sm text-muted-foreground">
-          بررسی، تایید، ویرایش و پاسخ به نظرات کاربران (پشتیبانی از Shift+Click برای انتخاب بازه‌ای)
-        </p>
       </div>
 
       <div class="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-bold shadow-card">

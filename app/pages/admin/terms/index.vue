@@ -147,7 +147,6 @@ async function handleDelete(id: number): Promise<void> {
     <header class="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
       <div>
         <h1 class="text-2xl font-bold text-primary md:text-3xl">مدیریت دسته‌بندی‌ها</h1>
-        <p class="mt-1 text-sm text-muted-foreground">ساختار درختی و طبقه‌بندی محتوای وب‌سایت</p>
       </div>
 
       <span class="inline-flex w-fit rounded-xl border border-accent/30 bg-accent/10 px-4 py-2 text-sm font-bold text-accent">
@@ -194,7 +193,6 @@ async function handleDelete(id: number): Promise<void> {
               </div>
               <div>
                 <h2 class="text-base font-bold text-primary">لیست دسته‌بندی‌ها</h2>
-                <p class="text-xs text-muted-foreground">مدیریت ساختار درختی سایت</p>
               </div>
             </div>
 

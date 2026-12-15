@@ -29,7 +29,7 @@ function handleGoHome(): void {
     <p class="mb-8 max-w-md text-sm leading-7 text-muted-foreground md:text-base">
       {{
         isNotFound
-          ? 'متأسفیم، به نظر می‌رسد آدرسی که وارد کرده‌اید یا پستی که به دنبال آن بودید در دسترس نیست.'
+          ? 'نشانی واردشده یا مطلب مورد نظر در دسترس نیست.'
           : error?.message || 'لطفاً به صفحه اصلی بازگردید و دوباره تلاش کنید.'
       }}
     </p>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   Briefcase,
-  CheckCircle2,
   ChevronLeft,
   FileText,
   Gavel,
@@ -38,12 +37,6 @@ useHead(() => ({
   ],
 }));
 
-const steps = [
-  { num: '۰۱', title: 'بررسی مدارک', desc: 'تحلیل دقیق اسناد شما در جلسه اول مشاوره.' },
-  { num: '۰۲', title: 'تدوین استراتژی', desc: 'انتخاب کوتاه‌ترین مسیر قانونی برای وصول حق.' },
-  { num: '۰۳', title: 'اجرای عملیات', desc: 'ثبت دادخواست و دفاع قاطع در جلسات دادگاه.' },
-];
-
 const specialties = [
   { label: 'دعاوی چک و سفته', slug: 'chek-bargashi', icon: FileText },
   { label: 'دعاوی ملکی و ثبتی', slug: 'amlak', icon: Briefcase },
@@ -58,7 +51,7 @@ const specialties = [
       <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
         <div class="order-2 lg:order-1 lg:col-span-7">
           <p class="mb-3 text-xs font-bold text-accent">
-            عضو کانون وکلای دادگستری ایران از سال ۱۳۹۰
+            وکیل پایه یک دادگستری • عضو کانون وکلای دادگستری از سال ۱۳۹۰
           </p>
 
           <h1 class="mb-5 text-3xl font-bold leading-snug text-primary md:text-5xl">
@@ -80,11 +73,6 @@ const specialties = [
               <PhoneCall class="h-4 w-4 text-accent" />
               <span>تماس مستقیم ({{ config.public.lawyerPhone }})</span>
             </a>
-
-            <div class="inline-flex items-center gap-2 text-sm font-medium text-secondary">
-              <CheckCircle2 class="h-4 w-4" />
-              <span>+۹۵٪ موفقیت مستند در سامانه سنا</span>
-            </div>
           </div>
         </div>
 
@@ -97,47 +85,12 @@ const specialties = [
       </div>
     </section>
 
-    <div class="border-b border-border bg-surface-subtle/50">
-      <div class="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-x-reverse divide-border px-4 md:grid-cols-4">
-        <div
-          v-for="item in [
-            { label: 'سابقه وکیل سرپرست', val: '۱۳ سال' },
-            { label: 'تعداد پرونده', val: '+۲۰۰۰' },
-            { label: 'نرخ موفقیت', val: '+۹۵٪' },
-            { label: 'عضو کانون وکلا', val: 'از ۱۳۹۰' },
-          ]"
-          :key="item.label"
-          class="py-6 text-center"
-        >
-          <div class="mb-1 text-2xl font-bold text-primary md:text-3xl">{{ item.val }}</div>
-          <div class="text-xs text-muted-foreground md:text-sm">{{ item.label }}</div>
-        </div>
-      </div>
-    </div>
-
     <div class="mx-auto max-w-6xl px-4 py-16 md:py-20">
-      <div class="mb-20">
-        <h2 class="mb-8 text-2xl font-bold text-primary md:text-3xl">
-          روند پیگیری پرونده در دفتر وکیل مالی
-        </h2>
-        <div class="grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-3">
-          <div
-            v-for="step in steps"
-            :key="step.num"
-            class="bg-surface p-6 md:p-8"
-          >
-            <span class="mb-3 block text-sm font-bold tabular-nums text-accent">{{ step.num }}</span>
-            <h3 class="mb-2 text-lg font-bold text-primary">{{ step.title }}</h3>
-            <p class="text-sm leading-7 text-muted-foreground">{{ step.desc }}</p>
-          </div>
-        </div>
-      </div>
-
       <div class="grid items-start gap-12 lg:grid-cols-2">
         <div>
           <h2 class="mb-4 text-2xl font-bold text-primary md:text-3xl">تمرکز ما بر تخصص است</h2>
           <p class="mb-8 text-justify text-sm leading-8 text-muted-foreground md:text-base">
-            در موسسه وکیل مالی، تمرکز ما صرفاً بر پرونده‌هایی است که در آن‌ها تخصص و تجربه مستمر داریم (ملک، چک، قرارداد و ارث). این رویکرد سبب شده نرخ موفقیت پرونده‌ها به بیش از ۹۵ درصد برسد.
+            در موسسه وکیل مالی، تمرکز ما صرفاً بر پرونده‌هایی است که در آن‌ها تخصص و تجربه مستمر داریم (ملک، چک، قرارداد و ارث).
           </p>
 
           <div class="divide-y divide-border rounded-2xl border border-border bg-surface">
@@ -181,16 +134,6 @@ const specialties = [
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="mt-12">
-        <CtaConsultationCta
-          :phone-number="config.public.lawyerPhone"
-          :eitaa-id="config.public.eitaaId"
-          :lawyer-name="config.public.lawyerName"
-          placement="about_cta"
-          @track-cta="analytics.trackCta"
-        />
       </div>
     </div>
   </div>

@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import {
-  ArrowLeft,
   CornerDownLeft,
-  Frown,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from 'lucide-vue-next';
 import type { PostSearchResultDto } from '~/domain/post';
@@ -123,14 +120,6 @@ onBeforeUnmount(() => {
             >
               <X class="h-4 w-4" />
             </button>
-            <button
-              v-else
-              type="button"
-              class="rounded-md bg-surface-subtle px-2 py-1 text-[10px] font-bold text-muted-foreground hover:text-destructive"
-              @click="emit('close')"
-            >
-              ESC
-            </button>
           </div>
         </div>
 
@@ -140,9 +129,9 @@ onBeforeUnmount(() => {
             class="flex flex-col items-center justify-center py-12 text-center opacity-70"
           >
             <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-surface shadow-card">
-              <Sparkles class="h-6 w-6 text-accent" />
+              <Search class="h-6 w-6 text-accent" />
             </div>
-            <p class="text-sm font-bold text-foreground">جستجوی پیشرفته</p>
+            <p class="text-sm font-bold text-foreground">جستجو در مقالات</p>
             <p class="mt-1 text-xs text-muted-foreground">
               عنوان مقاله یا کلمه کلیدی خود را وارد کنید (حداقل ۲ کاراکتر).
             </p>
@@ -203,22 +192,14 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-else class="flex flex-col items-center justify-center py-12 text-center">
-            <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive-surface text-destructive">
-              <Frown class="h-7 w-7" />
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-subtle text-muted-foreground">
+              <Search class="h-5 w-5" />
             </div>
             <h3 class="text-sm font-bold text-foreground">نتیجه‌ای یافت نشد</h3>
             <p class="mt-1 text-xs text-muted-foreground">
               مقاله‌ای برای عبارت «{{ query }}» پیدا نشد.
             </p>
           </div>
-        </div>
-
-        <div class="flex items-center justify-between border-t border-border bg-surface-subtle/60 px-4 py-2.5 text-[11px] text-muted-foreground">
-          <span>برای مطالعه مقاله کلیک کنید</span>
-          <span class="inline-flex items-center gap-1">
-            <span>مشاهده</span>
-            <ArrowLeft class="h-3 w-3" />
-          </span>
         </div>
       </div>
     </div>

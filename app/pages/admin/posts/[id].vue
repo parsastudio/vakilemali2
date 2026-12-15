@@ -374,9 +374,6 @@ onBeforeRouteLeave(() => {
               class="w-full rounded-xl border border-input-border bg-input-bg px-4 py-3 text-xl font-bold text-foreground outline-none focus:border-primary"
               @input="handleTitleInput(($event.target as HTMLInputElement).value)"
             >
-            <p class="mt-1.5 text-left text-xs text-muted-foreground">
-              {{ toPersianDigits(form.title.length) }} کاراکتر
-            </p>
           </div>
 
           <div

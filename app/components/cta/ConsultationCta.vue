@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Phone, ShieldCheck } from 'lucide-vue-next';
+import { ArrowLeft, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -46,10 +46,6 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
         <div>
           <h3 class="text-base font-bold text-primary">{{ lawyerName }}</h3>
           <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ lawyerTitle }}</p>
-          <p class="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-secondary">
-            <ShieldCheck class="h-3.5 w-3.5" />
-            <span>بررسی مستقیم مدارک توسط وکیل</span>
-          </p>
         </div>
       </div>
 

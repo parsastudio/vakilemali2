@@ -63,13 +63,7 @@ watch(
         @retry="emit('retry')"
       />
 
-      <UiAppEmptyState
-        v-else-if="comments.length === 0"
-        title="هنوز دیدگاهی ثبت نشده است"
-        description="اولین پرسش یا نظر حقوقی را در این صفحه ثبت کنید."
-      />
-
-      <template v-else>
+      <template v-else-if="comments.length > 0">
         <CommentsCommentItem
           v-for="comment in comments"
           :key="comment.id"

@@ -148,7 +148,6 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
           <Layers class="h-7 w-7 text-accent" />
           <span>مدیریت نوشته‌ها</span>
         </h1>
-        <p class="mt-1 text-sm text-muted-foreground">مدیریت، ویرایش و انتشار مقالات وب‌سایت</p>
       </div>
 
       <NuxtLink

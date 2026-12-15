@@ -56,9 +56,6 @@ function pct(part: number, total: number): number {
   <div class="mx-auto max-w-7xl space-y-6">
     <header>
       <h1 class="text-2xl font-bold text-primary md:text-3xl">داشبورد تحلیلی</h1>
-      <p class="mt-1 text-sm text-muted-foreground">
-        نمای کلی و به‌روز از عملکرد محتوا و بازدیدهای وب‌سایت
-      </p>
     </header>
 
     <div v-if="isLoading" class="space-y-6">

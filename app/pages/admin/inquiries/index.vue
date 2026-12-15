@@ -111,9 +111,6 @@ async function deleteInquiry(id: number): Promise<void> {
           <MailQuestion class="h-7 w-7 text-accent" />
           <span>درخواست‌های مشاوره</span>
         </h1>
-        <p class="mt-1 text-sm text-muted-foreground">
-          پیام‌های ثبت‌شده از فرم صفحه تماس با ما
-        </p>
       </div>
 
       <div class="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">

@@ -12,6 +12,8 @@ defineProps<{
 const emit = defineEmits<{
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
+
+const currentJalaliYear = formatJalaliDate(new Date(), { format: 'numeric' }).split('/')[0];
 </script>
 
 <template>
@@ -23,7 +25,7 @@ const emit = defineEmits<{
           <span class="text-base font-bold text-primary">موسسه حقوقی {{ siteName }}</span>
         </div>
         <p class="max-w-sm text-sm leading-7 text-muted-foreground">
-          وکالت تخصصی در دعاوی مالی، چک و سفته، املاک، قراردادها و ارث با مدیریت {{ lawyerName }}، عضو کانون وکلای دادگستری از سال ۱۳۹۰.
+          وکالت تخصصی در دعاوی مالی، چک و سفته، املاک، قراردادها و ارث با مدیریت {{ lawyerName }}.
         </p>
       </div>
 
@@ -55,7 +57,7 @@ const emit = defineEmits<{
     </div>
 
     <div class="border-t border-border bg-surface-subtle/60 py-4 text-center text-xs text-muted-foreground">
-      © {{ new Date().getFullYear() }} دفتر حقوقی {{ siteName }} — تمامی حقوق محفوظ است.
+      © {{ currentJalaliYear }} موسسه حقوقی {{ siteName }}
     </div>
   </footer>
 </template>

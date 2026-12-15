@@ -13,4 +13,3 @@ storage/isr-cache/*
 !storage/isr-cache/.gitkeep
 .github
 coverage
-.fastagent
