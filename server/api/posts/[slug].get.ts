@@ -1,6 +1,6 @@
 import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
 import { safeDecodeUriComponent } from '~/core/routeUtils';
-import { PostPageResponseDtoSchema, type PostCardDto } from '~/domain/post';
+import type { PostCardDto, PostPageResponseDto } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
   const rawSlug = getRouterParam(event, 'slug');
@@ -37,17 +37,19 @@ export default defineEventHandler(async (event) => {
 
     if (post.redirectUrl && post.redirectUrl.trim() !== '') {
       const normalized = normalizeRedirectTarget(post.redirectUrl);
-      const redirectTo =
-        normalized.startsWith('http://') || normalized.startsWith('https://') || post.redirectUrl.trim().startsWith('/')
-          ? normalized
-          : encodeURI(normalized);
+      let redirectTo: string;
+      try {
+        redirectTo = encodeURI(decodeURI(normalized));
+      } catch {
+        redirectTo = encodeURI(normalized);
+      }
 
-      return PostPageResponseDtoSchema.parse({
+      return {
         redirectTo,
         post: null,
         terms: [],
         relatedPosts: [],
-      });
+      } satisfies PostPageResponseDto;
     }
 
     if (post.status !== 'published') {
@@ -115,11 +117,11 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    return PostPageResponseDtoSchema.parse({
+    return {
       redirectTo: null,
       post: toPostDetailDto(post),
       terms: termRows.map(toTermPublicDto),
       relatedPosts: relatedList,
-    });
+    } satisfies PostPageResponseDto;
   });
 });

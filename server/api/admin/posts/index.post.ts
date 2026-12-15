@@ -29,7 +29,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const now = new Date();
   const createdId = await db.transaction(async (tx) => {
     const [inserted] = await tx
       .insert(schema.posts)
@@ -43,8 +42,6 @@ export default defineEventHandler(async (event) => {
         videoLink: data.videoLink,
         redirectUrl: data.redirectUrl,
         type: 'post',
-        createdAt: now,
-        updatedAt: now,
       })
       .returning({ id: schema.posts.id });
 

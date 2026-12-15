@@ -12,6 +12,7 @@ import {
   buildEitaaHref,
   buildPhoneHref,
   buildWhatsappHref,
+  formatPhoneDisplay,
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
@@ -67,8 +68,7 @@ async function copyAddress(): Promise<void> {
 </script>
 
 <template>
-  <UiPageErrorBoundary>
-    <div class="min-h-screen bg-background py-12 md:py-16">
+  <div class="min-h-screen bg-background py-12 md:py-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <header class="mb-10 border-b border-border pb-6">
           <h1 class="text-3xl font-bold text-primary md:text-4xl">
@@ -91,7 +91,7 @@ async function copyAddress(): Promise<void> {
                     <Phone class="h-4 w-4 text-accent" />
                     <span>تلفن مستقیم دفتر</span>
                   </span>
-                  <span dir="ltr" class="font-bold tabular-nums text-primary">{{ config.public.lawyerPhone }}</span>
+                  <span dir="ltr" class="font-bold tabular-nums text-primary">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
                 </a>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -264,6 +264,5 @@ async function copyAddress(): Promise<void> {
         </div>
       </div>
     </div>
-
-  </UiPageErrorBoundary>
+  </div>
 </template>

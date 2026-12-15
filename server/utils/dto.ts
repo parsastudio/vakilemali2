@@ -1,13 +1,13 @@
-import { SessionDtoSchema, type SessionDto } from '~/domain/auth';
+import type { SessionDto } from '~/domain/auth';
 import type { PublicCommentDto } from '~/domain/comment';
 import type { PostCardDto, PostDetailDto, PostSearchResultDto } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
 
 export function toSessionDto(authenticated: boolean): SessionDto {
-  return SessionDtoSchema.parse({
+  return {
     authenticated,
     role: authenticated ? 'admin' : null,
-  });
+  };
 }
 
 export function toPostCardDto(row: {

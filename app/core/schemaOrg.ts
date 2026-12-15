@@ -27,7 +27,6 @@ export function buildBlogPostingJsonLd(
   const postUrl = toAbsoluteUrl(config.siteUrl, `/${encodeURI(post.slug)}`, '/');
   const imageUrl = toAbsoluteUrl(config.siteUrl, post.thumbnail, '/uploads/logo.webp');
   const logoUrl = toAbsoluteUrl(config.siteUrl, '/uploads/logo.webp', '/uploads/logo.webp');
-  const cleanBody = stripHtmlToText(post.content, 2000);
   const description = post.excerpt?.trim() || stripHtmlToText(post.content, 160) || post.title;
   const primaryTerm = terms[0];
 
@@ -41,12 +40,7 @@ export function buildBlogPostingJsonLd(
     },
     headline: post.title,
     description,
-    image: {
-      '@type': 'ImageObject',
-      url: imageUrl,
-      width: 1200,
-      height: 630,
-    },
+    image: imageUrl,
     author: {
       '@type': 'Person',
       name: config.lawyerName,
@@ -59,15 +53,12 @@ export function buildBlogPostingJsonLd(
       logo: {
         '@type': 'ImageObject',
         url: logoUrl,
-        width: 600,
-        height: 60,
       },
     },
     datePublished: new Date(post.createdAt).toISOString(),
     dateModified: new Date(post.updatedAt || post.createdAt).toISOString(),
     articleSection: primaryTerm ? primaryTerm.name : 'عمومی',
     keywords: terms.map((t) => t.name).join(', '),
-    articleBody: cleanBody,
   };
 }
 
@@ -134,7 +125,6 @@ export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string
         image: `${cleanBase}/uploads/lawyer-full.jpg`,
         description: 'مرکز تخصصی دعاوی ملکی، مالی و ارث در تهران',
         telephone: e164Phone,
-        email: 'info@vakilemali.com',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'تهران',

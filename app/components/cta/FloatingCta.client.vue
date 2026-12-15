@@ -11,6 +11,7 @@ const props = withDefaults(
   defineProps<{
     phoneNumber: string;
     eitaaId: string;
+    lawyerName: string;
     categorySlug?: string | null;
     currentPath: string;
   }>(),
@@ -73,7 +74,7 @@ onBeforeUnmount(() => {
       <div class="min-w-0 flex-1">
         <p class="truncate text-xs font-bold text-primary sm:text-sm">{{ copy.floatingHook }}</p>
         <p class="hidden truncate text-[11px] text-muted-foreground sm:block">
-          مشاوره مستقیم با مرضیه توانگر، وکیل پایه یک دادگستری
+          مشاوره مستقیم با {{ lawyerName }}، وکیل پایه یک دادگستری
         </p>
       </div>
 

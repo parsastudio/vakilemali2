@@ -1,4 +1,4 @@
-import { MediaUploadResponseDtoSchema } from '~/domain/media';
+import type { MediaUploadResponseDto } from '~/domain/media';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -20,5 +20,5 @@ export default defineEventHandler(async (event) => {
     uploadsRoot,
   );
 
-  return MediaUploadResponseDtoSchema.parse(saved);
+  return saved satisfies MediaUploadResponseDto;
 });

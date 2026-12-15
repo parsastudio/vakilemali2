@@ -45,7 +45,6 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
       limit: 50,
       status: currentStatus.value,
     })),
-    watch: [currentPage, currentStatus],
     onResponseError: onAdminResponseError,
   },
 );

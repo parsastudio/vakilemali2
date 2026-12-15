@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { detectDeviceType } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
-import { CreateInquiryInputSchema, InquiryCreatedDtoSchema } from '~/domain/contact';
+import { CreateInquiryInputSchema, type InquiryCreatedDto } from '~/domain/contact';
 
 export default defineEventHandler(async (event) => {
   const data = await readValidatedBody(
@@ -61,8 +61,8 @@ export default defineEventHandler(async (event) => {
     }).catch(() => undefined);
   }
 
-  return InquiryCreatedDtoSchema.parse({
+  return {
     id: inserted.id,
     message: 'درخواست شما با موفقیت ثبت شد. کارشناسان ما در کوتاه‌ترین زمان با شما تماس می‌گیرند.',
-  });
+  } satisfies InquiryCreatedDto;
 });

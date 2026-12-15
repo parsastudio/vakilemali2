@@ -1,21 +1,14 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import { AdminInquiriesQuerySchema, AdminInquiriesResponseDtoSchema } from '~/domain/contactAdmin';
+import { AdminInquiriesQuerySchema, type AdminInquiriesResponseDto } from '~/domain/contactAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawQuery = getQuery(event);
-  const parsed = AdminInquiriesQuerySchema.safeParse({
-    page: rawQuery.page,
-    limit: rawQuery.limit,
-    status: rawQuery.status,
-  });
-
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'پارامترهای فیلتر نامعتبر است.' });
-  }
-
-  const { page, limit, status } = parsed.data;
+  const { page, limit, status } = validateWithSchema(
+    AdminInquiriesQuerySchema,
+    getQuery(event),
+    'پارامترهای فیلتر نامعتبر است.',
+  );
   const offset = (page - 1) * limit;
   const db = getDb();
 
@@ -50,7 +43,7 @@ export default defineEventHandler(async (event) => {
 
   const total = countRow?.total ?? 0;
 
-  return AdminInquiriesResponseDtoSchema.parse({
+  return {
     inquiries: rows.map((r) => ({
       id: r.id,
       name: r.name,
@@ -70,5 +63,5 @@ export default defineEventHandler(async (event) => {
       total,
       totalPages: Math.ceil(total / limit),
     },
-  });
+  } satisfies AdminInquiriesResponseDto;
 });

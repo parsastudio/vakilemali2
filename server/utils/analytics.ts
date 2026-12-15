@@ -45,47 +45,27 @@ export async function parseAnalyticsBody(event: H3Event): Promise<Record<string,
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     return body as Record<string, unknown>;
   }
-  if (typeof body === 'string') {
-    return tryParseJsonObject(body);
-  }
-
-  const raw = await readRawBody(event, 'utf8').catch(() => null);
-  return typeof raw === 'string' ? tryParseJsonObject(raw) : null;
+  return typeof body === 'string' ? tryParseJsonObject(body) : null;
 }
 
 export async function preparePublicAnalyticsPayload<T>(
   event: H3Event,
   schema: z.ZodType<T>,
-): Promise<
-  | { ok: true; data: T }
-  | { ok: false; response: { recorded: false }; isInvalidPayload: boolean }
-> {
+): Promise<{ ok: true; data: T } | { ok: false; response: { recorded: false } }> {
   const session = await getAdminSession(event);
   if (session.authenticated) {
-    return {
-      ok: false,
-      response: { recorded: false },
-      isInvalidPayload: false,
-    };
+    return { ok: false, response: { recorded: false } };
   }
 
   const userAgent = getHeader(event, 'user-agent') || '';
   if (isKnownBotUserAgent(userAgent)) {
-    return {
-      ok: false,
-      response: { recorded: false },
-      isInvalidPayload: false,
-    };
+    return { ok: false, response: { recorded: false } };
   }
 
   const rawBody = await parseAnalyticsBody(event);
   const parsed = schema.safeParse(rawBody);
   if (!parsed.success) {
-    return {
-      ok: false,
-      response: { recorded: false },
-      isInvalidPayload: true,
-    };
+    return { ok: false, response: { recorded: false } };
   }
 
   return { ok: true, data: parsed.data };

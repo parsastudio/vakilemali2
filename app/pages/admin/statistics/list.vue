@@ -35,7 +35,6 @@ const { data, status, error, refresh } = await useFetch<StatsListDto>('/api/admi
     startDate: typeof route.query.startDate === 'string' ? route.query.startDate : '',
     endDate: typeof route.query.endDate === 'string' ? route.query.endDate : '',
   })),
-  watch: [() => route.fullPath],
   onResponseError: onAdminResponseError,
 });
 

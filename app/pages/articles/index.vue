@@ -9,6 +9,7 @@ useSeoMeta({
     'جدیدترین مقالات حقوقی در حوزه مالیات، طلاق و خانواده، چک و سفته، ارث و میراث، دعاوی کیفری و قراردادها به قلم وکلای پایه یک دادگستری.',
 });
 
+const config = useRuntimeConfig();
 const route = useRoute();
 const router = useRouter();
 
@@ -35,7 +36,6 @@ const { data: archiveData, status, error, refresh } = await useFetch<ArchivePost
     sort: currentSort.value,
     category: currentCategory.value,
   })),
-  watch: [currentPage, currentSort, currentCategory],
 });
 
 const isLoading = computed(() => status.value === 'pending');
@@ -79,7 +79,7 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
         <p class="mb-2 text-xs font-bold text-accent">بانک دانش حقوقی</p>
         <h1 class="mb-2 text-3xl font-bold text-primary md:text-4xl">آرشیو مقالات و رویه‌های قضایی</h1>
         <p class="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
-          راهنمای کاربردی پرونده‌های مالی، ملکی، قراردادها، ارث و امور خانواده به قلم مرضیه توانگر.
+          راهنمای کاربردی پرونده‌های مالی، ملکی، قراردادها، ارث و امور خانواده به قلم {{ config.public.lawyerName }}.
         </p>
       </header>
 

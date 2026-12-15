@@ -1,5 +1,5 @@
 import { desc } from 'drizzle-orm';
-import { HomePostsDtoSchema } from '~/domain/post';
+import type { HomePostsDto } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
@@ -22,9 +22,9 @@ export default defineEventHandler(async (event) => {
         .limit(12),
     ]);
 
-    return HomePostsDtoSchema.parse({
+    return {
       latest: latestRows.map(toPostCardDto),
       popular: popularRows.map(toPostCardDto),
-    });
+    } satisfies HomePostsDto;
   });
 });

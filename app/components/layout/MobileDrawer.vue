@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Phone, X } from 'lucide-vue-next';
-import { buildPhoneHref, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
+import { buildPhoneHref, formatPhoneDisplay, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
           @click="emit('trackCta', 'phone', 'mobile_drawer')"
         >
           <Phone class="h-4 w-4 text-accent" />
-          <span dir="ltr" class="tabular-nums">{{ lawyerPhone }}</span>
+          <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(lawyerPhone) }}</span>
         </a>
       </nav>
     </div>

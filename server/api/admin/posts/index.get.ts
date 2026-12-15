@@ -1,5 +1,5 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
-import { AdminPostListResponseDtoSchema, AdminPostsQuerySchema } from '~/domain/postAdmin';
+import { type AdminPostListResponseDto, AdminPostsQuerySchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
   const total = countRow?.total ?? 0;
 
-  return AdminPostListResponseDtoSchema.parse({
+  return {
     posts: postRows.map((p) => {
       const termMeta = termsMap.get(p.id);
       return {
@@ -96,5 +96,5 @@ export default defineEventHandler(async (event) => {
       total,
       totalPages: Math.ceil(total / limit),
     },
-  });
+  } satisfies AdminPostListResponseDto;
 });

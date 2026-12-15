@@ -37,7 +37,6 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
       limit: 20,
       status: currentStatus.value,
     })),
-    watch: [currentPage, currentStatus],
     onResponseError: onAdminResponseError,
   },
 );

@@ -1,6 +1,6 @@
 import { desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { normalizeText } from '~/core/normalize';
-import { AdminTermItemDtoSchema } from '~/domain/termAdmin';
+import type { AdminTermItemDto } from '~/domain/termAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -28,14 +28,12 @@ export default defineEventHandler(async (event) => {
     .orderBy(desc(schema.terms.id));
 
   return {
-    terms: rows.map((row) =>
-      AdminTermItemDtoSchema.parse({
-        id: row.id,
-        name: row.name,
-        slug: row.slug,
-        parentId: row.parentId ?? null,
-        postCount: row.postCount,
-      }),
-    ),
+    terms: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      parentId: row.parentId ?? null,
+      postCount: row.postCount,
+    })) satisfies AdminTermItemDto[],
   };
 });

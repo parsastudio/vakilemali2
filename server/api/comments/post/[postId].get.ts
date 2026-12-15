@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { CommentListResponseDtoSchema } from '~/domain/comment';
+import type { CommentListResponseDto } from '~/domain/comment';
 
 export default defineEventHandler(async (event) => {
   const postId = readPositiveIdParam(event, 'postId', 'شناسه مقاله نامعتبر است.');
@@ -21,9 +21,9 @@ export default defineEventHandler(async (event) => {
       .orderBy(asc(schema.comments.createdAt));
 
     const safeComments = rows.map(toPublicCommentDto);
-    return CommentListResponseDtoSchema.parse({
+    return {
       totalCount: safeComments.length,
       comments: safeComments,
-    });
+    } satisfies CommentListResponseDto;
   });
 });

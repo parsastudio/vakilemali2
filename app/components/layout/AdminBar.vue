@@ -41,7 +41,7 @@ const showEditLink = computed(() => props.editPostId !== null && !props.currentP
           v-for="item in ADMIN_NAV_ITEMS"
           :key="item.href"
           :to="item.href"
-          :title="item.shortTitle"
+          :title="item.label"
           class="flex h-8 w-8 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-9"
           :class="
             currentPath === item.href

@@ -5,9 +5,6 @@ import { TrackViewInputSchema } from '~/domain/analytics';
 export default defineEventHandler(async (event) => {
   const prepared = await preparePublicAnalyticsPayload(event, TrackViewInputSchema);
   if (!prepared.ok) {
-    if (prepared.isInvalidPayload) {
-      throw createError({ statusCode: 400, message: 'اطلاعات بازدید نامعتبر است.' });
-    }
     return prepared.response;
   }
 

@@ -1,21 +1,14 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import { AdminCommentsQuerySchema, AdminCommentsResponseDtoSchema } from '~/domain/commentAdmin';
+import { AdminCommentsQuerySchema, type AdminCommentsResponseDto } from '~/domain/commentAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const rawQuery = getQuery(event);
-  const parsed = AdminCommentsQuerySchema.safeParse({
-    page: rawQuery.page,
-    limit: rawQuery.limit,
-    status: rawQuery.status,
-  });
-
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'پارامترهای فیلتر دیدگاه‌ها نامعتبر است.' });
-  }
-
-  const { page, limit, status } = parsed.data;
+  const { page, limit, status } = validateWithSchema(
+    AdminCommentsQuerySchema,
+    getQuery(event),
+    'پارامترهای فیلتر دیدگاه‌ها نامعتبر است.',
+  );
   const offset = (page - 1) * limit;
   const db = getDb();
 
@@ -49,7 +42,7 @@ export default defineEventHandler(async (event) => {
 
   const total = countRow?.total ?? 0;
 
-  return AdminCommentsResponseDtoSchema.parse({
+  return {
     comments: rows.map((row) => ({
       id: row.id,
       postId: row.postId,
@@ -68,5 +61,5 @@ export default defineEventHandler(async (event) => {
       total,
       totalPages: Math.ceil(total / limit),
     },
-  });
+  } satisfies AdminCommentsResponseDto;
 });

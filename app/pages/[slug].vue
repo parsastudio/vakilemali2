@@ -51,6 +51,9 @@ const primaryCategory = computed(() => terms.value[0] ?? null);
 const secondaryTerms = computed(() => terms.value.slice(1));
 const processed = computed(() => processArticleHtml(post.value?.content));
 const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
+const isUpdated = computed(
+  () => Boolean(post.value?.updatedAt && post.value.updatedAt !== post.value.createdAt),
+);
 const displayDate = computed(() => post.value?.updatedAt || post.value?.createdAt || '');
 const formattedDate = computed(() =>
   displayDate.value ? formatJalaliDate(displayDate.value, { format: 'long' }) : '',
@@ -69,7 +72,6 @@ const ogImage = computed(() => {
 useSeoMeta({
   title: () => post.value?.title ?? config.public.siteName,
   description: () => description.value,
-  robots: 'index, follow',
   ogTitle: () => post.value?.title ?? '',
   ogDescription: () => description.value,
   ogUrl: () => canonicalUrl.value,
@@ -91,12 +93,6 @@ const siteSchemaConfig = {
 };
 
 useHead(() => ({
-  meta: [
-    {
-      name: 'keywords',
-      content: terms.value.map((t) => t.name).join(', '),
-    },
-  ],
   link: [{ rel: 'canonical', href: canonicalUrl.value }],
   script: post.value
     ? [
@@ -192,7 +188,7 @@ onBeforeUnmount(() => {
 
             <div class="flex items-center gap-1.5">
               <CalendarDays class="h-4 w-4" />
-              <time :datetime="displayDate">به‌روزرسانی: {{ formattedDate }}</time>
+              <time :datetime="displayDate">{{ isUpdated ? 'به‌روزرسانی' : 'انتشار' }}: {{ formattedDate }}</time>
             </div>
 
             <span class="h-3.5 w-px bg-border" />
@@ -273,6 +269,7 @@ onBeforeUnmount(() => {
       <CtaFloatingCta
         :phone-number="config.public.lawyerPhone"
         :eitaa-id="config.public.eitaaId"
+        :lawyer-name="config.public.lawyerName"
         :category-slug="primaryCategory?.slug"
         :current-path="route.path"
         @track-cta="analytics.trackCta"

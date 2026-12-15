@@ -47,7 +47,6 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
       q: currentQ.value,
       status: currentStatus.value,
     })),
-    watch: [currentPage, currentQ, currentStatus],
     onResponseError: onAdminResponseError,
   }),
   useFetch<{ terms: TermPublicDto[] }>('/api/terms', { key: 'admin-all-terms' }),

@@ -1,5 +1,5 @@
 import { desc, eq } from 'drizzle-orm';
-import { AdminPostDetailDtoSchema } from '~/domain/postAdmin';
+import type { AdminPostDetailDto } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       .orderBy(desc(schema.comments.createdAt)),
   ]);
 
-  return AdminPostDetailDtoSchema.parse({
+  return {
     id: post.id,
     title: post.title,
     slug: post.slug,
@@ -56,5 +56,5 @@ export default defineEventHandler(async (event) => {
       createdAt: c.createdAt.toISOString(),
       status: c.status,
     })),
-  });
+  } satisfies AdminPostDetailDto;
 });

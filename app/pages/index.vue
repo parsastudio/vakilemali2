@@ -4,6 +4,7 @@ import {
   buildEitaaHref,
   buildPhoneHref,
   buildWhatsappHref,
+  formatPhoneDisplay,
   LEGAL_SERVICES,
 } from '~/core/ctaContent';
 import type { HomePostsDto } from '~/domain/post';
@@ -55,7 +56,7 @@ const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone)
               >
                 <Phone class="h-4 w-4 text-accent" />
                 <span>تماس مستقیم با دفتر:</span>
-                <span dir="ltr" class="tabular-nums">{{ config.public.lawyerPhone }}</span>
+                <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
               </a>
 
               <NuxtLink
@@ -164,7 +165,7 @@ const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone)
             >
               <Phone class="h-4 w-4" />
               <span>تماس مستقیم</span>
-              <span dir="ltr" class="tabular-nums">{{ config.public.lawyerPhone }}</span>
+              <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
             </a>
 
             <div class="grid grid-cols-2 gap-3">

@@ -71,7 +71,7 @@ function startCreate(): void {
   form.parentId = null;
 }
 
-function startEdit(term: AdminTermItemDto | { id: number; name: string; slug: string; parentId: number | null }): void {
+function startEdit(term: AdminTermItemDto): void {
   editingTermId.value = term.id;
   form.name = term.name;
   form.slug = term.slug;

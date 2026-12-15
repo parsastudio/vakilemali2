@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import { mergeDailyTrafficTrends, resolveStatsDateRange } from '~/core/statsUtils';
 import type { StaticPageKey } from '~/domain/analytics';
-import { StatsListDtoSchema, StatsListQuerySchema } from '~/domain/stats';
+import { type StatsListDto, StatsListQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -130,7 +130,7 @@ export default defineEventHandler(async (event) => {
   const totalPostViews = postTotalRow?.totalViews ?? 0;
   const totalPageViews = pageTotalRow?.totalViews ?? 0;
 
-  return StatsListDtoSchema.parse({
+  return {
     period,
     rangeLabel,
     totalViews: totalPostViews,
@@ -151,5 +151,5 @@ export default defineEventHandler(async (event) => {
     })),
     posts: formattedPosts,
     overallTrend: mergeDailyTrafficTrends(postTrendRows, pageTrendRows),
-  });
+  } satisfies StatsListDto;
 });

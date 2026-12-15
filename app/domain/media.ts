@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { PaginationMetaSchema } from '~/domain/common';
+import { normalizedTextSchema, PaginationMetaSchema } from '~/domain/common';
 
 export const MediaListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(30),
-  q: z.string().trim().max(120).default(''),
+  q: normalizedTextSchema(z.string().max(120).default('')),
 });
 
 export const MediaFileDtoSchema = z.object({

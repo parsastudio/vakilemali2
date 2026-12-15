@@ -3,6 +3,7 @@ import { ArrowLeft, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
+  formatPhoneDisplay,
   getCategoryCtaCopy,
 } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
@@ -74,7 +75,7 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
             @click="emit('trackCta', 'phone', placement)"
           >
             <Phone class="h-4 w-4 text-accent" />
-            <span dir="ltr" class="tabular-nums">{{ phoneNumber }}</span>
+            <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(phoneNumber) }}</span>
           </a>
         </div>
       </div>

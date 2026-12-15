@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { formatShortJalaliDayMonth, shiftTehranDateKey } from '~/core/statsUtils';
-import { PostChartSeriesDtoSchema, StatsPeriodSchema } from '~/domain/stats';
+import { type PostChartSeriesDto, StatsPeriodSchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
     )
     .orderBy(asc(schema.postViews.viewDate));
 
-  return PostChartSeriesDtoSchema.parse({
+  return {
     postId: post.id,
     title: post.title,
     series: rows.map((row) => ({
@@ -50,5 +50,5 @@ export default defineEventHandler(async (event) => {
       jalaliLabel: formatShortJalaliDayMonth(row.viewDate),
       views: row.viewCount,
     })),
-  });
+  } satisfies PostChartSeriesDto;
 });

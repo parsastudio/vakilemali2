@@ -25,8 +25,7 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <UiPageErrorBoundary>
-    <section class="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-12">
+  <section class="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-12">
       <div class="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-elevated">
         <div class="mb-8 text-center">
           <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -106,7 +105,6 @@ async function handleSubmit(): Promise<void> {
             <span>{{ isSubmitting ? 'در حال ورود...' : 'ورود به سیستم' }}</span>
           </button>
         </form>
-      </div>
-    </section>
-  </UiPageErrorBoundary>
+    </div>
+  </section>
 </template>

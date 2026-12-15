@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { MapPin, Phone, Scale } from 'lucide-vue-next';
-import { buildPhoneHref, OFFICE_ADDRESS } from '~/core/ctaContent';
+import {
+  buildPhoneHref,
+  formatPhoneDisplay,
+  OFFICE_ADDRESS,
+  PUBLIC_NAV_LINKS,
+} from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 defineProps<{
@@ -32,10 +37,11 @@ const currentJalaliYear = formatJalaliDate(new Date(), { format: 'numeric' }).sp
       <div class="md:col-span-3">
         <h4 class="mb-4 text-xs font-bold tracking-wider text-muted-foreground">بخش‌های سایت</h4>
         <ul class="space-y-2.5 text-sm font-medium">
-          <li><NuxtLink to="/" class="text-foreground transition-colors hover:text-accent">صفحه اصلی</NuxtLink></li>
-          <li><NuxtLink to="/articles" class="text-foreground transition-colors hover:text-accent">آرشیو مقالات</NuxtLink></li>
-          <li><NuxtLink to="/about-us" class="text-foreground transition-colors hover:text-accent">درباره دفتر حقوقی</NuxtLink></li>
-          <li><NuxtLink to="/contact" class="text-foreground transition-colors hover:text-accent">درخواست مشاوره</NuxtLink></li>
+          <li v-for="link in PUBLIC_NAV_LINKS" :key="link.href">
+            <NuxtLink :to="link.href" class="text-foreground transition-colors hover:text-accent">
+              {{ link.label }}
+            </NuxtLink>
+          </li>
         </ul>
       </div>
 
@@ -51,7 +57,7 @@ const currentJalaliYear = formatJalaliDate(new Date(), { format: 'numeric' }).sp
           @click="emit('trackCta', 'phone', 'footer')"
         >
           <Phone class="h-4 w-4 text-accent" />
-          <span dir="ltr" class="tabular-nums">{{ lawyerPhone }}</span>
+          <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(lawyerPhone) }}</span>
         </a>
       </div>
     </div>

@@ -9,7 +9,7 @@ import {
   PhoneCall,
   Users,
 } from 'lucide-vue-next';
-import { buildPhoneHref, OFFICE_ADDRESS } from '~/core/ctaContent';
+import { buildPhoneHref, formatPhoneDisplay, OFFICE_ADDRESS } from '~/core/ctaContent';
 import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
@@ -71,7 +71,7 @@ const specialties = [
               @click="analytics.trackCta('phone', 'about_hero')"
             >
               <PhoneCall class="h-4 w-4 text-accent" />
-              <span>تماس مستقیم ({{ config.public.lawyerPhone }})</span>
+              <span>تماس مستقیم ({{ formatPhoneDisplay(config.public.lawyerPhone) }})</span>
             </a>
           </div>
         </div>
@@ -129,7 +129,7 @@ const specialties = [
                 @click="analytics.trackCta('phone', 'about_cta')"
               >
                 <Phone class="h-4 w-4 text-accent" />
-                <span class="tabular-nums">{{ config.public.lawyerPhone }}</span>
+                <span class="tabular-nums">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
               </a>
             </div>
           </div>

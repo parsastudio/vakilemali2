@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
+import { ISR_KEYS } from '#server/utils/cache';
 
 export function hashCacheSegment(input: string): string {
   return createHash('sha256').update(input, 'utf8').digest('hex').slice(0, 32);
@@ -70,7 +71,7 @@ export function classifyPublicPageForIsr(
   }
 
   if (pathname === '/') {
-    return 'page:home:index';
+    return ISR_KEYS.homePage;
   }
 
   if (pathname === '/about-us' || pathname === '/contact') {

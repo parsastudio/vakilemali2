@@ -7,7 +7,7 @@ import {
 import { getTehranDateKey } from '~/core/date';
 import { aggregateJalaliContentTrend, shiftTehranDateKey } from '~/core/statsUtils';
 import type { CtaChannel, CtaPlacement, StaticPageKey } from '~/domain/analytics';
-import { DashboardOverviewDtoSchema } from '~/domain/stats';
+import type { DashboardOverviewDto } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -278,7 +278,7 @@ export default defineEventHandler(async (event) => {
   const monthEngagedReads = monthPostAggregateRow?.engagedReads ?? 0;
   const monthTotalSeconds = monthPostAggregateRow?.totalEngagedSeconds ?? 0;
 
-  return DashboardOverviewDtoSchema.parse({
+  return {
     kpis: {
       totalPosts: totalPostsRow?.total ?? 0,
       todayViews: todayPostViews + todayPageViews,
@@ -350,5 +350,5 @@ export default defineEventHandler(async (event) => {
       postTitle: c.postTitle,
       postSlug: c.postSlug,
     })),
-  });
+  } satisfies DashboardOverviewDto;
 });

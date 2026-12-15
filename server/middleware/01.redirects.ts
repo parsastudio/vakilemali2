@@ -2,7 +2,7 @@ import { isBypassedRoutePath, safeDecodeUriComponent } from '~/core/routeUtils';
 
 const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
   '/مدارک-لازم-برای-انحصار-وراثت-و-مراحل-قا': '/مراحل-و-مدارک-لازم-برای-انحصار-وراثت',
-  '/articles/مراحل-شکایت-چک-برگشتی': '/articles/صفر-تا-صد-شکایت-چک',
+  '/articles/مراحل-شکایت-چک-برگشتی': '/صفر-تا-صد-شکایت-چک',
 };
 
 export default defineEventHandler(async (event) => {

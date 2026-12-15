@@ -1,6 +1,6 @@
 import { desc, ilike } from 'drizzle-orm';
 import { normalizeText } from '~/core/normalize';
-import { SimplePostItemDtoSchema } from '~/domain/common';
+import type { SimplePostItemDto } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -24,6 +24,6 @@ export default defineEventHandler(async (event) => {
     .limit(10);
 
   return {
-    posts: rows.map((r) => SimplePostItemDtoSchema.parse(r)),
+    posts: rows satisfies SimplePostItemDto[],
   };
 });
