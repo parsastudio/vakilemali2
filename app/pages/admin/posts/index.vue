@@ -61,6 +61,21 @@ const shiftSelect = useShiftSelect(orderedIds);
 const editingPostId = ref<number | null>(null);
 const isMutating = ref(false);
 
+const statusFilterOptions: ReadonlyArray<{ value: AdminPostStatusFilter; label: string }> = [
+  { value: 'all', label: 'همه وضعیت‌ها' },
+  ...POST_STATUS_OPTIONS,
+];
+
+type PostBulkActionValue = 'published' | 'draft' | 'archived' | 'delete' | '';
+
+const bulkActionOptions: ReadonlyArray<{ value: PostBulkActionValue; label: string }> = [
+  ...POST_STATUS_OPTIONS.map((opt) => ({
+    value: opt.value as PostBulkActionValue,
+    label: `تغییر وضعیت: ${opt.label}`,
+  })),
+  { value: 'delete', label: 'حذف موارد انتخاب‌شده' },
+];
+
 function resetTransientUi(): void {
   shiftSelect.clearSelection();
   editingPostId.value = null;
@@ -112,10 +127,7 @@ async function runBulkAction(
   }
 }
 
-function handleBulkSelect(e: Event): void {
-  const select = e.target as HTMLSelectElement;
-  const action = select.value as 'published' | 'draft' | 'archived' | 'delete' | '';
-  select.value = '';
+function handleBulkSelect(action: PostBulkActionValue): void {
   if (!action) return;
   runBulkAction(action, shiftSelect.selectedIds.value);
 }
@@ -182,16 +194,12 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
         <label for="posts-status" class="mb-1.5 block text-xs font-bold text-muted-foreground">
           وضعیت
         </label>
-        <select
+        <UiAppSelect
           id="posts-status"
           v-model="statusInput"
-          class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground outline-none focus:border-primary"
-        >
-          <option value="all">همه وضعیت‌ها</option>
-          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
-            {{ opt.label }}
-          </option>
-        </select>
+          :options="statusFilterOptions"
+          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+        />
       </div>
 
       <button
@@ -205,17 +213,14 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
 
     <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:flex-row">
       <div class="flex w-full items-center gap-3 sm:w-auto">
-        <select
+        <UiAppSelect
+          :model-value="'' as PostBulkActionValue"
+          :options="bulkActionOptions"
+          placeholder="انتخاب عملیات گروهی..."
           :disabled="shiftSelect.selectedIds.value.length === 0 || isMutating"
-          class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground outline-none disabled:opacity-50 sm:w-64"
-          @change="handleBulkSelect"
-        >
-          <option value="">انتخاب عملیات گروهی...</option>
-          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
-            تغییر وضعیت: {{ opt.label }}
-          </option>
-          <option value="delete">حذف موارد انتخاب‌شده</option>
-        </select>
+          trigger-class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground sm:w-64"
+          @update:model-value="handleBulkSelect"
+        />
 
         <span
           v-if="shiftSelect.selectedIds.value.length > 0"

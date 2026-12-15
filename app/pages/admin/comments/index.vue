@@ -60,6 +60,16 @@ const editTarget = ref<AdminCommentItemDto | null>(null);
 const replyTarget = ref<AdminCommentItemDto | null>(null);
 const isMutating = ref(false);
 
+const commentStatusFilterOptions: ReadonlyArray<{
+  value: AdminCommentStatusFilter;
+  label: string;
+}> = [
+  { value: 'all', label: 'همه نظرات' },
+  { value: 'pending', label: 'در انتظار تایید' },
+  { value: 'approved', label: 'تایید شده' },
+  { value: 'spam', label: 'اسپم' },
+];
+
 function setFilterStatus(nextStatus: AdminCommentStatusFilter): void {
   shiftSelect.clearSelection();
   router.push({
@@ -229,16 +239,12 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
 
         <div v-else class="flex flex-wrap items-center justify-between gap-3">
           <span class="text-sm font-bold text-muted-foreground">فیلتر وضعیت:</span>
-          <select
-            :value="currentStatus"
-            class="w-48 rounded-xl border border-input-border bg-surface-subtle px-3 py-2 text-sm font-bold text-foreground outline-none focus:border-primary"
-            @change="setFilterStatus(($event.target as HTMLSelectElement).value as AdminCommentStatusFilter)"
-          >
-            <option value="all">همه نظرات</option>
-            <option value="pending">در انتظار تایید</option>
-            <option value="approved">تایید شده</option>
-            <option value="spam">اسپم</option>
-          </select>
+          <UiAppSelect
+            :model-value="currentStatus"
+            :options="commentStatusFilterOptions"
+            trigger-class="h-10 w-48 rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground"
+            @update:model-value="setFilterStatus"
+          />
         </div>
       </div>
 

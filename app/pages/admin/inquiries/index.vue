@@ -45,6 +45,12 @@ const isLoading = computed(() => status.value === 'pending');
 const inquiries = computed(() => data.value?.inquiries ?? []);
 const isMutating = ref(false);
 
+const inquiryStatusOptions: ReadonlyArray<{ value: InquiryStatus; label: string }> = [
+  { value: 'new', label: 'جدید' },
+  { value: 'reviewed', label: 'بررسی‌شده' },
+  { value: 'archived', label: 'بایگانی' },
+];
+
 function subjectLabel(key: string): string {
   return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
 }
@@ -173,16 +179,13 @@ async function deleteInquiry(id: number): Promise<void> {
             <span class="text-xs text-muted-foreground">
               {{ formatJalaliDate(item.createdAt, { includeTime: true }) }}
             </span>
-            <select
-              :value="item.status"
+            <UiAppSelect
+              :model-value="item.status"
+              :options="inquiryStatusOptions"
               :disabled="isMutating"
-              class="rounded-lg border border-input-border bg-surface-subtle px-2.5 py-1 text-xs font-bold text-foreground outline-none"
-              @change="updateStatus(item.id, ($event.target as HTMLSelectElement).value as InquiryStatus)"
-            >
-              <option value="new">جدید</option>
-              <option value="reviewed">بررسی‌شده</option>
-              <option value="archived">بایگانی</option>
-            </select>
+              trigger-class="h-8 w-28 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
+              @update:model-value="updateStatus(item.id, $event)"
+            />
             <button
               type="button"
               :disabled="isMutating"

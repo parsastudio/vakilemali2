@@ -60,6 +60,9 @@ const isCopied = ref(false);
 const inquiry = useContactInquiry();
 const analytics = useAnalytics();
 const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
+const subjectOptions = (Object.entries(CONTACT_SUBJECT_LABELS) as Array<[ContactSubject, string]>).map(
+  ([value, label]) => ({ value, label }),
+);
 
 async function handleSubmit(): Promise<void> {
   const ok = await inquiry.submitInquiry({
@@ -279,20 +282,12 @@ async function copyAddress(): Promise<void> {
                   <label for="contact-subject" class="block text-xs font-bold text-primary">
                     موضوع پرونده
                   </label>
-                  <select
+                  <UiAppSelect
                     id="contact-subject"
                     v-model="form.subject"
+                    :options="subjectOptions"
                     :disabled="inquiry.isSubmitting.value"
-                    class="h-12 w-full rounded-lg border border-input-border bg-input-bg px-4 text-sm text-foreground outline-none focus:border-primary"
-                  >
-                    <option
-                      v-for="(label, key) in CONTACT_SUBJECT_LABELS"
-                      :key="key"
-                      :value="key"
-                    >
-                      {{ label }}
-                    </option>
-                  </select>
+                  />
                 </div>
 
                 <div class="space-y-2">

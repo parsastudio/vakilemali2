@@ -84,15 +84,12 @@ function handleSave(): void {
 
       <div class="md:col-span-3">
         <label class="mb-1 block text-xs font-bold text-foreground">وضعیت</label>
-        <select
+        <UiAppSelect
           v-model="status"
+          :options="POST_STATUS_OPTIONS"
           :disabled="isSubmitting"
-          class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-        >
-          <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
-            {{ opt.label }}
-          </option>
-        </select>
+          trigger-class="h-10 w-full rounded-xl border border-input-border bg-input-bg px-3 text-sm text-foreground"
+        />
       </div>
     </div>
 

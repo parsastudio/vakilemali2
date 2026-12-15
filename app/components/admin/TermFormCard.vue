@@ -2,7 +2,7 @@
 import { Edit2, Eraser, Link2, Loader2, Plus, Save, Tag } from 'lucide-vue-next';
 import type { AdminTermItemDto } from '~/domain/termAdmin';
 
-defineProps<{
+const props = defineProps<{
   selectedTerm: AdminTermItemDto | null;
   name: string;
   slug: string;
@@ -19,9 +19,16 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
-function handleParentChange(e: Event): void {
-  const raw = (e.target as HTMLSelectElement).value;
-  emit('update:parentId', raw ? Number(raw) : null);
+const parentSelectOptions = computed<ReadonlyArray<{ value: number | ''; label: string }>>(() => [
+  { value: '', label: '-- ریشه (بدون والد) --' },
+  ...props.parentOptions.map((opt) => ({
+    value: opt.id,
+    label: `${'› '.repeat(opt.depth)}${opt.name}`,
+  })),
+]);
+
+function handleParentChange(val: number | ''): void {
+  emit('update:parentId', val === '' ? null : val);
 }
 </script>
 
@@ -82,17 +89,13 @@ function handleParentChange(e: Event): void {
 
         <div class="space-y-1.5">
           <label class="text-xs font-bold text-foreground">والد (Parent)</label>
-          <select
-            :value="parentId ?? ''"
+          <UiAppSelect
+            :model-value="parentId ?? ''"
+            :options="parentSelectOptions"
             :disabled="isSubmitting"
-            class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-            @change="handleParentChange"
-          >
-            <option value="">-- ریشه (بدون والد) --</option>
-            <option v-for="opt in parentOptions" :key="opt.id" :value="opt.id">
-              {{ '› '.repeat(opt.depth) }}{{ opt.name }}
-            </option>
-          </select>
+            trigger-class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-sm text-foreground"
+            @update:model-value="handleParentChange"
+          />
         </div>
 
         <button

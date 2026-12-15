@@ -64,16 +64,13 @@ const filteredCategories = computed(() => {
       <div class="space-y-4">
         <div>
           <label class="mb-1.5 block text-xs font-bold text-muted-foreground">وضعیت نمایش</label>
-          <select
-            :value="status"
+          <UiAppSelect
+            :model-value="status"
+            :options="POST_STATUS_OPTIONS"
             :disabled="isSubmitting"
-            class="w-full rounded-xl border border-input-border bg-surface-subtle px-3 py-2.5 text-sm font-bold text-foreground outline-none focus:border-primary"
-            @change="emit('update:status', ($event.target as HTMLSelectElement).value as AdminPostStatus)"
-          >
-            <option v-for="opt in POST_STATUS_OPTIONS" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
+            trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground"
+            @update:model-value="emit('update:status', $event)"
+          />
         </div>
 
         <div>
