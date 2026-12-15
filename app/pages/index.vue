@@ -143,7 +143,8 @@ const practiceYears = getPracticeYears();
               </NuxtLink>
             </div>
             <BlogPostsGrid
-              :posts="data?.latest ?? []"
+              :posts="(data?.latest ?? []).slice(0, 6)"
+              variant="featured-split"
               :is-loading="isLoading"
               :error="errorMessage"
               :skeleton-count="6"
@@ -159,7 +160,8 @@ const practiceYears = getPracticeYears();
               </NuxtLink>
             </div>
             <BlogPostsGrid
-              :posts="data?.popular ?? []"
+              :posts="(data?.popular ?? []).slice(0, 6)"
+              variant="ranked"
               :is-loading="isLoading"
               :error="errorMessage"
               :skeleton-count="6"

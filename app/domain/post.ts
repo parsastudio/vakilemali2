@@ -27,6 +27,8 @@ export const PostCardDtoSchema = z.object({
   title: z.string(),
   slug: z.string(),
   thumbnail: z.string().nullable(),
+  excerpt: z.string().nullable().optional(),
+  updatedAt: z.string().nullable().optional(),
   categoryName: z.string().nullable(),
   categorySlug: z.string().nullable(),
 });

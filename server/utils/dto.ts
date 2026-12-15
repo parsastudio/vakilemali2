@@ -15,6 +15,8 @@ export function toPostCardDto(row: {
   title: string;
   slug: string;
   thumbnail: string | null;
+  excerpt?: string | null;
+  updatedAt?: Date | string | null;
   categoryName?: string | null;
   categorySlug?: string | null;
 }): PostCardDto {
@@ -23,6 +25,12 @@ export function toPostCardDto(row: {
     title: row.title,
     slug: row.slug,
     thumbnail: row.thumbnail ?? null,
+    excerpt: row.excerpt ?? null,
+    updatedAt: row.updatedAt
+      ? row.updatedAt instanceof Date
+        ? row.updatedAt.toISOString()
+        : row.updatedAt
+      : null,
     categoryName: row.categoryName ?? null,
     categorySlug: row.categorySlug ?? null,
   };

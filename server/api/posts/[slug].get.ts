@@ -79,6 +79,8 @@ export default defineEventHandler(async (event) => {
           title: schema.posts.title,
           slug: schema.posts.slug,
           thumbnail: schema.posts.thumbnail,
+          excerpt: schema.posts.excerpt,
+          updatedAt: schema.posts.updatedAt,
         })
         .from(schema.posts)
         .innerJoin(schema.postTerms, eq(schema.postTerms.postId, schema.posts.id))

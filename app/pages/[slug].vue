@@ -248,8 +248,13 @@ onBeforeUnmount(() => {
       <div class="mx-auto mt-12 w-full max-w-3xl space-y-14 px-4 sm:px-6">
         <section v-if="relatedPosts.length > 0" class="border-t border-border pt-10">
           <h2 class="mb-6 text-xl font-bold text-primary">نوشتارهای مرتبط</h2>
-          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <BlogPostCard v-for="rel in relatedPosts" :key="rel.id" :post="rel" />
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <BlogPostCard
+              v-for="rel in relatedPosts"
+              :key="rel.id"
+              :post="rel"
+              variant="compact"
+            />
           </div>
         </section>
 

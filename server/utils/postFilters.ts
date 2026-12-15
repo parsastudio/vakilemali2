@@ -22,6 +22,8 @@ export const postCardSelectFields = {
   title: posts.title,
   slug: posts.slug,
   thumbnail: posts.thumbnail,
+  excerpt: posts.excerpt,
+  updatedAt: posts.updatedAt,
   categoryName: sql<string | null>`(
     SELECT t.name
     FROM terms t
