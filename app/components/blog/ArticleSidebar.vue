@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Phone } from 'lucide-vue-next';
+import { FileText, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -67,26 +67,17 @@ const whatsappHref = computed(() =>
       <div class="space-y-1">
         <p class="text-sm font-bold leading-6 text-primary">{{ copy.hook }}</p>
         <p class="text-xs leading-5 text-muted-foreground">
-          ارسال شرح کوتاه یا تصویر مدارک برای ارزیابی امکان پیگیری.
+          ارسال عکس مدرک، ویس یا شرح کوتاه برای تشخیص مسیر پرونده.
         </p>
       </div>
 
       <div class="space-y-2">
-        <button
-          type="button"
-          class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-          @click="emit('openTriage')"
-        >
-          <span>ثبت موضوع و ارزیابی پرونده</span>
-          <ArrowLeft class="h-3.5 w-3.5" />
-        </button>
-
         <div class="grid grid-cols-2 gap-2">
           <a
             :href="eitaaHref"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
+            class="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
             @click="emit('trackCta', 'eitaa', 'article_sidebar')"
           >
             <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
@@ -97,13 +88,22 @@ const whatsappHref = computed(() =>
             :href="whatsappHref"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
+            class="flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary transition-colors hover:border-primary"
             @click="emit('trackCta', 'whatsapp', 'article_sidebar')"
           >
             <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
             <span>واتساپ</span>
           </a>
         </div>
+
+        <button
+          type="button"
+          class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+          @click="emit('openTriage')"
+        >
+          <FileText class="h-3.5 w-3.5 text-accent" />
+          <span>ثبت رسمی شرح پرونده (فرم)</span>
+        </button>
       </div>
 
       <div class="border-t border-border pt-2.5 text-center">

@@ -109,18 +109,18 @@ watch(
     :is-open="isOpen"
     max-width="max-w-lg"
     panel-class="flex max-h-[90vh] flex-col"
-    aria-label="ارزیابی اولیه مسیر پرونده"
+    aria-label="ثبت رسمی خلاصه پرونده"
     @close="handleClose"
   >
     <template #header>
       <div class="flex items-start justify-between gap-3 border-b border-border bg-surface-subtle px-5 py-4">
         <div class="min-w-0 space-y-1">
-          <p class="text-[11px] font-bold text-accent-text">ارزیابی اولیه با {{ lawyerName }}</p>
+          <p class="text-[11px] font-bold text-accent-text">ثبت رسمی درخواست • دفتر {{ lawyerName }}</p>
           <h3 class="truncate text-base font-bold text-primary sm:text-lg">
-            {{ ctaCopy.hook }}
+            ثبت خلاصه پرونده و هماهنگی تماس
           </h3>
           <p class="line-clamp-1 text-[11px] text-muted-foreground">
-            مطلب: {{ articleTitle }}
+            موضوع: {{ ctaCopy.hook }} • {{ articleTitle }}
           </p>
         </div>
 
@@ -245,7 +245,7 @@ watch(
         >
           <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
           <Send v-else class="h-4 w-4" />
-          <span>{{ isSubmitting ? 'در حال ثبت...' : 'ارسال برای ارزیابی اولیه' }}</span>
+          <span>{{ isSubmitting ? 'در حال ثبت...' : 'ثبت رسمی درخواست بررسی' }}</span>
         </button>
       </form>
 
@@ -253,7 +253,7 @@ watch(
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5 text-xs font-bold text-primary">
             <FileText class="h-3.5 w-3.5 text-accent" />
-            <span>یا ارسال مستقیم تصویر مدارک در پیام‌رسان:</span>
+            <span>ترجیح می‌دهید تصویر مدارک یا ویس بفرستید؟</span>
           </span>
 
           <button

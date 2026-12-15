@@ -278,6 +278,7 @@ onBeforeUnmount(() => {
                 <div class="article-prose" v-html="processed.htmlBeforeInline" />
                 <CtaInlineArticleCta
                   :cta-copy="ctaCopy"
+                  :phone-number="config.public.lawyerPhone"
                   :eitaa-id="config.public.eitaaId"
                   @open-triage="openTriageModal('article_inline')"
                   @track-cta="analytics.trackCta"
@@ -360,12 +361,14 @@ onBeforeUnmount(() => {
       </div>
 
       <CtaFloatingCta
+        :phone-number="config.public.lawyerPhone"
+        :eitaa-id="config.public.eitaaId"
         :lawyer-name="config.public.lawyerName"
         :cta-copy="ctaCopy"
         :category-slug="resolvedCtaCategorySlug"
         :current-path="route.path"
         :bottom-cta-visible="isBottomCtaVisible"
-        @open-triage="openTriageModal('floating_cta')"
+        @track-cta="analytics.trackCta"
       />
 
       <CtaArticleTriageModal
