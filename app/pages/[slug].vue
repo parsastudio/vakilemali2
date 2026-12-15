@@ -137,6 +137,7 @@ useHead(() => ({
 }));
 
 const { editPostId, setEditPostId } = useCurrentEditPost();
+const { setActiveArticleCta, clearActiveArticleCta } = useActiveArticleCta();
 const analytics = useAnalytics();
 const inquiry = useContactInquiry();
 const postIdRef = computed(() => post.value?.id ?? null);
@@ -200,6 +201,11 @@ onMounted(() => {
     mountedPostId = post.value.id;
     setEditPostId(post.value.id);
     analytics.setActiveArticle(mountedArticlePath, post.value.id);
+    setActiveArticleCta({
+      path: mountedArticlePath,
+      articleTitle: post.value.title,
+      ctaCopy: ctaCopy.value,
+    });
   }
   if (typeof IntersectionObserver !== 'undefined') {
     ctaVisibilityObserver = new IntersectionObserver(
@@ -231,6 +237,7 @@ onBeforeUnmount(() => {
   }
   if (mountedArticlePath) {
     analytics.setActiveArticle(mountedArticlePath, null);
+    clearActiveArticleCta(mountedArticlePath);
   }
 });
 </script>

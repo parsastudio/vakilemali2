@@ -11,6 +11,7 @@ defineProps<{
 const emit = defineEmits<{
   openSearch: [];
   openMenu: [];
+  openConnect: [];
 }>();
 </script>
 
@@ -62,15 +63,16 @@ const emit = defineEmits<{
           <Search class="h-4 w-4" />
         </button>
 
-        <NuxtLink
-          to="/contact"
+        <button
+          type="button"
           aria-label="ارسال مدارک و درخواست بررسی پرونده"
           class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:h-auto sm:gap-2 sm:px-4 sm:py-2.5"
+          @click="emit('openConnect')"
         >
           <FileText class="h-3.5 w-3.5 text-accent" />
           <span class="sm:hidden">بررسی پرونده</span>
           <span class="hidden sm:inline">ارسال مدارک و مشاوره</span>
-        </NuxtLink>
+        </button>
 
         <button
           type="button"

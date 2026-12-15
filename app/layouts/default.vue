@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { resolveArticleCtaCopy } from '~/core/ctaContent';
+
 const config = useRuntimeConfig();
 const route = useRoute();
 const { isAuthenticated, isSubmitting, logout } = useAuth();
 const { editPostId } = useCurrentEditPost();
+const { activeArticleCta } = useActiveArticleCta();
 const search = useSearch();
 const analytics = useAnalytics();
 
@@ -10,6 +13,32 @@ analytics.startPageTracking();
 
 const isSearchOpen = ref(false);
 const isMobileMenuOpen = ref(false);
+const isHeaderConnectOpen = ref(false);
+
+const generalHeaderCtaCopy = resolveArticleCtaCopy({ ctaMode: 'general' });
+
+const activeHeaderContext = computed(() =>
+  activeArticleCta.value && activeArticleCta.value.path === route.path
+    ? activeArticleCta.value
+    : null,
+);
+
+const headerConnectCopy = computed(
+  () => activeHeaderContext.value?.ctaCopy ?? generalHeaderCtaCopy,
+);
+
+function handleOpenHeaderConnect(): void {
+  if (route.path === '/contact') {
+    if (import.meta.client) {
+      document.getElementById('contact-form')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+    return;
+  }
+  isHeaderConnectOpen.value = true;
+}
 
 function handleCloseSearch(): void {
   isSearchOpen.value = false;
@@ -35,6 +64,18 @@ function handleCloseSearch(): void {
       :current-path="route.path"
       @open-search="isSearchOpen = true"
       @open-menu="isMobileMenuOpen = true"
+      @open-connect="handleOpenHeaderConnect"
+    />
+
+    <CtaQuickConnectModal
+      :is-open="isHeaderConnectOpen"
+      :cta-copy="headerConnectCopy"
+      :article-title="activeHeaderContext?.articleTitle ?? null"
+      :phone-number="config.public.lawyerPhone"
+      :eitaa-id="config.public.eitaaId"
+      :lawyer-name="config.public.lawyerName"
+      @close="isHeaderConnectOpen = false"
+      @track-cta="analytics.trackCta"
     />
 
     <LayoutMobileDrawer

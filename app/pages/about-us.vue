@@ -203,7 +203,7 @@ const specialties = [
             </div>
 
             <div class="flex items-center justify-between border-t border-border pt-4">
-              <span class="text-xs text-muted-foreground">تلفن مستقیم دفتر</span>
+              <span class="text-xs text-muted-foreground">شماره هماهنگی دفتر</span>
               <a
                 :href="buildPhoneHref(config.public.lawyerPhone)"
                 dir="ltr"

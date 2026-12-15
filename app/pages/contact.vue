@@ -171,7 +171,7 @@ async function copyAddress(): Promise<void> {
                 >
                   <span class="flex items-center gap-2.5 text-sm font-bold text-primary">
                     <Phone class="h-4 w-4 text-accent" />
-                    <span>تلفن مستقیم دفتر</span>
+                    <span>شماره هماهنگی دفتر</span>
                   </span>
                   <span dir="ltr" class="font-bold tabular-nums text-primary">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
                 </a>
@@ -227,7 +227,7 @@ async function copyAddress(): Promise<void> {
           </div>
 
           <div class="order-1 lg:order-2 lg:col-span-7">
-            <div class="rounded-2xl border border-border bg-surface p-6 md:p-10">
+            <div id="contact-form" class="rounded-2xl border border-border bg-surface p-6 md:p-10">
               <div class="mb-6 border-b border-border pb-4">
                 <h2 class="text-xl font-bold text-primary md:text-2xl">
                   ثبت درخواست مشاوره
