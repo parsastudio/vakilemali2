@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, MessageSquare, Phone } from 'lucide-vue-next';
+import { ArrowLeft, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -85,7 +85,7 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
             @click="emit('trackCta', 'whatsapp', placement)"
           >
-            <MessageSquare class="h-4 w-4 text-secondary" />
+            <UiWhatsappIcon class="h-4 w-4 text-secondary" />
             <span>واتساپ</span>
           </a>
 

@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileText,
-  MessageSquare,
   Phone,
   ShieldAlert,
 } from 'lucide-vue-next';
@@ -156,7 +155,7 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
               class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-xs font-bold text-primary transition-colors hover:border-primary sm:text-sm"
               @click="emit('trackCta', 'whatsapp', 'home_hero')"
             >
-              <MessageSquare class="h-4 w-4 text-secondary" />
+              <UiWhatsappIcon class="h-4 w-4 text-secondary" />
               <span>واتساپ</span>
             </a>
           </div>

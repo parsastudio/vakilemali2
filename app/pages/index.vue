@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, MessageSquare, Phone } from 'lucide-vue-next';
+import { ArrowLeft, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -183,7 +183,7 @@ const practiceYears = getPracticeYears();
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
                 @click="analytics.trackCta('whatsapp', 'home_bottom')"
               >
-                <MessageSquare class="h-4 w-4 text-accent" />
+                <UiWhatsappIcon class="h-4 w-4 text-accent" />
                 <span>واتساپ</span>
               </a>
 

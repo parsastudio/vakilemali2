@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare, Phone, X } from 'lucide-vue-next';
+import { Phone, X } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
           class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-2 text-xs font-bold text-primary transition-colors hover:border-primary sm:px-3"
           @click="emit('trackCta', 'whatsapp', 'floating_cta')"
         >
-          <MessageSquare class="h-3.5 w-3.5 text-secondary" />
+          <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
           <span>واتساپ</span>
         </a>
 

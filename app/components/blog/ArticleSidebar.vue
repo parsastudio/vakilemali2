@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare, Phone } from 'lucide-vue-next';
+import { Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -34,16 +34,17 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
-  <aside class="space-y-5">
+  <aside class="flex max-h-[calc(100vh-7rem)] flex-col gap-4">
     <BlogTableOfContents
       v-if="tocItems.length > 0"
       :items="tocItems"
       variant="sidebar"
+      class="min-h-0 flex-1"
     />
 
-    <div class="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-card">
-      <div class="flex items-center gap-3 border-b border-border pb-4">
-        <div class="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border bg-surface-subtle">
+    <div class="shrink-0 space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
+      <div class="flex items-center gap-3 border-b border-border pb-3">
+        <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-surface-subtle">
           <UiAppImage
             src="/lawyer-avatar.webp"
             :alt="lawyerName"
@@ -56,14 +57,14 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
         </div>
       </div>
 
-      <div class="space-y-1.5">
+      <div class="space-y-1">
         <p class="text-sm font-bold leading-6 text-primary">{{ copy.floatingHook }}</p>
-        <p class="text-xs leading-6 text-muted-foreground">
-          برای بررسی مدارک و دریافت راهنمایی حقوقی مستقیم در ارتباط باشید.
+        <p class="text-xs leading-5 text-muted-foreground">
+          برای بررسی مدارک و مشاوره مستقیم در ارتباط باشید.
         </p>
       </div>
 
-      <div class="space-y-2.5">
+      <div class="space-y-2">
         <a
           :href="phoneHref"
           class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
@@ -92,7 +93,7 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             class="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
             @click="emit('trackCta', 'whatsapp', 'article_cta')"
           >
-            <MessageSquare class="h-3.5 w-3.5 text-secondary" />
+            <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
             <span>واتساپ</span>
           </a>
         </div>

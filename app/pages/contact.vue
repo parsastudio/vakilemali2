@@ -4,7 +4,6 @@ import {
   Copy,
   Loader2,
   MapPin,
-  MessageSquare,
   Phone,
   Send,
 } from 'lucide-vue-next';
@@ -118,7 +117,7 @@ async function copyAddress(): Promise<void> {
               class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary"
               @click="analytics.trackCta('whatsapp', 'contact_page')"
             >
-              <MessageSquare class="h-3.5 w-3.5 text-secondary" />
+              <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
               <span>واتساپ</span>
             </a>
 
@@ -161,7 +160,7 @@ async function copyAddress(): Promise<void> {
                     class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
                     @click="analytics.trackCta('whatsapp', 'contact_page')"
                   >
-                    <MessageSquare class="h-4 w-4 text-secondary" />
+                    <UiWhatsappIcon class="h-4 w-4 text-secondary" />
                     <span>واتساپ</span>
                   </a>
 
