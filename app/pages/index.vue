@@ -5,7 +5,6 @@ import {
   buildPhoneHref,
   buildWhatsappHref,
   formatPhoneDisplay,
-  LEGAL_SERVICES,
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { HomePostsDto } from '~/domain/post';
@@ -105,32 +104,11 @@ const practiceYears = getPracticeYears();
       </div>
     </section>
 
-    <section class="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-      <div class="mb-10 border-b border-border pb-6">
-        <h2 class="text-2xl font-bold text-primary md:text-3xl">زمینه پرونده‌ها و خدمات وکالت</h2>
-      </div>
-
-      <div class="grid grid-cols-1 border-t border-r border-border md:grid-cols-2 lg:grid-cols-3">
-        <NuxtLink
-          v-for="(service, idx) in LEGAL_SERVICES"
-          :key="service.slug"
-          :to="`/articles?category=${service.slug}`"
-          class="group flex flex-col justify-between border-b border-l border-border bg-surface p-6 transition-colors hover:bg-surface-subtle/60"
-        >
-          <div>
-            <span class="mb-4 block text-xs font-bold tabular-nums text-accent-text">
-              {{ toPersianDigits(String(idx + 1).padStart(2, '0')) }}
-            </span>
-            <h3 class="mb-2 text-lg font-bold text-primary transition-colors group-hover:text-accent-text">
-              {{ service.title }}
-            </h3>
-            <p class="text-sm leading-7 text-muted-foreground">
-              {{ service.desc }}
-            </p>
-          </div>
-        </NuxtLink>
-      </div>
-    </section>
+    <HomeLegalTriageSection
+      :phone-number="config.public.lawyerPhone"
+      :eitaa-id="config.public.eitaaId"
+      @track-cta="analytics.trackCta"
+    />
 
     <UiPageErrorBoundary>
       <section class="border-t border-border bg-surface py-16 md:py-20">
@@ -172,7 +150,9 @@ const practiceYears = getPracticeYears();
       </section>
     </UiPageErrorBoundary>
 
-    <section class="border-t border-border bg-background py-16 md:py-20">
+    <HomeTrustFaqSection />
+
+    <section class="border-t border-border bg-surface py-16 md:py-20">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="grid items-center gap-8 rounded-2xl border border-border bg-primary p-8 text-primary-foreground md:grid-cols-12 md:p-12">
           <div class="space-y-2 md:col-span-7">

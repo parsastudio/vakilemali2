@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getCategoryCtaCopy, LEGAL_SERVICES } from '~/core/ctaContent';
+import {
+  getCategoryCtaCopy,
+  LEGAL_SERVICES,
+  OFFICE_FAQS,
+  OFFICE_PROCESS_STEPS,
+} from '~/core/ctaContent';
 import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 
 describe('core/videoEmbed', () => {
@@ -25,7 +30,11 @@ describe('core/ctaContent', () => {
       const copy = getCategoryCtaCopy(service.slug);
       expect(copy.title.length).toBeGreaterThan(5);
       expect(copy.floatingHook.length).toBeGreaterThan(5);
+      expect(service.immediateAction.length).toBeGreaterThan(10);
+      expect(service.requiredDocs.length).toBeGreaterThanOrEqual(3);
     }
+    expect(OFFICE_PROCESS_STEPS).toHaveLength(3);
+    expect(OFFICE_FAQS.length).toBeGreaterThanOrEqual(4);
     expect(getCategoryCtaCopy('non-existent-slug')).toEqual(getCategoryCtaCopy('default'));
   });
 });

@@ -15,15 +15,25 @@ import {
   formatPhoneDisplay,
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
-import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
+import {
+  CONTACT_SUBJECT_LABELS,
+  ContactSubjectSchema,
+  type ContactSubject,
+} from '~/domain/contact';
 
 const config = useRuntimeConfig();
+const route = useRoute();
 
 useSeoMeta({
   title: 'تماس با ما و دریافت مشاوره حقوقی | وکیل مالی',
   description:
     'ارتباط مستقیم تلفنی، واتساپ، ایتا و ثبت درخواست مشاوره حقوقی تخصصی با مرضیه توانگر، وکیل پایه یک دادگستری در تهران.',
 });
+
+function resolveInitialSubject(raw: unknown): ContactSubject {
+  const parsed = ContactSubjectSchema.safeParse(raw);
+  return parsed.success ? parsed.data : 'other';
+}
 
 const form = reactive<{
   name: string;
@@ -33,9 +43,19 @@ const form = reactive<{
 }>({
   name: '',
   phone: '',
-  subject: 'other',
+  subject: resolveInitialSubject(route.query.subject),
   message: '',
 });
+
+watch(
+  () => route.query.subject,
+  (next) => {
+    const parsed = ContactSubjectSchema.safeParse(next);
+    if (parsed.success) {
+      form.subject = parsed.data;
+    }
+  },
+);
 
 const isCopied = ref(false);
 const inquiry = useContactInquiry();
@@ -70,11 +90,50 @@ async function copyAddress(): Promise<void> {
 <template>
   <div class="min-h-screen bg-background py-12 md:py-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <header class="mb-10 border-b border-border pb-6">
+        <header class="mb-8 border-b border-border pb-6 md:mb-10">
           <h1 class="text-3xl font-bold text-primary md:text-4xl">
             تماس با ما و درخواست مشاوره
           </h1>
+          <p class="mt-2 text-sm leading-7 text-muted-foreground">
+            برای طرح موضوع و بررسی مدارک، می‌توانید از راه‌های ارتباطی فوری یا فرم زیر استفاده کنید.
+          </p>
         </header>
+
+        <div class="mb-6 rounded-2xl border border-border bg-surface p-4 lg:hidden">
+          <p class="mb-3 text-xs font-bold text-muted-foreground">ارتباط فوری بدون نیاز به تکمیل فرم:</p>
+          <div class="grid grid-cols-3 gap-2">
+            <a
+              :href="buildPhoneHref(config.public.lawyerPhone)"
+              class="flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground"
+              @click="analytics.trackCta('phone', 'contact_page')"
+            >
+              <Phone class="h-3.5 w-3.5 text-accent" />
+              <span>تماس</span>
+            </a>
+
+            <a
+              :href="whatsappHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary"
+              @click="analytics.trackCta('whatsapp', 'contact_page')"
+            >
+              <MessageSquare class="h-3.5 w-3.5 text-secondary" />
+              <span>واتساپ</span>
+            </a>
+
+            <a
+              :href="buildEitaaHref(config.public.eitaaId)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary"
+              @click="analytics.trackCta('eitaa', 'contact_page')"
+            >
+              <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
+              <span>ایتا</span>
+            </a>
+          </div>
+        </div>
 
         <div class="grid items-start gap-8 lg:grid-cols-12">
           <div class="order-2 space-y-6 lg:order-1 lg:col-span-5">
@@ -150,6 +209,9 @@ async function copyAddress(): Promise<void> {
                 <h2 class="text-xl font-bold text-primary md:text-2xl">
                   ثبت درخواست مشاوره
                 </h2>
+                <p class="mt-1.5 text-xs leading-6 text-muted-foreground">
+                  اطلاعات شما کاملاً محرمانه می‌ماند و پس از ثبت درخواست، در ساعات کاری جهت هماهنگی با شما تماس گرفته می‌شود.
+                </p>
               </div>
 
               <div
@@ -258,6 +320,10 @@ async function copyAddress(): Promise<void> {
                   <Send v-else class="h-4 w-4" />
                   <span>{{ inquiry.isSubmitting.value ? 'در حال ثبت...' : 'ثبت درخواست مشاوره' }}</span>
                 </button>
+
+                <p class="text-center text-[11px] text-muted-foreground">
+                  ثبت درخواست در سایت به معنای تعهد مالی نیست؛ هماهنگی اولیه پیش از هر اقدام انجام می‌شود.
+                </p>
               </form>
             </div>
           </div>
