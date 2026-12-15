@@ -7,6 +7,7 @@ import {
   formatPhoneDisplay,
   LEGAL_SERVICES,
 } from '~/core/ctaContent';
+import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -25,6 +26,7 @@ const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/post
 const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت مقالات صفحه اصلی.' : null));
 const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
+const practiceYears = getPracticeYears();
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone)
         <div class="grid items-center gap-12 lg:grid-cols-12">
           <div class="lg:col-span-7">
             <p class="mb-4 text-xs font-bold tracking-wide text-accent">
-              وکیل پایه یک دادگستری • عضو کانون وکلای دادگستری از سال ۱۳۹۰
+              موسسه حقوقی و وکالت تخصصی
             </p>
 
             <h1 class="mb-6 text-3xl font-bold leading-[1.35] text-primary sm:text-4xl lg:text-5xl">
@@ -66,6 +68,29 @@ const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone)
                 <span>ارسال شرح پرونده و مدارک</span>
                 <ArrowLeft class="h-4 w-4" />
               </NuxtLink>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 gap-6 border-t border-border pt-7 sm:grid-cols-3">
+              <div>
+                <p class="text-xl font-bold text-primary md:text-2xl">
+                  {{ toPersianDigits(practiceYears) }} سال
+                </p>
+                <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                  سابقه وکالت مستمر (از {{ toPersianDigits(BAR_ADMISSION_JALALI_YEAR) }})
+                </p>
+              </div>
+              <div>
+                <p class="text-xl font-bold text-primary md:text-2xl">پایه یک</p>
+                <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                  عضو رسمی کانون وکلای دادگستری
+                </p>
+              </div>
+              <div>
+                <p class="text-xl font-bold text-primary md:text-2xl">تخصصی</p>
+                <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                  پرونده‌های مالی، ملکی و قراردادها
+                </p>
+              </div>
             </div>
           </div>
 

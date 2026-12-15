@@ -1,6 +1,7 @@
 import { toEnglishDigits } from '~/core/normalize';
 
 const TEHRAN_TIMEZONE = 'Asia/Tehran';
+export const BAR_ADMISSION_JALALI_YEAR = 1390;
 
 const JALALI_BREAKS = [
   -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
@@ -75,6 +76,20 @@ export function formatJalaliDate(
     return tehranJalaliNumericFormatter.format(date);
   }
   return tehranJalaliLongFormatter.format(date);
+}
+
+export function getJalaliYear(input: Date | string | number = new Date()): number {
+  const date = toValidDate(input);
+  const parts = tehranJalaliNumericFormatter.formatToParts(date);
+  const year = Number(toEnglishDigits(parts.find((p) => p.type === 'year')?.value ?? ''));
+  return Number.isFinite(year) && year > 0 ? year : 1405;
+}
+
+export function getPracticeYears(
+  admissionJalaliYear = BAR_ADMISSION_JALALI_YEAR,
+  now: Date | string | number = new Date(),
+): number {
+  return Math.max(1, getJalaliYear(now) - admissionJalaliYear);
 }
 
 export function getJalaliMonthBucket(input: Date | string | number): {

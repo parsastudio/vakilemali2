@@ -6,6 +6,7 @@ import {
   formatPhoneDisplay,
   getCategoryCtaCopy,
 } from '~/core/ctaContent';
+import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
 const props = withDefaults(
@@ -18,7 +19,7 @@ const props = withDefaults(
     placement?: CtaPlacement;
   }>(),
   {
-    lawyerTitle: 'وکیل پایه یک دادگستری • عضو کانون وکلا از ۱۳۹۰',
+    lawyerTitle: '',
     categorySlug: 'default',
     placement: 'article_cta',
   },
@@ -28,6 +29,12 @@ const emit = defineEmits<{
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
+const practiceYears = getPracticeYears();
+const resolvedLawyerTitle = computed(
+  () =>
+    props.lawyerTitle ||
+    `وکیل پایه یک دادگستری • ${toPersianDigits(practiceYears)} سال سابقه (از ${toPersianDigits(BAR_ADMISSION_JALALI_YEAR)})`,
+);
 const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
@@ -46,7 +53,7 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
         </div>
         <div>
           <h3 class="text-base font-bold text-primary">{{ lawyerName }}</h3>
-          <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ lawyerTitle }}</p>
+          <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ resolvedLawyerTitle }}</p>
         </div>
       </div>
 

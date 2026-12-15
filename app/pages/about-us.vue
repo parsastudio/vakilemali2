@@ -10,10 +10,12 @@ import {
   Users,
 } from 'lucide-vue-next';
 import { buildPhoneHref, formatPhoneDisplay, OFFICE_ADDRESS } from '~/core/ctaContent';
+import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
+const practiceYears = getPracticeYears();
 
 useSeoMeta({
   title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
@@ -51,7 +53,7 @@ const specialties = [
       <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
         <div class="order-2 lg:order-1 lg:col-span-7">
           <p class="mb-3 text-xs font-bold text-accent">
-            وکیل پایه یک دادگستری • عضو کانون وکلای دادگستری از سال ۱۳۹۰
+            موسسه حقوقی تخصصی دعاوی مالی و ملکی
           </p>
 
           <h1 class="mb-5 text-3xl font-bold leading-snug text-primary md:text-5xl">
@@ -60,8 +62,8 @@ const specialties = [
 
           <p class="mb-8 text-base leading-8 text-muted-foreground md:text-lg">
             ارائه راهکارهای حقوقی مستند و پیگیری تخصصی پرونده‌های مالی و ملکی تحت نظارت مستقیم
-            <strong class="text-primary">{{ config.public.lawyerName }}</strong>
-            (وکیل پایه یک دادگستری).
+            <strong class="text-primary">{{ config.public.lawyerName }}</strong>،
+            وکیل پایه یک دادگستری.
           </p>
 
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -84,6 +86,27 @@ const specialties = [
         </div>
       </div>
     </section>
+
+    <div class="border-b border-border bg-surface-subtle/50">
+      <div class="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-border px-4 sm:grid-cols-3 sm:divide-x sm:divide-x-reverse sm:divide-y-0">
+        <div class="py-5 text-center sm:py-6">
+          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">
+            {{ toPersianDigits(practiceYears) }} سال
+          </div>
+          <div class="text-xs text-muted-foreground md:text-sm">سابقه وکالت مستمر</div>
+        </div>
+        <div class="py-5 text-center sm:py-6">
+          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">
+            از سال {{ toPersianDigits(BAR_ADMISSION_JALALI_YEAR) }}
+          </div>
+          <div class="text-xs text-muted-foreground md:text-sm">عضو کانون وکلای دادگستری</div>
+        </div>
+        <div class="py-5 text-center sm:py-6">
+          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">پایه یک</div>
+          <div class="text-xs text-muted-foreground md:text-sm">پروانه رسمی وکالت دادگستری</div>
+        </div>
+      </div>
+    </div>
 
     <div class="mx-auto max-w-6xl px-4 py-16 md:py-20">
       <div class="grid items-start gap-12 lg:grid-cols-2">

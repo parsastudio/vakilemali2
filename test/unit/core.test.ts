@@ -7,8 +7,11 @@ import {
   toPersianDigits,
 } from '~/core/normalize';
 import {
+  BAR_ADMISSION_JALALI_YEAR,
   formatJalaliDate,
   getJalaliMonthBucket,
+  getJalaliYear,
+  getPracticeYears,
   getTehranDateKey,
   isJalaliLeapYear,
   jalaliToGregorianDateKey,
@@ -65,5 +68,12 @@ describe('core/date (Asia/Tehran)', () => {
     expect(jalaliToGregorianDateKey('1403/12/30')).toBe('2025-03-20');
     expect(jalaliToGregorianDateKey('1404/12/30')).toBeNull();
     expect(jalaliToGregorianDateKey('invalid')).toBeNull();
+  });
+
+  it('computes Jalali year and dynamic practice years from bar admission', () => {
+    expect(getJalaliYear(new Date('2026-03-20T21:00:00.000Z'))).toBe(1405);
+    expect(
+      getPracticeYears(BAR_ADMISSION_JALALI_YEAR, new Date('2026-12-15T10:00:00.000Z')),
+    ).toBe(15);
   });
 });
