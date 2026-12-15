@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ArrowLeft, Phone } from 'lucide-vue-next';
+import { ArrowLeft, MessageSquare, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
+  buildWhatsappHref,
   formatPhoneDisplay,
   getCategoryCtaCopy,
 } from '~/core/ctaContent';
@@ -38,6 +39,7 @@ const resolvedLawyerTitle = computed(
 const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
+const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
@@ -63,22 +65,33 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
           <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ copy.sub }}</p>
         </div>
 
-        <div class="flex flex-col gap-3 pt-1 sm:flex-row">
+        <div class="flex flex-col flex-wrap gap-2.5 pt-1 sm:flex-row">
           <a
             :href="eitaaHref"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
             @click="emit('trackCta', 'eitaa', placement)"
           >
             <UiEitaaIcon class="h-4 w-4 text-accent" />
-            <span>ارسال مدارک و گفتگو در ایتا</span>
+            <span>گفتگو در ایتا</span>
             <ArrowLeft class="h-4 w-4" />
           </a>
 
           <a
+            :href="whatsappHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
+            @click="emit('trackCta', 'whatsapp', placement)"
+          >
+            <MessageSquare class="h-4 w-4 text-secondary" />
+            <span>واتساپ</span>
+          </a>
+
+          <a
             :href="phoneHref"
-            class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-5 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
             @click="emit('trackCta', 'phone', placement)"
           >
             <Phone class="h-4 w-4 text-accent" />

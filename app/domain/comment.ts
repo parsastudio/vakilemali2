@@ -12,6 +12,7 @@ export const PublicCommentDtoSchema = z.object({
   authorName: z.string(),
   content: z.string(),
   createdAt: z.string(),
+  isOfficialReply: z.boolean().optional(),
 });
 export type PublicCommentDto = z.infer<typeof PublicCommentDtoSchema>;
 

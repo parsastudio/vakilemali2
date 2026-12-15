@@ -156,119 +156,138 @@ onBeforeUnmount(() => {
 
 <template>
   <UiPageErrorBoundary>
-    <div v-if="post" class="w-full pb-24">
-      <article class="mx-auto w-full max-w-3xl px-4 pt-10 pb-8 sm:px-6 md:pt-14">
-        <header class="mb-10">
-          <nav aria-label="مسیر صفحه" class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <NuxtLink to="/" class="transition-colors hover:text-primary">صفحه اصلی</NuxtLink>
-            <ChevronLeft class="h-3.5 w-3.5" />
-            <NuxtLink to="/articles" class="transition-colors hover:text-primary">مقالات</NuxtLink>
-            <template v-if="primaryCategory">
-              <ChevronLeft class="h-3.5 w-3.5" />
-              <NuxtLink
-                :to="`/articles?category=${primaryCategory.slug}`"
-                class="font-bold text-accent-text transition-colors hover:text-primary"
+    <div v-if="post" class="w-full pb-28 lg:pb-16">
+      <div class="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 md:pt-14">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+          <div class="min-w-0 lg:col-span-8">
+            <article class="max-w-3xl">
+              <header class="mb-8">
+                <nav aria-label="مسیر صفحه" class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <NuxtLink to="/" class="transition-colors hover:text-primary">صفحه اصلی</NuxtLink>
+                  <ChevronLeft class="h-3.5 w-3.5" />
+                  <NuxtLink to="/articles" class="transition-colors hover:text-primary">مقالات</NuxtLink>
+                  <template v-if="primaryCategory">
+                    <ChevronLeft class="h-3.5 w-3.5" />
+                    <NuxtLink
+                      :to="`/articles?category=${primaryCategory.slug}`"
+                      class="font-bold text-accent-text transition-colors hover:text-primary"
+                    >
+                      {{ primaryCategory.name }}
+                    </NuxtLink>
+                  </template>
+                </nav>
+
+                <h1 class="mb-5 text-2xl font-bold leading-[1.4] text-primary sm:text-3xl md:text-4xl">
+                  {{ post.title }}
+                </h1>
+
+                <div class="flex flex-wrap items-center gap-4 border-y border-border py-3.5 text-xs text-muted-foreground sm:text-sm">
+                  <div class="flex items-center gap-1.5 font-medium text-foreground">
+                    <User class="h-4 w-4 text-accent" />
+                    <span>{{ config.public.lawyerName }} (وکیل پایه یک)</span>
+                  </div>
+
+                  <span class="h-3.5 w-px bg-border" />
+
+                  <div class="flex items-center gap-1.5">
+                    <CalendarDays class="h-4 w-4" />
+                    <time :datetime="displayDate">{{ isUpdated ? 'به‌روزرسانی' : 'انتشار' }}: {{ formattedDate }}</time>
+                  </div>
+
+                  <span class="h-3.5 w-px bg-border" />
+
+                  <div class="flex items-center gap-1.5">
+                    <Clock class="h-4 w-4 text-accent" />
+                    <span>مطالعه: {{ toPersianDigits(readingMinutes) }} دقیقه</span>
+                  </div>
+                </div>
+              </header>
+
+              <div v-if="post.thumbnail" class="mb-8 overflow-hidden rounded-2xl border border-border bg-surface-subtle">
+                <div class="relative aspect-[16/9] w-full">
+                  <UiAppImage
+                    :src="post.thumbnail"
+                    :alt="post.title"
+                    priority
+                    img-class="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <BlogLazyVideoEmbed v-if="post.videoLink" :embed-html="post.videoLink" />
+
+              <div class="lg:hidden">
+                <BlogTableOfContents :items="processed.toc" variant="inline" />
+              </div>
+
+              <div class="article-prose" v-html="processed.html" />
+
+              <div
+                v-if="secondaryTerms.length > 0"
+                class="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"
               >
-                {{ primaryCategory.name }}
-              </NuxtLink>
-            </template>
-          </nav>
+                <FolderOpen class="h-3.5 w-3.5 text-accent" />
+                <span>سایر موضوعات مرتبط:</span>
+                <NuxtLink
+                  v-for="cat in secondaryTerms"
+                  :key="cat.id"
+                  :to="`/articles?category=${cat.slug}`"
+                  class="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                >
+                  {{ cat.name }}
+                </NuxtLink>
+              </div>
+            </article>
 
-          <h1 class="mb-6 text-2xl font-bold leading-[1.4] text-primary sm:text-3xl md:text-4xl">
-            {{ post.title }}
-          </h1>
-
-          <div class="flex flex-wrap items-center gap-4 border-y border-border py-3.5 text-xs text-muted-foreground sm:text-sm">
-            <div class="flex items-center gap-1.5 font-medium text-foreground">
-              <User class="h-4 w-4 text-accent" />
-              <span>{{ config.public.lawyerName }} (وکیل پایه یک)</span>
+            <div class="max-w-3xl">
+              <CtaConsultationCta
+                :phone-number="config.public.lawyerPhone"
+                :eitaa-id="config.public.eitaaId"
+                :lawyer-name="config.public.lawyerName"
+                :category-slug="primaryCategory?.slug"
+                placement="article_cta"
+                @track-cta="analytics.trackCta"
+              />
             </div>
 
-            <span class="h-3.5 w-px bg-border" />
+            <div class="mt-12 max-w-3xl space-y-14">
+              <section v-if="relatedPosts.length > 0" class="border-t border-border pt-10">
+                <h2 class="mb-6 text-xl font-bold text-primary">نوشتارهای مرتبط</h2>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <BlogPostCard
+                    v-for="rel in relatedPosts"
+                    :key="rel.id"
+                    :post="rel"
+                    variant="compact"
+                  />
+                </div>
+              </section>
 
-            <div class="flex items-center gap-1.5">
-              <CalendarDays class="h-4 w-4" />
-              <time :datetime="displayDate">{{ isUpdated ? 'به‌روزرسانی' : 'انتشار' }}: {{ formattedDate }}</time>
-            </div>
-
-            <span class="h-3.5 w-px bg-border" />
-
-            <div class="flex items-center gap-1.5">
-              <Clock class="h-4 w-4 text-accent" />
-              <span>مطالعه: {{ toPersianDigits(readingMinutes) }} دقیقه</span>
+              <CommentsCommentSection
+                :comments="commentTree"
+                :total-count="commentsTotalCount"
+                :is-loading="isCommentsLoading"
+                :error="commentsErrorMessage"
+                :is-submitting="commentsAction.isSubmitting.value"
+                :submit-message="commentsAction.submitMessage.value"
+                @retry="refreshComments"
+                @submit="commentsAction.submitComment"
+                @clear-feedback="commentsAction.clearSubmitMessage"
+              />
             </div>
           </div>
-        </header>
 
-        <div v-if="post.thumbnail" class="mb-10 flex w-full justify-center">
-          <div class="relative aspect-square w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle">
-            <UiAppImage
-              :src="post.thumbnail"
-              :alt="post.title"
-              priority
-              img-class="h-full w-full object-cover"
+          <div class="hidden lg:sticky lg:top-24 lg:col-span-4 lg:block">
+            <BlogArticleSidebar
+              :toc-items="processed.toc"
+              :phone-number="config.public.lawyerPhone"
+              :eitaa-id="config.public.eitaaId"
+              :lawyer-name="config.public.lawyerName"
+              :category-slug="primaryCategory?.slug"
+              @track-cta="analytics.trackCta"
             />
           </div>
         </div>
-
-        <BlogLazyVideoEmbed v-if="post.videoLink" :embed-html="post.videoLink" />
-
-        <BlogTableOfContents :items="processed.toc" />
-
-        <div class="article-prose" v-html="processed.html" />
-
-        <div
-          v-if="secondaryTerms.length > 0"
-          class="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground"
-        >
-          <FolderOpen class="h-3.5 w-3.5 text-accent" />
-          <span>سایر موضوعات مرتبط:</span>
-          <NuxtLink
-            v-for="cat in secondaryTerms"
-            :key="cat.id"
-            :to="`/articles?category=${cat.slug}`"
-            class="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
-          >
-            {{ cat.name }}
-          </NuxtLink>
-        </div>
-      </article>
-
-      <div class="mx-auto w-full max-w-3xl px-4 sm:px-6">
-        <CtaConsultationCta
-          :phone-number="config.public.lawyerPhone"
-          :eitaa-id="config.public.eitaaId"
-          :lawyer-name="config.public.lawyerName"
-          :category-slug="primaryCategory?.slug"
-          placement="article_cta"
-          @track-cta="analytics.trackCta"
-        />
-      </div>
-
-      <div class="mx-auto mt-12 w-full max-w-3xl space-y-14 px-4 sm:px-6">
-        <section v-if="relatedPosts.length > 0" class="border-t border-border pt-10">
-          <h2 class="mb-6 text-xl font-bold text-primary">نوشتارهای مرتبط</h2>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <BlogPostCard
-              v-for="rel in relatedPosts"
-              :key="rel.id"
-              :post="rel"
-              variant="compact"
-            />
-          </div>
-        </section>
-
-        <CommentsCommentSection
-          :comments="commentTree"
-          :total-count="commentsTotalCount"
-          :is-loading="isCommentsLoading"
-          :error="commentsErrorMessage"
-          :is-submitting="commentsAction.isSubmitting.value"
-          :submit-message="commentsAction.submitMessage.value"
-          @retry="refreshComments"
-          @submit="commentsAction.submitComment"
-          @clear-feedback="commentsAction.clearSubmitMessage"
-        />
       </div>
 
       <CtaFloatingCta
@@ -280,6 +299,5 @@ onBeforeUnmount(() => {
         @track-cta="analytics.trackCta"
       />
     </div>
-
   </UiPageErrorBoundary>
 </template>

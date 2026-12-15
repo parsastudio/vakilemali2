@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Reply, User } from 'lucide-vue-next';
+import { Reply, ShieldCheck, User } from 'lucide-vue-next';
 import type { CommentSubmitPayload } from '~/composables/usePostComments';
 import type { CommentTreeNode } from '~/domain/comment';
 
@@ -22,15 +22,35 @@ const isReplyingHere = computed(() => props.activeReplyId === props.comment.id);
 
 <template>
   <div
-    class="rounded-xl border border-border bg-surface p-5"
-    :class="comment.parentId ? 'mr-4 border-r-2 border-r-accent bg-surface-subtle/50 sm:mr-8' : ''"
+    class="rounded-xl border p-5"
+    :class="
+      comment.isOfficialReply
+        ? 'mr-4 border-accent/50 border-r-2 border-r-accent bg-accent/5 sm:mr-8'
+        : comment.parentId
+          ? 'mr-4 border-border border-r-2 border-r-primary/40 bg-surface-subtle/50 sm:mr-8'
+          : 'border-border bg-surface'
+    "
   >
-    <div class="mb-3 flex items-center justify-between border-b border-border pb-2.5">
-      <div class="flex items-center gap-2">
-        <div class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <User class="h-4 w-4" />
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          class="flex h-8 w-8 items-center justify-center rounded-full"
+          :class="
+            comment.isOfficialReply
+              ? 'bg-primary text-accent'
+              : 'bg-primary/10 text-primary'
+          "
+        >
+          <ShieldCheck v-if="comment.isOfficialReply" class="h-4 w-4" />
+          <User v-else class="h-4 w-4" />
         </div>
         <strong class="text-sm font-bold text-primary">{{ comment.authorName }}</strong>
+        <span
+          v-if="comment.isOfficialReply"
+          class="rounded-md border border-accent/40 bg-surface px-2 py-0.5 text-[11px] font-bold text-accent-text"
+        >
+          پاسخ وکیل پایه یک
+        </span>
       </div>
       <span class="text-xs text-muted-foreground">
         {{ formatJalaliDate(comment.createdAt, { format: 'long' }) }}

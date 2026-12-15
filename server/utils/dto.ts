@@ -96,6 +96,7 @@ export function toPublicCommentDto(row: {
   authorName: string;
   content: string;
   createdAt: Date | string;
+  isOfficialReply?: boolean;
 }): PublicCommentDto {
   return {
     id: row.id,
@@ -103,5 +104,6 @@ export function toPublicCommentDto(row: {
     authorName: row.authorName,
     content: row.content,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+    isOfficialReply: Boolean(row.isOfficialReply),
   };
 }
