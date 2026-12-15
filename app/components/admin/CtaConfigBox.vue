@@ -99,14 +99,25 @@ const statusBadge = computed(() => {
 });
 
 function updateField(key: keyof CtaConfig, rawValue: string): void {
-  const next: CtaConfig = { ...(props.modelValue ?? {}) };
-  if (rawValue.trim()) {
-    next[key] = rawValue;
-  } else {
-    delete next[key];
+  const current = props.modelValue ?? {};
+  const next: CtaConfig = {};
+  const fields: ReadonlyArray<keyof CtaConfig> = [
+    'hook',
+    'inlineTitle',
+    'inlineSub',
+    'title',
+    'sub',
+    'whatsappText',
+  ];
+
+  for (const field of fields) {
+    const value = field === key ? rawValue : current[field];
+    if (typeof value === 'string' && value.trim().length > 0) {
+      next[field] = value;
+    }
   }
-  const hasAny = Object.values(next).some((v) => typeof v === 'string' && v.trim().length > 0);
-  emit('update:modelValue', hasAny ? next : null);
+
+  emit('update:modelValue', Object.keys(next).length > 0 ? next : null);
 }
 
 function resetOverrides(): void {
