@@ -14,6 +14,7 @@ import {
   formatPhoneDisplay,
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
+import { buildCanonicalUrl } from '~/core/routeUtils';
 import {
   CONTACT_SUBJECT_LABELS,
   ContactSubjectSchema,
@@ -22,11 +23,31 @@ import {
 
 const config = useRuntimeConfig();
 const route = useRoute();
+const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
+const contactCanonical = buildCanonicalUrl(siteUrl, '/contact');
+const contactTitle = 'تماس با ما و دریافت مشاوره حقوقی | وکیل مالی';
+const contactDescription =
+  'ارتباط مستقیم تلفنی، واتساپ، ایتا و ثبت درخواست مشاوره حقوقی تخصصی با مرضیه توانگر، وکیل پایه یک دادگستری در تهران.';
+const contactOgImage = `${siteUrl}/lawyer-full.jpg`;
 
 useSeoMeta({
-  title: 'تماس با ما و دریافت مشاوره حقوقی | وکیل مالی',
-  description:
-    'ارتباط مستقیم تلفنی، واتساپ، ایتا و ثبت درخواست مشاوره حقوقی تخصصی با مرضیه توانگر، وکیل پایه یک دادگستری در تهران.',
+  title: contactTitle,
+  description: contactDescription,
+  ogTitle: contactTitle,
+  ogDescription: contactDescription,
+  ogUrl: contactCanonical,
+  ogSiteName: config.public.siteName,
+  ogLocale: 'fa_IR',
+  ogType: 'website',
+  ogImage: contactOgImage,
+  twitterCard: 'summary_large_image',
+  twitterTitle: contactTitle,
+  twitterDescription: contactDescription,
+  twitterImage: contactOgImage,
+});
+
+useHead({
+  link: [{ rel: 'canonical', href: contactCanonical }],
 });
 
 function resolveInitialSubject(raw: unknown): ContactSubject {

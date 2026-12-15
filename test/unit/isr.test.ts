@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildCanonicalUrl, resolveTrailingSlashRedirect } from '~/core/routeUtils';
 import { classifyPublicPageForIsr, hashCacheSegment } from '#server/utils/isrKeys';
 
 describe('server/utils/isrKeys', () => {
@@ -33,5 +34,28 @@ describe('server/utils/isrKeys', () => {
     const archiveB = classifyPublicPageForIsr('/articles', new URLSearchParams('category=amlak'));
     expect(archiveA).toBe(archiveB);
     expect(archiveA).toMatch(/^page:articles:/);
+  });
+
+  it('resolves trailing-slash 301 redirects and canonical URLs cleanly', () => {
+    expect(resolveTrailingSlashRedirect('/', '', {})).toBeNull();
+    expect(resolveTrailingSlashRedirect('/admin/', '', {})).toBeNull();
+    expect(resolveTrailingSlashRedirect('/about-us/', '', {})).toBe('/about-us');
+    expect(resolveTrailingSlashRedirect('/articles/', '?category=amlak&page=2', {})).toBe(
+      '/articles?category=amlak&page=2',
+    );
+    expect(
+      resolveTrailingSlashRedirect('/articles/old-slug/', '', {
+        '/articles/old-slug': '/new-slug',
+      }),
+    ).toBe('/new-slug');
+
+    expect(buildCanonicalUrl('https://vakilemali.com/', '/')).toBe('https://vakilemali.com');
+    expect(
+      buildCanonicalUrl('https://vakilemali.com', '/articles', {
+        category: 'amlak',
+        page: 2,
+        utm_source: undefined,
+      }),
+    ).toBe('https://vakilemali.com/articles?category=amlak&page=2');
   });
 });

@@ -1,28 +1,53 @@
 <script setup lang="ts">
 import {
+  ArrowLeft,
   Briefcase,
   ChevronLeft,
   FileText,
   Gavel,
   MapPin,
   Phone,
-  PhoneCall,
   Users,
 } from 'lucide-vue-next';
-import { buildPhoneHref, formatPhoneDisplay, OFFICE_ADDRESS } from '~/core/ctaContent';
+import {
+  buildEitaaHref,
+  buildPhoneHref,
+  formatPhoneDisplay,
+  OFFICE_ADDRESS,
+} from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
+import { buildCanonicalUrl } from '~/core/routeUtils';
 import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
 const practiceYears = getPracticeYears();
+const showHeroPhone = ref(false);
+
+const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
+const aboutCanonical = buildCanonicalUrl(siteUrl, '/about-us');
+const aboutTitle = 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر';
+const aboutDescription = `موسسه حقوقی وکیل مالی با ${toPersianDigits(practiceYears)} سال سابقه وکالت تخصصی مرضیه توانگر در دعاوی ملکی، چک و سفته، قراردادها و انحصار وراثت.`;
+const aboutOgImage = `${siteUrl}/lawyer-full.jpg`;
 
 useSeoMeta({
-  title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
-  description: `موسسه حقوقی وکیل مالی با ${toPersianDigits(practiceYears)} سال سابقه وکالت تخصصی مرضیه توانگر در دعاوی ملکی، چک و سفته، قراردادها و انحصار وراثت.`,
+  title: aboutTitle,
+  description: aboutDescription,
+  ogTitle: aboutTitle,
+  ogDescription: aboutDescription,
+  ogUrl: aboutCanonical,
+  ogSiteName: config.public.siteName,
+  ogLocale: 'fa_IR',
+  ogType: 'website',
+  ogImage: aboutOgImage,
+  twitterCard: 'summary_large_image',
+  twitterTitle: aboutTitle,
+  twitterDescription: aboutDescription,
+  twitterImage: aboutOgImage,
 });
 
 useHead(() => ({
+  link: [{ rel: 'canonical', href: aboutCanonical }],
   script: [
     {
       type: 'application/ld+json',
@@ -65,15 +90,50 @@ const specialties = [
             وکیل پایه یک دادگستری.
           </p>
 
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a
-              :href="buildPhoneHref(config.public.lawyerPhone)"
-              class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-              @click="analytics.trackCta('phone', 'about_hero')"
-            >
-              <PhoneCall class="h-4 w-4 text-accent" />
-              <span>تماس مستقیم ({{ formatPhoneDisplay(config.public.lawyerPhone) }})</span>
-            </a>
+          <div class="space-y-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a
+                :href="buildEitaaHref(config.public.eitaaId)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+                @click="analytics.trackCta('eitaa', 'about_hero')"
+              >
+                <UiEitaaIcon class="h-4 w-4 text-accent" />
+                <span>ارسال مدارک در ایتا</span>
+                <ArrowLeft class="h-4 w-4" />
+              </a>
+
+              <NuxtLink
+                to="/contact"
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-6 py-3.5 text-sm font-bold text-primary transition-colors hover:border-primary"
+              >
+                <span>ثبت درخواست بررسی پرونده</span>
+              </NuxtLink>
+            </div>
+
+            <div>
+              <button
+                v-if="!showHeroPhone"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
+                @click="showHeroPhone = true"
+              >
+                <Phone class="h-3.5 w-3.5 text-accent" />
+                <span>هماهنگی تلفنی وقت مشاوره (ساعات اداری)</span>
+              </button>
+
+              <a
+                v-else
+                :href="buildPhoneHref(config.public.lawyerPhone)"
+                dir="ltr"
+                class="inline-flex items-center gap-2 text-sm font-bold tabular-nums text-primary hover:text-accent-text"
+                @click="analytics.trackCta('phone', 'about_hero')"
+              >
+                <Phone class="h-4 w-4 text-accent" />
+                <span>{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
+              </a>
+            </div>
           </div>
         </div>
 

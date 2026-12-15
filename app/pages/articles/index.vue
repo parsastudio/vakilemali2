@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { ChevronDown, Search } from 'lucide-vue-next';
 import { LEGAL_SERVICES } from '~/core/ctaContent';
+import { buildCanonicalUrl } from '~/core/routeUtils';
 import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
 import type { ArchivePostsDto, PostSort } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
-
-useSeoMeta({
-  title: 'وبلاگ وکیل مالی | جدیدترین مقالات حقوقی',
-  description:
-    'جدیدترین مقالات حقوقی در حوزه مالیات، طلاق و خانواده، چک و سفته، ارث و میراث، دعاوی کیفری و قراردادها به قلم وکلای پایه یک دادگستری.',
-});
 
 const config = useRuntimeConfig();
 const route = useRoute();
@@ -27,6 +22,42 @@ const currentSort = computed<PostSort>(() => {
   const s = route.query.sort;
   return s === 'popular' || s === 'random' ? s : 'newest';
 });
+
+const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
+const archiveCanonicalUrl = computed(() =>
+  currentSort.value === 'random'
+    ? buildCanonicalUrl(siteUrl, '/articles')
+    : buildCanonicalUrl(siteUrl, '/articles', {
+        category: currentCategory.value,
+        sort: currentSort.value === 'popular' ? 'popular' : '',
+        page: currentPage.value > 1 ? currentPage.value : '',
+      }),
+);
+const archiveTitle = 'آرشیو مقالات و رویه‌های قضایی | وکیل مالی';
+const archiveDescription =
+  'جدیدترین مقالات حقوقی در حوزه چک و سفته، املاک، قراردادها، ارث و میراث، دعاوی کیفری و خانواده به قلم وکلای پایه یک دادگستری.';
+const archiveOgImage = `${siteUrl}/lawyer-full.jpg`;
+
+useSeoMeta({
+  title: archiveTitle,
+  description: archiveDescription,
+  robots: () => (currentSort.value === 'random' ? 'noindex, follow' : 'index, follow'),
+  ogTitle: archiveTitle,
+  ogDescription: archiveDescription,
+  ogUrl: () => archiveCanonicalUrl.value,
+  ogSiteName: config.public.siteName,
+  ogLocale: 'fa_IR',
+  ogType: 'website',
+  ogImage: archiveOgImage,
+  twitterCard: 'summary_large_image',
+  twitterTitle: archiveTitle,
+  twitterDescription: archiveDescription,
+  twitterImage: archiveOgImage,
+});
+
+useHead(() => ({
+  link: [{ rel: 'canonical', href: archiveCanonicalUrl.value }],
+}));
 
 const { data: termsData } = await useFetch<{ terms: TermPublicDto[] }>('/api/terms', {
   key: 'public-terms',

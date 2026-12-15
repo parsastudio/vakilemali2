@@ -1,22 +1,17 @@
 <script setup lang="ts">
-import { Menu, Phone, Search } from 'lucide-vue-next';
-import { buildPhoneHref, formatPhoneDisplay, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import { FileText, Menu, Search } from 'lucide-vue-next';
+import { PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 
-const props = defineProps<{
+defineProps<{
   siteName: string;
   lawyerName: string;
-  lawyerPhone: string;
   currentPath: string;
 }>();
 
 const emit = defineEmits<{
   openSearch: [];
   openMenu: [];
-  trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
-
-const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
 </script>
 
 <template>
@@ -67,16 +62,15 @@ const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
           <Search class="h-4 w-4" />
         </button>
 
-        <a
-          :href="buildPhoneHref(lawyerPhone)"
-          aria-label="تماس مستقیم با دفتر"
+        <NuxtLink
+          to="/contact"
+          aria-label="ارسال مدارک و درخواست بررسی پرونده"
           class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:h-auto sm:gap-2 sm:px-4 sm:py-2.5"
-          @click="emit('trackCta', 'phone', 'header')"
         >
-          <Phone class="h-3.5 w-3.5 text-accent" />
-          <span class="sm:hidden">تماس</span>
-          <span dir="ltr" class="hidden tabular-nums sm:inline">{{ formattedPhone }}</span>
-        </a>
+          <FileText class="h-3.5 w-3.5 text-accent" />
+          <span class="sm:hidden">بررسی پرونده</span>
+          <span class="hidden sm:inline">ارسال مدارک و مشاوره</span>
+        </NuxtLink>
 
         <button
           type="button"

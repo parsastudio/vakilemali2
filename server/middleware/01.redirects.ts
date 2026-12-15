@@ -1,4 +1,8 @@
-import { isBypassedRoutePath, safeDecodeUriComponent } from '~/core/routeUtils';
+import {
+  isBypassedRoutePath,
+  resolveTrailingSlashRedirect,
+  safeDecodeUriComponent,
+} from '~/core/routeUtils';
 
 const LEGACY_BRAND_ASSET_REDIRECTS: Record<string, string> = {
   '/uploads/logo.webp': '/logo.svg',
@@ -13,7 +17,8 @@ const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
 };
 
 export default defineEventHandler(async (event) => {
-  const rawPath = getRequestURL(event).pathname;
+  const requestUrl = getRequestURL(event);
+  const rawPath = requestUrl.pathname;
   const brandAssetTarget = LEGACY_BRAND_ASSET_REDIRECTS[rawPath];
   if (brandAssetTarget) {
     return sendRedirect(event, brandAssetTarget, 301);
@@ -21,6 +26,15 @@ export default defineEventHandler(async (event) => {
 
   if (isBypassedRoutePath(rawPath)) {
     return;
+  }
+
+  const trailingSlashTarget = resolveTrailingSlashRedirect(
+    rawPath,
+    requestUrl.search,
+    LEGACY_STATIC_REDIRECTS,
+  );
+  if (trailingSlashTarget) {
+    return sendRedirect(event, trailingSlashTarget, 301);
   }
 
   const decodedPath = safeDecodeUriComponent(rawPath);

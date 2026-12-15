@@ -10,7 +10,10 @@ export default defineEventHandler((event) => {
     'Allow: /',
     'Disallow: /admin/',
     'Disallow: /login',
-    'Disallow: /*?*',
+    'Disallow: /*?*sort=random*',
+    'Disallow: /*?*q=*',
+    'Disallow: /*?*utm_*',
+    'Disallow: /*?*gclid=*',
     `Sitemap: ${baseUrl}/sitemap.xml`,
     '',
   ].join('\n');

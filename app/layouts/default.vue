@@ -32,11 +32,9 @@ function handleCloseSearch(): void {
     <LayoutSiteHeader
       :site-name="config.public.siteName"
       :lawyer-name="config.public.lawyerName"
-      :lawyer-phone="config.public.lawyerPhone"
       :current-path="route.path"
       @open-search="isSearchOpen = true"
       @open-menu="isMobileMenuOpen = true"
-      @track-cta="analytics.trackCta"
     />
 
     <LayoutMobileDrawer

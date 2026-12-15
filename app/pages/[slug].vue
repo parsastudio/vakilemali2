@@ -136,10 +136,12 @@ useHead(() => ({
     : [],
 }));
 
-const { setEditPostId } = useCurrentEditPost();
+const { editPostId, setEditPostId } = useCurrentEditPost();
 const analytics = useAnalytics();
 const inquiry = useContactInquiry();
 const postIdRef = computed(() => post.value?.id ?? null);
+let mountedArticlePath: string | null = null;
+let mountedPostId: number | null = null;
 
 const isTriageOpen = ref(false);
 const triagePlacement = ref<CtaPlacement>('article_cta');
@@ -194,8 +196,10 @@ const commentsAction = usePostComments(postIdRef);
 
 onMounted(() => {
   if (post.value?.id) {
+    mountedArticlePath = route.path;
+    mountedPostId = post.value.id;
     setEditPostId(post.value.id);
-    analytics.setActiveArticle(route.path, post.value.id);
+    analytics.setActiveArticle(mountedArticlePath, post.value.id);
   }
   if (typeof IntersectionObserver !== 'undefined') {
     ctaVisibilityObserver = new IntersectionObserver(
@@ -222,8 +226,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   ctaVisibilityObserver?.disconnect();
-  setEditPostId(null);
-  analytics.setActiveArticle(route.path, null);
+  if (mountedPostId !== null && editPostId.value === mountedPostId) {
+    setEditPostId(null);
+  }
+  if (mountedArticlePath) {
+    analytics.setActiveArticle(mountedArticlePath, null);
+  }
 });
 </script>
 

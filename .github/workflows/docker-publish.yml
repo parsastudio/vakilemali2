@@ -139,7 +139,7 @@ jobs:
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             docker compose pull web
+            rm -rf "$TARGET_DIR/storage/isr-cache"/*
             docker compose up -d --no-build --remove-orphans
 
-            rm -rf "$TARGET_DIR/storage/isr-cache"/*
             docker image prune -f >/dev/null 2>&1 || true
