@@ -25,8 +25,8 @@ export function buildBlogPostingJsonLd(
   config: SiteSchemaConfig,
 ): Record<string, unknown> {
   const postUrl = toAbsoluteUrl(config.siteUrl, `/${encodeURI(post.slug)}`, '/');
-  const imageUrl = toAbsoluteUrl(config.siteUrl, post.thumbnail, '/logo.webp');
-  const logoUrl = toAbsoluteUrl(config.siteUrl, '/logo.webp', '/logo.webp');
+  const imageUrl = toAbsoluteUrl(config.siteUrl, post.thumbnail, '/lawyer-full.jpg');
+  const logoUrl = toAbsoluteUrl(config.siteUrl, '/logo.svg', '/logo.svg');
   const description = post.excerpt?.trim() || stripHtmlToText(post.content, 160) || post.title;
   const primaryTerm = terms[0];
 
@@ -121,7 +121,7 @@ export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string
         '@id': `${cleanBase}/#organization`,
         name: `موسسه حقوقی ${config.siteName}`,
         url: cleanBase,
-        logo: `${cleanBase}/logo.webp`,
+        logo: `${cleanBase}/logo.svg`,
         image: `${cleanBase}/lawyer-full.jpg`,
         description: 'مرکز تخصصی دعاوی ملکی، مالی و ارث در تهران',
         telephone: e164Phone,

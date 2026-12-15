@@ -25,6 +25,11 @@ export default defineNuxtConfig({
       },
       link: [
         {
+          rel: 'icon',
+          type: 'image/svg+xml',
+          href: '/logo.svg',
+        },
+        {
           rel: 'preload',
           as: 'font',
           type: 'font/woff2',
@@ -63,7 +68,7 @@ export default defineNuxtConfig({
         'Referrer-Policy': 'strict-origin-when-cross-origin',
       },
     },
-    '/logo.webp': {
+    '/logo.svg': {
       headers: { 'Cache-Control': 'public, max-age=2592000' },
     },
     '/lawyer-full.jpg': {

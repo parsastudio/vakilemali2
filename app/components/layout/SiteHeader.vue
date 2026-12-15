@@ -25,7 +25,7 @@ const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
       <NuxtLink to="/" aria-label="صفحه اصلی" class="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle p-1 sm:h-11 sm:w-11">
           <UiAppImage
-            src="/logo.webp"
+            src="/logo.svg"
             :alt="`لوگو ${siteName}`"
             priority
             img-class="h-full w-full object-contain"

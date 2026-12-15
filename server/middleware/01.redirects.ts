@@ -1,7 +1,8 @@
 import { isBypassedRoutePath, safeDecodeUriComponent } from '~/core/routeUtils';
 
 const LEGACY_BRAND_ASSET_REDIRECTS: Record<string, string> = {
-  '/uploads/logo.webp': '/logo.webp',
+  '/uploads/logo.webp': '/logo.svg',
+  '/logo.webp': '/logo.svg',
   '/uploads/lawyer-full.jpg': '/lawyer-full.jpg',
   '/uploads/lawyer-avatar.webp': '/lawyer-avatar.webp',
 };
