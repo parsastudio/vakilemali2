@@ -1,6 +1,5 @@
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { buildPostgresUrlFromEnv } from './pgUrl';
 import * as schema from './schema';
 
 export type AppDatabase = PostgresJsDatabase<typeof schema>;
@@ -16,9 +15,9 @@ function resolveDatabaseUrl(): string {
     }
   }
 
-  const envUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL || buildPostgresUrlFromEnv();
+  const envUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL;
   if (!envUrl) {
-    throw new Error('رشته اتصال PostgreSQL (NUXT_DATABASE_URL یا POSTGRES_PASSWORD) تنظیم نشده است.');
+    throw new Error('رشته اتصال PostgreSQL (NUXT_DATABASE_URL) تنظیم نشده است.');
   }
   return envUrl;
 }

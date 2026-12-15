@@ -113,7 +113,7 @@ jobs:
           script: |
             set -eu
             TARGET_DIR="${DEPLOY_PATH:-/home/next/vakilemali2}"
-            mkdir -p "$TARGET_DIR/storage/uploads" "$TARGET_DIR/storage/isr-cache" "$TARGET_DIR/backups"
+            mkdir -p "$TARGET_DIR/storage/uploads" "$TARGET_DIR/storage/isr-cache"
             cd "$TARGET_DIR"
 
             if [ ! -f .env ]; then

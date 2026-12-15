@@ -191,7 +191,7 @@ async function runMigrationBackup(): Promise<void> {
     if (shouldApply) {
       const pgUrl = resolveCliDatabaseUrl();
       if (!pgUrl) {
-        throw new Error('برای اجرای مستقیم (--apply)، مقدار NUXT_DATABASE_URL یا POSTGRES_PASSWORD باید تنظیم شده باشد.');
+        throw new Error('برای اجرای مستقیم (--apply)، مقدار NUXT_DATABASE_URL باید تنظیم شده باشد.');
       }
       console.log('Applying generated SQL backup to target PostgreSQL database...');
       const pgClient = postgres(pgUrl, { max: 1 });
