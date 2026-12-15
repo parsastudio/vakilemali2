@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { normalizePhoneNumber } from '~/core/normalize';
-import { AnalyticsSourceSchema } from '~/domain/analytics';
+import { AnalyticsSourceSchema, CtaPlacementSchema } from '~/domain/analytics';
 import { normalizedInputSchema, normalizedTextSchema } from '~/domain/common';
 
 export const ContactSubjectSchema = z.enum([
@@ -45,6 +45,7 @@ export const CreateInquiryInputSchema = z.object({
   ),
   sourcePostId: z.coerce.number().int().positive().nullable().optional().default(null),
   sourceChannel: AnalyticsSourceSchema.nullable().optional().default(null),
+  placement: CtaPlacementSchema.nullable().optional().default(null),
 });
 
 export const InquiryCreatedDtoSchema = z.object({

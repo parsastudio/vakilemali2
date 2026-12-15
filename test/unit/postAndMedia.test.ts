@@ -32,15 +32,19 @@ describe('core/postDirtyCheck', () => {
         videoLink: null,
         redirectUrl: null,
         categoryIds: [1, 3, 1],
+        ctaMode: 'auto',
+        ctaOverride: null,
       }),
     ).toBe(false);
   });
 
-  it('returns true when categories or scalar fields change', () => {
+  it('returns true when categories, scalar fields, or CTA fields change', () => {
     expect(
       hasPostChanged(basePost, {
         ...basePost,
         categoryIds: [1, 2],
+        ctaMode: 'auto',
+        ctaOverride: null,
       }),
     ).toBe(true);
 
@@ -48,6 +52,24 @@ describe('core/postDirtyCheck', () => {
       hasPostChanged(basePost, {
         ...basePost,
         status: 'draft',
+        ctaMode: 'auto',
+        ctaOverride: null,
+      }),
+    ).toBe(true);
+
+    expect(
+      hasPostChanged(basePost, {
+        ...basePost,
+        ctaMode: 'early_stage',
+        ctaOverride: null,
+      }),
+    ).toBe(true);
+
+    expect(
+      hasPostChanged(basePost, {
+        ...basePost,
+        ctaMode: 'auto',
+        ctaOverride: { hook: 'تیتر جدید' },
       }),
     ).toBe(true);
   });

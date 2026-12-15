@@ -6,6 +6,7 @@ import {
   PaginationMetaSchema,
 } from '~/domain/common';
 import { CommentStatusSchema } from '~/domain/commentAdmin';
+import { CtaConfigSchema, CtaModeSchema, NullableCtaConfigSchema } from '~/domain/cta';
 
 export const AdminPostStatusSchema = z.enum(['published', 'draft', 'archived']);
 export type AdminPostStatus = z.infer<typeof AdminPostStatusSchema>;
@@ -58,6 +59,8 @@ export const AdminPostDetailDtoSchema = z.object({
   viewCount: z.number().int().nonnegative(),
   videoLink: z.string().nullable(),
   redirectUrl: z.string().nullable(),
+  ctaMode: CtaModeSchema,
+  ctaOverride: CtaConfigSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   categoryIds: z.array(z.number().int().positive()),
@@ -75,6 +78,8 @@ export const UpsertPostInputSchema = z.object({
   videoLink: optionalTrimmedSchema(),
   redirectUrl: optionalTrimmedSchema(500),
   categoryIds: z.array(z.coerce.number().int().positive()).default([]),
+  ctaMode: CtaModeSchema,
+  ctaOverride: NullableCtaConfigSchema.default(null),
 });
 export type UpsertPostInput = z.infer<typeof UpsertPostInputSchema>;
 

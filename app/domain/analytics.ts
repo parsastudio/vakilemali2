@@ -20,6 +20,8 @@ export const CtaPlacementSchema = z.enum([
   'footer',
   'mobile_drawer',
   'article_cta',
+  'article_inline',
+  'article_sidebar',
   'floating_cta',
   'home_hero',
   'home_bottom',

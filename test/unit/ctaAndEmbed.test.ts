@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildWhatsappHref,
   getCategoryCtaCopy,
   LEGAL_SERVICES,
   OFFICE_FAQS,
   OFFICE_PROCESS_STEPS,
+  resolveArticleCtaCopy,
+  resolveTermCtaSource,
 } from '~/core/ctaContent';
 import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 
@@ -36,5 +39,38 @@ describe('core/ctaContent', () => {
     expect(OFFICE_PROCESS_STEPS).toHaveLength(3);
     expect(OFFICE_FAQS.length).toBeGreaterThanOrEqual(4);
     expect(getCategoryCtaCopy('non-existent-slug')).toEqual(getCategoryCtaCopy('default'));
+  });
+
+  it('resolves hierarchical term CTA config and post overrides cleanly', () => {
+    const terms = [
+      { id: 1, slug: 'chek-bargashi', parentId: null, ctaConfig: { hook: 'چک صیادی تخصصی' } },
+      { id: 2, slug: 'chek-sayadi', parentId: 1, ctaConfig: { title: 'تیتر زیرشاخه چک صیادی' } },
+    ];
+
+    const resolvedSource = resolveTermCtaSource([terms[1]!], terms);
+    expect(resolvedSource.ctaCategorySlug).toBe('chek-bargashi');
+    expect(resolvedSource.categoryCtaConfig).toEqual({
+      hook: 'چک صیادی تخصصی',
+      title: 'تیتر زیرشاخه چک صیادی',
+    });
+
+    const finalAuto = resolveArticleCtaCopy({
+      ctaMode: 'auto',
+      categorySlug: resolvedSource.ctaCategorySlug,
+      categoryCtaConfig: resolvedSource.categoryCtaConfig,
+      ctaOverride: { hook: 'ابطال چک تضمینی' },
+      articleTitle: 'ابطال چک تضمین شده',
+    });
+    expect(finalAuto.hook).toBe('ابطال چک تضمینی');
+    expect(finalAuto.title).toBe('تیتر زیرشاخه چک صیادی');
+    expect(finalAuto.whatsappText).toContain('ابطال چک تضمین شده');
+
+    const finalGeneral = resolveArticleCtaCopy({
+      ctaMode: 'general',
+      categorySlug: 'jarayem',
+    });
+    expect(finalGeneral.title).toContain('چک');
+
+    expect(buildWhatsappHref('09002450090', 'سلام تست')).toContain('?text=');
   });
 });

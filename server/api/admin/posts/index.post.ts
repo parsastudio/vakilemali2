@@ -41,6 +41,8 @@ export default defineEventHandler(async (event) => {
         status: data.status,
         videoLink: data.videoLink,
         redirectUrl: data.redirectUrl,
+        ctaMode: data.ctaMode,
+        ctaOverride: data.ctaOverride,
         type: 'post',
       })
       .returning({ id: schema.posts.id });

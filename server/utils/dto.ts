@@ -1,5 +1,6 @@
 import type { SessionDto } from '~/domain/auth';
 import type { PublicCommentDto } from '~/domain/comment';
+import type { CtaConfig, CtaMode } from '~/domain/cta';
 import type { PostCardDto, PostDetailDto, PostSearchResultDto } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
 
@@ -60,6 +61,8 @@ export function toPostDetailDto(row: {
   excerpt: string | null;
   thumbnail: string | null;
   videoLink: string | null;
+  ctaMode?: CtaMode;
+  ctaOverride?: CtaConfig | null;
   createdAt: Date | string;
   updatedAt: Date | string;
 }): PostDetailDto {
@@ -71,6 +74,8 @@ export function toPostDetailDto(row: {
     excerpt: row.excerpt ?? null,
     thumbnail: row.thumbnail ?? null,
     videoLink: row.videoLink ?? null,
+    ctaMode: row.ctaMode ?? 'auto',
+    ctaOverride: row.ctaOverride ?? null,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
   };
@@ -81,12 +86,14 @@ export function toTermPublicDto(row: {
   name: string;
   slug: string;
   parentId: number | null;
+  ctaConfig?: CtaConfig | null;
 }): TermPublicDto {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     parentId: row.parentId ?? null,
+    ctaConfig: row.ctaConfig ?? null,
   };
 }
 

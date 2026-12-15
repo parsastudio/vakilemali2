@@ -4,6 +4,7 @@ import {
   normalizedTextSchema,
   PaginationMetaSchema,
 } from '~/domain/common';
+import { CtaConfigSchema, CtaModeSchema } from '~/domain/cta';
 import { TermPublicDtoSchema } from '~/domain/term';
 
 export const PostSortSchema = z.enum(['newest', 'popular', 'random']).default('newest');
@@ -51,6 +52,8 @@ export const PostDetailDtoSchema = z.object({
   excerpt: z.string().nullable(),
   thumbnail: z.string().nullable(),
   videoLink: z.string().nullable(),
+  ctaMode: CtaModeSchema.optional(),
+  ctaOverride: CtaConfigSchema.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -73,5 +76,7 @@ export const PostPageResponseDtoSchema = z.object({
   post: PostDetailDtoSchema.nullable(),
   terms: z.array(TermPublicDtoSchema),
   relatedPosts: z.array(PostCardDtoSchema),
+  ctaCategorySlug: z.string().nullable().default(null),
+  categoryCtaConfig: CtaConfigSchema.nullable().default(null),
 });
 export type PostPageResponseDto = z.infer<typeof PostPageResponseDtoSchema>;

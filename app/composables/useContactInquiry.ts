@@ -1,3 +1,4 @@
+import type { CtaPlacement } from '~/domain/analytics';
 import {
   CreateInquiryInputSchema,
   type ContactSubject,
@@ -9,6 +10,7 @@ export interface ContactFormState {
   phone: string;
   subject: ContactSubject;
   message: string;
+  placement?: CtaPlacement | null;
 }
 
 export function useContactInquiry() {
@@ -30,6 +32,7 @@ export function useContactInquiry() {
       ...form,
       sourcePostId: attribution.sourcePostId,
       sourceChannel: attribution.sourceChannel,
+      placement: form.placement ?? 'contact_page',
     });
     if (!parsed.success) {
       errorMessage.value = parsed.error.issues[0]?.message || 'اطلاعات فرم نامعتبر است.';

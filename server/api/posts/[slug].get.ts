@@ -1,4 +1,5 @@
 import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
+import { resolveTermCtaSource } from '~/core/ctaContent';
 import { safeDecodeUriComponent } from '~/core/routeUtils';
 import type { PostCardDto, PostPageResponseDto } from '~/domain/post';
 
@@ -23,6 +24,8 @@ export default defineEventHandler(async (event) => {
         thumbnail: schema.posts.thumbnail,
         videoLink: schema.posts.videoLink,
         redirectUrl: schema.posts.redirectUrl,
+        ctaMode: schema.posts.ctaMode,
+        ctaOverride: schema.posts.ctaOverride,
         status: schema.posts.status,
         createdAt: schema.posts.createdAt,
         updatedAt: schema.posts.updatedAt,
@@ -49,6 +52,8 @@ export default defineEventHandler(async (event) => {
         post: null,
         terms: [],
         relatedPosts: [],
+        ctaCategorySlug: null,
+        categoryCtaConfig: null,
       } satisfies PostPageResponseDto;
     }
 
@@ -56,17 +61,30 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, message: 'مقاله مورد نظر در دسترس نیست.' });
     }
 
-    const termRows = await db
-      .select({
-        id: schema.terms.id,
-        name: schema.terms.name,
-        slug: schema.terms.slug,
-        parentId: schema.terms.parentId,
-      })
-      .from(schema.terms)
-      .innerJoin(schema.postTerms, eq(schema.postTerms.termId, schema.terms.id))
-      .where(eq(schema.postTerms.postId, post.id))
-      .orderBy(schema.terms.id);
+    const [termRows, allTerms] = await Promise.all([
+      db
+        .select({
+          id: schema.terms.id,
+          name: schema.terms.name,
+          slug: schema.terms.slug,
+          parentId: schema.terms.parentId,
+          ctaConfig: schema.terms.ctaConfig,
+        })
+        .from(schema.terms)
+        .innerJoin(schema.postTerms, eq(schema.postTerms.termId, schema.terms.id))
+        .where(eq(schema.postTerms.postId, post.id))
+        .orderBy(schema.terms.id),
+      db
+        .select({
+          id: schema.terms.id,
+          slug: schema.terms.slug,
+          parentId: schema.terms.parentId,
+          ctaConfig: schema.terms.ctaConfig,
+        })
+        .from(schema.terms),
+    ]);
+
+    const { ctaCategorySlug, categoryCtaConfig } = resolveTermCtaSource(termRows, allTerms);
 
     const primaryTerm = termRows[0] ?? null;
     const relatedLimit = 4;
@@ -124,6 +142,8 @@ export default defineEventHandler(async (event) => {
       post: toPostDetailDto(post),
       terms: termRows.map(toTermPublicDto),
       relatedPosts: relatedList,
+      ctaCategorySlug,
+      categoryCtaConfig,
     } satisfies PostPageResponseDto;
   });
 });

@@ -13,6 +13,7 @@ import {
 import { normalizeSlug } from '~/core/normalize';
 import type { CommentStatus } from '~/domain/commentAdmin';
 import type { SimplePostItemDto } from '~/domain/common';
+import type { CtaConfig, CtaMode } from '~/domain/cta';
 import type { AdminPostDetailDto, AdminPostStatus } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
@@ -46,6 +47,8 @@ const form = reactive({
   videoLink: '',
   redirectUrl: '',
   categoryIds: [] as number[],
+  ctaMode: 'auto' as CtaMode,
+  ctaOverride: null as CtaConfig | null,
 });
 
 const isSubmitting = ref(false);
@@ -70,6 +73,8 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
     form.videoLink = '';
     form.redirectUrl = '';
     form.categoryIds = [];
+    form.ctaMode = 'auto';
+    form.ctaOverride = null;
     isDirty.value = false;
     return;
   }
@@ -83,6 +88,8 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   form.videoLink = detail.videoLink ?? '';
   form.redirectUrl = detail.redirectUrl ?? '';
   form.categoryIds = [...detail.categoryIds];
+  form.ctaMode = detail.ctaMode ?? 'auto';
+  form.ctaOverride = detail.ctaOverride ?? null;
   isDirty.value = false;
 }
 
@@ -206,6 +213,8 @@ async function handleSave(): Promise<void> {
     videoLink: form.videoLink || null,
     redirectUrl: form.redirectUrl || null,
     categoryIds: form.categoryIds,
+    ctaMode: form.ctaMode,
+    ctaOverride: form.ctaOverride,
   };
 
   try {
@@ -493,11 +502,14 @@ onBeforeRouteLeave(() => {
         </div>
 
         <AdminPostEditorSidebar
+          :title="form.title"
           :status="form.status"
           :slug="form.slug"
           :redirect-url="form.redirectUrl"
           :thumbnail="form.thumbnail"
           :category-ids="form.categoryIds"
+          :cta-mode="form.ctaMode"
+          :cta-override="form.ctaOverride"
           :is-new-post="isNewPost"
           :is-submitting="isSubmitting"
           :updated-at="postUpdatedAt"
@@ -518,6 +530,14 @@ onBeforeRouteLeave(() => {
           @update:redirect-url="handleRedirectInput"
           @update:thumbnail="
             form.thumbnail = $event;
+            markDirty();
+          "
+          @update:cta-mode="
+            form.ctaMode = $event;
+            markDirty();
+          "
+          @update:cta-override="
+            form.ctaOverride = $event;
             markDirty();
           "
           @toggle-category="toggleCategory"

@@ -6,8 +6,10 @@ import {
   Search,
   Trash2,
 } from 'lucide-vue-next';
+import { resolveArticleCtaCopy, resolveTermCtaSource } from '~/core/ctaContent';
 import { normalizeSlug } from '~/core/normalize';
 import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
+import type { CtaConfig } from '~/domain/cta';
 import type { AdminTermItemDto } from '~/domain/termAdmin';
 
 definePageMeta({
@@ -45,8 +47,25 @@ const form = reactive({
   name: '',
   slug: '',
   parentId: null as number | null,
+  ctaConfig: null as CtaConfig | null,
 });
 const isSubmitting = ref(false);
+
+const resolvedTermCtaPreview = computed(() => {
+  const virtualTerm = {
+    id: editingTermId.value ?? -1,
+    slug: form.slug || 'default',
+    parentId: form.parentId,
+    ctaConfig: form.ctaConfig,
+  };
+  const { ctaCategorySlug, categoryCtaConfig } = resolveTermCtaSource([virtualTerm], allTerms.value);
+  return resolveArticleCtaCopy({
+    ctaMode: 'auto',
+    ctaOverride: null,
+    categorySlug: ctaCategorySlug,
+    categoryCtaConfig: form.ctaConfig ?? categoryCtaConfig,
+  });
+});
 
 const hierarchicalTerms = computed(() => flattenTermTree(buildTermTree(allTerms.value)));
 
@@ -69,6 +88,7 @@ function startCreate(): void {
   form.name = '';
   form.slug = '';
   form.parentId = null;
+  form.ctaConfig = null;
 }
 
 function startEdit(term: AdminTermItemDto): void {
@@ -76,6 +96,7 @@ function startEdit(term: AdminTermItemDto): void {
   form.name = term.name;
   form.slug = term.slug;
   form.parentId = term.parentId;
+  form.ctaConfig = term.ctaConfig ? { ...term.ctaConfig } : null;
 }
 
 function handleNameInput(value: string): void {
@@ -97,6 +118,7 @@ async function handleSubmit(): Promise<void> {
           name: form.name,
           slug: form.slug,
           parentId: form.parentId,
+          ctaConfig: form.ctaConfig,
         },
       });
       toast.success(res.message);
@@ -107,6 +129,7 @@ async function handleSubmit(): Promise<void> {
           name: form.name,
           slug: form.slug,
           parentId: form.parentId,
+          ctaConfig: form.ctaConfig,
         },
       });
       toast.success(res.message);
@@ -161,11 +184,14 @@ async function handleDelete(id: number): Promise<void> {
           :name="form.name"
           :slug="form.slug"
           :parent-id="form.parentId"
+          :cta-config="form.ctaConfig"
+          :resolved-cta-preview="resolvedTermCtaPreview"
           :parent-options="parentOptions"
           :is-submitting="isSubmitting"
           @update:name="handleNameInput"
           @update:slug="form.slug = $event"
           @update:parent-id="form.parentId = $event"
+          @update:cta-config="form.ctaConfig = $event"
           @reset="startCreate"
           @submit="handleSubmit"
         >

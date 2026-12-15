@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AnalyticsSourceSchema } from '~/domain/analytics';
+import { AnalyticsSourceSchema, CtaPlacementSchema } from '~/domain/analytics';
 import { PaginationMetaSchema } from '~/domain/common';
 
 export const InquiryStatusSchema = z.enum(['new', 'reviewed', 'archived']);
@@ -8,10 +8,19 @@ export type InquiryStatus = z.infer<typeof InquiryStatusSchema>;
 export const InquiryStatusFilterSchema = z.enum(['all', 'new', 'reviewed', 'archived']).default('all');
 export type InquiryStatusFilter = z.infer<typeof InquiryStatusFilterSchema>;
 
+export const LeadQualitySchema = z.enum(['unrated', 'qualified', 'converted', 'low_quality']);
+export type LeadQuality = z.infer<typeof LeadQualitySchema>;
+
+export const LeadQualityFilterSchema = z
+  .enum(['all', 'unrated', 'qualified', 'converted', 'low_quality'])
+  .default('all');
+export type LeadQualityFilter = z.infer<typeof LeadQualityFilterSchema>;
+
 export const AdminInquiriesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   status: InquiryStatusFilterSchema,
+  quality: LeadQualityFilterSchema,
 });
 
 export const AdminInquiryDtoSchema = z.object({
@@ -21,6 +30,8 @@ export const AdminInquiryDtoSchema = z.object({
   subject: z.string(),
   message: z.string(),
   status: InquiryStatusSchema,
+  leadQuality: LeadQualitySchema,
+  placement: CtaPlacementSchema.nullable(),
   sourcePostId: z.number().int().positive().nullable(),
   sourcePostTitle: z.string().nullable(),
   sourcePostSlug: z.string().nullable(),
@@ -36,4 +47,8 @@ export type AdminInquiriesResponseDto = z.infer<typeof AdminInquiriesResponseDto
 
 export const UpdateInquiryStatusInputSchema = z.object({
   status: InquiryStatusSchema,
+});
+
+export const UpdateInquiryQualityInputSchema = z.object({
+  leadQuality: LeadQualitySchema,
 });

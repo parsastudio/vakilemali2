@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       name: schema.terms.name,
       slug: schema.terms.slug,
       parentId: schema.terms.parentId,
+      ctaConfig: schema.terms.ctaConfig,
       postCount: sql<number>`COUNT(${schema.postTerms.postId})::int`,
     })
     .from(schema.terms)
@@ -34,6 +35,7 @@ export default defineEventHandler(async (event) => {
       slug: row.slug,
       parentId: row.parentId ?? null,
       postCount: row.postCount,
+      ctaConfig: row.ctaConfig ?? null,
     })) satisfies AdminTermItemDto[],
   };
 });

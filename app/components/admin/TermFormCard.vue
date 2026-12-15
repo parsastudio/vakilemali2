@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Edit2, Eraser, Link2, Loader2, Plus, Save, Tag } from 'lucide-vue-next';
+import type { CtaConfig, ResolvedCtaCopy } from '~/domain/cta';
 import type { AdminTermItemDto } from '~/domain/termAdmin';
 
 const props = defineProps<{
@@ -7,6 +8,8 @@ const props = defineProps<{
   name: string;
   slug: string;
   parentId: number | null;
+  ctaConfig: CtaConfig | null;
+  resolvedCtaPreview: ResolvedCtaCopy;
   parentOptions: ReadonlyArray<{ id: number; name: string; depth: number }>;
   isSubmitting: boolean;
 }>();
@@ -15,6 +18,7 @@ const emit = defineEmits<{
   'update:name': [value: string];
   'update:slug': [value: string];
   'update:parentId': [value: number | null];
+  'update:ctaConfig': [value: CtaConfig | null];
   reset: [];
   submit: [];
 }>();
@@ -97,6 +101,16 @@ function handleParentChange(val: number | ''): void {
             @update:model-value="handleParentChange"
           />
         </div>
+
+        <AdminCtaConfigBox
+          :model-value="ctaConfig"
+          :resolved-preview="resolvedCtaPreview"
+          ai-target-type="term"
+          :ai-target-title="name || 'دسته‌بندی جدید'"
+          :disabled="isSubmitting"
+          heading="متن پیش‌فرض قیف تبدیل این دسته"
+          @update:model-value="emit('update:ctaConfig', $event)"
+        />
 
         <button
           type="submit"

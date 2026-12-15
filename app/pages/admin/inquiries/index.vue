@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { MailQuestion, Phone, Trash2 } from 'lucide-vue-next';
-import { SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
+import { CTA_PLACEMENT_LABELS, SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 import type {
   AdminInquiriesResponseDto,
   InquiryStatus,
   InquiryStatusFilter,
+  LeadQuality,
 } from '~/domain/contactAdmin';
 
 definePageMeta({
@@ -51,6 +52,13 @@ const inquiryStatusOptions: ReadonlyArray<{ value: InquiryStatus; label: string 
   { value: 'archived', label: 'بایگانی' },
 ];
 
+const leadQualityOptions: ReadonlyArray<{ value: LeadQuality; label: string }> = [
+  { value: 'unrated', label: 'ارزیابی‌نشده' },
+  { value: 'qualified', label: 'لید واقعی (پرونده‌دار)' },
+  { value: 'converted', label: 'تبدیل به مشاوره/وکالت' },
+  { value: 'low_quality', label: 'بی‌کیفیت / نامرتبط' },
+];
+
 function subjectLabel(key: string): string {
   return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
 }
@@ -84,6 +92,23 @@ async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void
     await refresh();
   } catch {
     toast.error('خطا در تغییر وضعیت درخواست.');
+  } finally {
+    isMutating.value = false;
+  }
+}
+
+async function updateQuality(id: number, nextQuality: LeadQuality): Promise<void> {
+  if (isMutating.value) return;
+  isMutating.value = true;
+  try {
+    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/quality`, {
+      method: 'PATCH',
+      body: { leadQuality: nextQuality },
+    });
+    toast.success(res.message);
+    await refresh();
+  } catch {
+    toast.error('خطا در ثبت کیفیت لید.');
   } finally {
     isMutating.value = false;
   }
@@ -175,10 +200,17 @@ async function deleteInquiry(id: number): Promise<void> {
             </span>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs text-muted-foreground">
               {{ formatJalaliDate(item.createdAt, { includeTime: true }) }}
             </span>
+            <UiAppSelect
+              :model-value="item.leadQuality"
+              :options="leadQualityOptions"
+              :disabled="isMutating"
+              trigger-class="h-8 w-40 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
+              @update:model-value="updateQuality(item.id, $event)"
+            />
             <UiAppSelect
               :model-value="item.status"
               :options="inquiryStatusOptions"
@@ -200,11 +232,14 @@ async function deleteInquiry(id: number): Promise<void> {
         <p class="text-sm leading-7 text-foreground/90">{{ item.message }}</p>
 
         <div
-          v-if="item.sourcePostTitle || item.sourceChannel"
+          v-if="item.sourcePostTitle || item.sourceChannel || item.placement"
           class="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground"
         >
           <span v-if="item.sourceChannel" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
             ورودی: {{ SOURCE_CHANNEL_LABELS[item.sourceChannel] }}
+          </span>
+          <span v-if="item.placement" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
+            جایگاه: {{ CTA_PLACEMENT_LABELS[item.placement] }}
           </span>
           <span v-if="item.sourcePostTitle && item.sourcePostSlug">
             مقاله مبدأ:

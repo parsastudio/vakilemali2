@@ -44,6 +44,7 @@ export default defineEventHandler(async (event) => {
       name: data.name,
       slug: data.slug,
       parentId: data.parentId,
+      ctaConfig: data.ctaConfig,
     })
     .returning({ id: schema.terms.id });
 

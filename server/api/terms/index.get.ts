@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
         name: schema.terms.name,
         slug: schema.terms.slug,
         parentId: schema.terms.parentId,
+        ctaConfig: schema.terms.ctaConfig,
       })
       .from(schema.terms)
       .orderBy(asc(schema.terms.name));

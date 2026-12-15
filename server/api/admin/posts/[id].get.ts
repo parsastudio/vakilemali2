@@ -46,6 +46,8 @@ export default defineEventHandler(async (event) => {
     viewCount: post.viewCount,
     videoLink: post.videoLink ?? null,
     redirectUrl: post.redirectUrl ?? null,
+    ctaMode: post.ctaMode,
+    ctaOverride: post.ctaOverride ?? null,
     createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),
     categoryIds: termRows.map((t) => t.termId),

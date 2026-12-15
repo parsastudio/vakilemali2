@@ -1,10 +1,19 @@
 import type { ContactSubject } from '~/domain/contact';
+import type { CtaConfig, CtaMode, ResolvedCtaCopy } from '~/domain/cta';
+import type { TermPublicDto } from '~/domain/term';
 
-export interface CategoryCtaCopy {
-  title: string;
-  sub: string;
+export interface CategoryCtaCopy extends ResolvedCtaCopy {
   floatingHook: string;
 }
+
+export const DEFAULT_CTA_SCOPE_NOTE =
+  'پاسخگویی اولیه برای تشخیص مسیر قانونی پرونده است؛ مشاوره تخصصی کامل و مطالعه اسناد با تعیین وقت قبلی انجام می‌شود.';
+
+export const CTA_MODE_OPTIONS: ReadonlyArray<{ value: CtaMode; label: string }> = [
+  { value: 'auto', label: 'خودکار بر اساس دسته‌بندی' },
+  { value: 'early_stage', label: 'ملایم / پیش‌نیاز (محاسبه و تقسیم)' },
+  { value: 'general', label: 'عمومی دفتر (مقالات غیرمرتبط)' },
+];
 
 export interface LegalServiceItem {
   title: string;
@@ -70,10 +79,12 @@ export function buildEitaaHref(eitaaId: string): string {
   return `https://eitaa.com/${eitaaId}`;
 }
 
-export function buildWhatsappHref(phoneNumber: string): string {
+export function buildWhatsappHref(phoneNumber: string, prefillText?: string): string {
   const digits = phoneNumber.replace(/\D/g, '');
   const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
-  return `https://wa.me/${e164}`;
+  const baseUrl = `https://wa.me/${e164}`;
+  const cleanText = prefillText?.trim();
+  return cleanText ? `${baseUrl}?text=${encodeURIComponent(cleanText)}` : baseUrl;
 }
 
 export function formatPhoneDisplay(phoneNumber: string): string {
@@ -250,62 +261,277 @@ export const OFFICE_FAQS: readonly OfficeFaqItem[] = [
   },
 ];
 
+function createCopyEntry(
+  entry: Omit<ResolvedCtaCopy, 'scopeNote'> & { scopeNote?: string },
+): CategoryCtaCopy {
+  return {
+    ...entry,
+    floatingHook: entry.hook,
+    scopeNote: entry.scopeNote ?? DEFAULT_CTA_SCOPE_NOTE,
+  };
+}
+
 const CTA_COPY_MAP: Record<string, CategoryCtaCopy> = {
-  'chek-bargashi': {
-    title: 'پرونده چک برگشتی نیاز به اقدام به‌موقع دارد',
-    sub: 'بررسی وضعیت چک صیادی، گواهی عدم پرداخت و امکان تامین خواسته برای توقیف اموال، مسیر وصول طلب شما را هموارتر می‌کند.',
-    floatingHook: 'مشاوره تخصصی چک برگشتی',
-  },
-  khanevade: {
-    title: 'تصمیم‌گیری آگاهانه در پرونده‌های خانواده',
-    sub: 'پیش از امضای توافق‌نامه طلاق، مهریه یا حضانت، آثار حقوقی و مالی هر بند را با راهنمایی وکیل پایه یک بررسی کنید.',
-    floatingHook: 'مشاوره پرونده خانواده',
-  },
-  amlak: {
-    title: 'پیشگیری از ریسک‌های حقوقی در دعاوی ملکی',
-    sub: 'مبایعه‌نامه، خلع ید یا الزام به تنظیم سند رسمی پیش از طرح دعوا نیاز به بررسی دقیق مستندات ثبتی و قراردادی دارد.',
-    floatingHook: 'بررسی پرونده ملکی یا قرارداد',
-  },
-  ers: {
-    title: 'انحصار وراثت و تقسیم ترکه با کمترین تنش',
-    sub: 'محاسبه دقیق سهم‌الارث، تحریر ترکه و حل اختلافات وراث در چارچوب قانون، از فرسایش زمانی و مالی جلوگیری می‌کند.',
-    floatingHook: 'راهنمای انحصار وراثت و ارث',
-  },
-  gharardad: {
-    title: 'بررسی تخصصی تعهدات، فسخ و خسارت قرارداد',
-    sub: 'متن قرارداد و مستندات عدم انجام تعهد طرف مقابل را ارسال کنید تا راهکار قانونی فسخ یا مطالبه خسارت مشخص شود.',
-    floatingHook: 'بررسی متن و اختلاف قراردادی',
-  },
-  jarayem: {
-    title: 'دفاع دقیق و مستند در پرونده‌های کیفری',
-    sub: 'نحوه ارائه لایحه و اظهارات اولیه در دادسرا و مراجع قضایی تاثیر مستقیم بر سرنوشت پرونده دارد؛ پیش از اقدام مشورت کنید.',
-    floatingHook: 'مشاوره تخصصی پرونده کیفری',
-  },
-  kar: {
-    title: 'پیگیری قانونی مطالبات و حقوق معوقه کار',
-    sub: 'بررسی قرارداد کار، حق بیمه، سنوات، عیدی و دفاع در هیئت‌های تشخیص و حل اختلاف اداره کار بر اساس مدارک شما.',
-    floatingHook: 'مشاوره دعاوی کار و کارفرما',
-  },
-  tejarat: {
-    title: 'پشتیبانی حقوقی برای شرکت‌ها و امور تجاری',
-    sub: 'از تنظیم قراردادهای مشارکت و اساسنامه تا حل اختلافات تجاری، پیشگیری حقوقی کم‌هزینه‌تر از دادرسی طولانی است.',
-    floatingHook: 'مشاوره حقوق تجارت و شرکت‌ها',
-  },
-  pezeshki: {
-    title: 'پیگیری مستند پرونده‌های قصور و خسارت پزشکی',
-    sub: 'مستندات درمانی و نظر کمیسیون‌های پزشکی را بررسی می‌کنیم تا مسیر مطالبه دیه و جبران خسارت به‌روشنی مشخص شود.',
-    floatingHook: 'بررسی پرونده قصور پزشکی',
-  },
-  default: {
-    title: 'نیاز به بررسی مدارک و مشورت حقوقی دارید؟',
-    sub: 'شرح موضوع یا تصویر مدارک خود را ارسال کنید تا پس از بررسی اولیه، راهکار قانونی و مسیر پیش رو به‌شفافیت توضیح داده شود.',
-    floatingHook: 'مشاوره حقوقی با وکیل پایه یک',
-  },
+  'chek-bargashi': createCopyEntry({
+    hook: 'ارزیابی مدارک چک و سفته',
+    inlineTitle: 'اگر چک برگشتی یا چک تضمینی دارید، پیش از انتقال اموال اقدام کنید',
+    inlineSub:
+      'در ۲ تا ۳ خط وضعیت چک (صیادی یا قدیمی) و اینکه گواهی عدم پرداخت یا قرارداد پایه دارید را بنویسید تا مسیر فوری توقیف یا ابطال مشخص شود.',
+    title: 'وضعیت چک یا سفته شما نیاز به تشخیص مسیر دقیق دارد',
+    sub: 'انتخاب مسیر اشتباه (اجرای ثبت، تامین خواسته یا دعوای استرداد لاشه) زمان طلایی توقیف اموال را می‌سوزاند. خلاصه ماجرا و نوع مدارک را بفرستید تا امکان پیگیری ارزیابی شود.',
+    whatsappText:
+      'سلام خانم توانگر، برای بررسی اولیه موضوع چک/سفته پیام می‌دهم.\nنوع سند (چک صیادی/سفته/تضمینی):\nآیا گواهی عدم پرداخت یا قرارداد دارید؟\nخلاصه وضعیت:',
+  }),
+  khanevade: createCopyEntry({
+    hook: 'ارزیابی پرونده مهریه و طلاق',
+    inlineTitle: 'پیش از امضای توافق‌نامه یا بذل مهریه، آثار حقوقی آن را بررسی کنید',
+    inlineSub:
+      'وضعیت پرونده (مهریه، طلاق یا توقیف اموال/حقوق) را کوتاه بنویسید تا مسیر قانونی قابل اجرا به شما اعلام شود.',
+    title: 'تصمیم‌گیری دقیق در دعاوی مهریه، طلاق و خانواده',
+    sub: 'اگر ابلاغیه ثنا دریافت کرده‌اید یا قصد مطالبه مهریه و توقیف دارایی دارید، خلاصه شرایط و مدارک موجود را ارسال کنید تا پیش از اقدام، راهکار قانونی بررسی شود.',
+    whatsappText:
+      'سلام خانم توانگر، برای ارزیابی اولیه پرونده خانواده پیام می‌دهم.\nموضوع (مهریه/طلاق/حضانت):\nآیا پرونده در جریان یا ابلاغیه دارید؟\nخلاصه موضوع:',
+  }),
+  amlak: createCopyEntry({
+    hook: 'بررسی اسناد و پرونده ملکی',
+    inlineTitle: 'قبل از طرح دعوای خلع ید یا امضای مبایعه‌نامه ریسک سند را چک کنید',
+    inlineSub:
+      'نوع سند (تک‌برگ، قولنامه یا مشاع) و خلاصه اختلاف را بنویسید تا مشخص شود کدام دعوا (الزام به سند، خلع ید یا فسخ) قابل طرح است.',
+    title: 'ارزیابی حقوقی دعاوی ملکی، ثبتی و قولنامه‌ای',
+    sub: 'دعاوی ملکی با یک عنوان دادخواست اشتباه ماه‌ها در دادگاه متوقف می‌شوند. شرح مختصر معامله و وضعیت اسناد را ارسال کنید تا مسیر درست ارزیابی شود.',
+    whatsappText:
+      'سلام خانم توانگر، برای بررسی اولیه یک موضوع ملکی پیام می‌دهم.\nنوع سند (رسمی/قولنامه/مشاع):\nخلاصه اختلاف و وضعیت تحویل/پرداخت:',
+  }),
+  ers: createCopyEntry({
+    hook: 'ارزیابی پرونده ارث و ترکه',
+    inlineTitle: 'قصد فروش سهم‌الارث یا تقسیم ملک ورثه‌ای دارید؟',
+    inlineSub:
+      'اگر میان وراث اختلاف است یا هنوز انحصار وراثت و تقسیم انجام نشده، وضعیت وراث و اسناد را در چند خط بفرستید.',
+    title: 'حفظ حقوق قانونی در فروش سهم‌الارث و تقسیم ترکه',
+    sub: 'یک بند مبهم در مبایعه‌نامه ورثه‌ای یا نبود امضای یکی از وراث می‌تواند کل معامله را قفل کند. شرح وضعیت ترکه و مدارک موجود را برای ارزیابی اولیه ارسال کنید.',
+    whatsappText:
+      'سلام خانم توانگر، برای ارزیابی اولیه موضوع ارث/ملک ورثه‌ای پیام می‌دهم.\nآیا گواهی انحصار وراثت صادر شده؟\nآیا همه وراث موافق هستند؟\nخلاصه وضعیت:',
+  }),
+  gharardad: createCopyEntry({
+    hook: 'بررسی اختلاف و فسخ قرارداد',
+    inlineTitle: 'پیش از ارسال اظهارنامه فسخ یا مطالبه وجه التزام، متن قرارداد را بسنجید',
+    inlineSub:
+      'شرایط نقض تعهد طرف مقابل و اینکه قرارداد کتبی و رسید پرداخت دارید را کوتاه بنویسید تا مسیر مطالبه خسارت یا فسخ بررسی شود.',
+    title: 'ارزیابی تخصصی تعهدات، وجه التزام و فسخ قرارداد',
+    sub: 'شروع اشتباه در ارسال اظهارنامه می‌تواند حق فسخ یا خسارت قراردادی شما را از بین ببرد. خلاصه قرارداد و تخلف طرف مقابل را برای ارزیابی اولیه ارسال کنید.',
+    whatsappText:
+      'سلام خانم توانگر، درباره قرارداد/فسخ یا وجه التزام پیام می‌دهم.\nنوع قرارداد:\nآیا شرط داوری یا وجه التزام دارد؟\nخلاصه مشکل:',
+  }),
+  jarayem: createCopyEntry({
+    hook: 'ارزیابی پرونده و ابلاغیه کیفری',
+    inlineTitle: 'اگر ابلاغیه ثنا یا قرار احضار دریافت کرده‌اید، قبل از اولین جلسه اقدام کنید',
+    inlineSub:
+      'موضوع شکایت (کلاهبرداری، خیانت در امانت یا جرم مالی) و مرحله فعلی پرونده را کوتاه ارسال کنید.',
+    title: 'دفاع مستند و دقیق در پرونده‌های کیفری و مالی',
+    sub: 'اولین اظهارات در کلانتری و دادسرا مسیر پرونده کیفری را تعیین می‌کند. شرح مختصر اتهام یا شکایت و مستندات مالی خود را برای بررسی اولیه بفرستید.',
+    whatsappText:
+      'سلام خانم توانگر، برای بررسی اولیه یک پرونده کیفری پیام می‌دهم.\nمرحله پرونده (شکواییه/دادسرا/دادگاه):\nخلاصه موضوع و مدارک:',
+  }),
+  kar: createCopyEntry({
+    hook: 'بررسی دعاوی کار و کارفرما',
+    inlineTitle: 'درگیر اختلاف کارگر و کارفرما یا اعتراض به رای اداره کار هستید؟',
+    inlineSub:
+      'نوع قرارداد یا سابقه بیمه و موضوع اختلاف را کوتاه بنویسید تا مسیر پیگیری در هیئت‌های تشخیص و حل اختلاف بررسی شود.',
+    title: 'ارزیابی دعاوی روابط کار، مطالبات معوقه و بیمه',
+    sub: 'برای پیگیری مطالبات کارگر، دفاع کارفرما در حوادث یا اعتراض به آرای اداره کار، خلاصه وضعیت اشتغال و مدارک خود را ارسال کنید.',
+    whatsappText:
+      'سلام خانم توانگر، درباره پرونده اداره کار/تامین اجتماعی پیام می‌دهم.\nسمت شما (کارگر/کارفرما):\nخلاصه موضوع و مدارک:',
+  }),
+  tejarat: createCopyEntry({
+    hook: 'پشتیبانی حقوقی شرکت‌ها و شرکا',
+    inlineTitle: 'اختلاف با شریک تجاری یا قرارداد شرکتی نیاز به بررسی سریع دارد',
+    inlineSub:
+      'موضوع اختلاف شراکت یا قرارداد تجاری و اسناد رسمی موجود را در چند خط ارسال کنید تا مسیر قانونی مشخص شود.',
+    title: 'حل اختلافات شرکا و پشتیبانی حقوقی امور تجاری',
+    sub: 'از خروج قانونی از شراکت تا مطالبه اسناد و دعاوی تجاری، مستندات شرکتی و خلاصه اختلاف را بفرستید تا امکان پیگیری و راهکار اولیه بررسی شود.',
+    whatsappText:
+      'سلام خانم توانگر، درباره اختلاف تجاری/شراکت پیام می‌دهم.\nآیا قرارداد شراکت یا اساسنامه دارید؟\nخلاصه موضوع:',
+  }),
+  pezeshki: createCopyEntry({
+    hook: 'بررسی پرونده قصور پزشکی',
+    inlineTitle: 'پیش از اعتراض به نظر کمیسیون نظام پزشکی، مستندات بالینی را بررسی کنید',
+    inlineSub:
+      'مرحله فعلی پرونده (دادسرا، هیئت بدوی یا تجدیدنظر) و خلاصه عارضه یا رای صادره را بنویسید.',
+    title: 'پیگیری تخصصی پرونده‌های قصور پزشکی و جبران خسارت',
+    sub: 'تنظیم لایحه فنی روی آرای کمیسیون پزشکی نقش تعیین‌کننده در نتیجه پرونده دارد. خلاصه وضعیت پزشکی و مرحله پرونده را برای ارزیابی اولیه بفرستید.',
+    whatsappText:
+      'سلام خانم توانگر، درباره پرونده قصور پزشکی پیام می‌دهم.\nمرحله پرونده (شکایت اولیه/کمیسیون بدوی/تجدیدنظر):\nخلاصه وضعیت:',
+  }),
+  default: createCopyEntry({
+    hook: 'ارزیابی اولیه مدارک و پرونده',
+    inlineTitle: 'پرونده شما مشابه این موضوع است؟ پیش از اقدام، مدارک را بررسی کنید',
+    inlineSub:
+      'شرح کوتاه موضوع و مدارکی که در اختیار دارید را بفرستید تا مشخص شود پرونده از چه مسیر قانونی قابل پیگیری است.',
+    title: 'ارزیابی اولیه مدارک و تشخیص مسیر قانونی پرونده',
+    sub: 'پیش از ثبت دادخواست، امضای توافق‌نامه یا اقدام قضایی، خلاصه موضوع و مستندات خود را ارسال کنید تا امکان پیگیری و شرایط مشاوره تخصصی بررسی شود.',
+    whatsappText:
+      'سلام خانم توانگر، برای بررسی اولیه یک موضوع حقوقی پیام می‌دهم.\nموضوع پرونده:\nمدرک موجود:\nخلاصه ماجرا:',
+  }),
 };
+
+export const EARLY_STAGE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
+  hook: 'بررسی اختلاف یا تقسیم ارث',
+  inlineTitle: 'محاسبه را دیدید؛ آیا در تقسیم یا فروش اموال اختلاف دارید؟',
+  inlineSub:
+    'اگر وراث سر تقسیم همکاری نمی‌کنند یا سند رسمی به نام همه نیست، پیش از امضای هر قولنامه‌ای وضعیت پرونده را در ۲ خط بفرستید.',
+  title: 'سهم‌الارث را حساب کردید؛ گام بعدی تقسیم یا فروش بی‌دردسر است',
+  sub: 'بسیاری از پرونده‌های ارث به‌خاطر قولنامه اشتباه یا اختلاف وراث سال‌ها متوقف می‌شوند. اگر با ابهام یا مخالفت طرف مقابل روبه‌رو هستید، وضعیت را کوتاه بفرستید تا مسیر قانونی روشن شود.',
+  whatsappText:
+    'سلام خانم توانگر، درباره محاسبه و تقسیم ارث سوال حقوقی دارم.\nوضعیت وراث و اموال:\nاختلاف یا ابهام فعلی:',
+});
+
+export const GENERAL_OFFICE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
+  hook: 'ارزیابی پرونده مالی، ملکی و ارث',
+  inlineTitle: 'درگیر پرونده مالی، چک، قرارداد، ملک یا ارث هستید؟',
+  inlineSub:
+    'اگر در خانواده یا کسب‌وکار خود موضوعی حقوقی دارید که نیازمند بررسی مدارک است، خلاصه آن را برای ارزیابی اولیه ارسال کنید.',
+  title: 'پرونده مالی، ملکی، چک، قرارداد یا ارث دارید؟',
+  sub: 'موسسه حقوقی وکیل مالی به سرپرستی مرضیه توانگر به‌صورت تخصصی در دعاوی مالی، ملکی، چک و سفته، قراردادها و ارث فعالیت می‌کند. برای بررسی اولیه، شرح کوتاه موضوع و مدارک را ارسال کنید.',
+  whatsappText:
+    'سلام خانم توانگر، برای بررسی اولیه یک پرونده حقوقی (چک / ملک / قرارداد / ارث) پیام می‌دهم.\nموضوع:\nمدرک موجود:',
+});
 
 export function getCategoryCtaCopy(categorySlug: string | null | undefined): CategoryCtaCopy {
   if (categorySlug && CTA_COPY_MAP[categorySlug]) {
     return CTA_COPY_MAP[categorySlug];
   }
   return CTA_COPY_MAP.default!;
+}
+
+export function resolveTermCtaSource(
+  postTerms: ReadonlyArray<Pick<TermPublicDto, 'id' | 'slug' | 'parentId' | 'ctaConfig'>>,
+  allTerms: ReadonlyArray<Pick<TermPublicDto, 'id' | 'slug' | 'parentId' | 'ctaConfig'>>,
+): { ctaCategorySlug: string | null; categoryCtaConfig: CtaConfig | null } {
+  if (postTerms.length === 0) {
+    return { ctaCategorySlug: null, categoryCtaConfig: null };
+  }
+
+  const byId = new Map(allTerms.map((t) => [t.id, t]));
+  const mergedConfig: CtaConfig = {};
+  let resolvedSlug: string | null = null;
+
+  for (const startTerm of postTerms) {
+    const visited = new Set<number>();
+    const chain: Array<Pick<TermPublicDto, 'id' | 'slug' | 'parentId' | 'ctaConfig'>> = [];
+    let cursor: Pick<TermPublicDto, 'id' | 'slug' | 'parentId' | 'ctaConfig'> | undefined =
+      byId.get(startTerm.id) ?? startTerm;
+
+    while (cursor && !visited.has(cursor.id)) {
+      visited.add(cursor.id);
+      chain.push(cursor);
+      cursor = cursor.parentId !== null ? byId.get(cursor.parentId) : undefined;
+    }
+
+    if (!resolvedSlug) {
+      const matchedKnownSlug = chain.find((node) => Boolean(CTA_COPY_MAP[node.slug]));
+      resolvedSlug = matchedKnownSlug?.slug ?? startTerm.slug;
+    }
+
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const cfg = chain[i]?.ctaConfig;
+      if (cfg) {
+        Object.assign(mergedConfig, cfg);
+      }
+    }
+
+    if (Object.keys(mergedConfig).length > 0 || CTA_COPY_MAP[resolvedSlug]) {
+      break;
+    }
+  }
+
+  const hasConfig = Object.keys(mergedConfig).length > 0;
+  return {
+    ctaCategorySlug: resolvedSlug,
+    categoryCtaConfig: hasConfig ? mergedConfig : null,
+  };
+}
+
+function mergeCtaConfig(base: CategoryCtaCopy, override: CtaConfig | null | undefined): CtaConfig {
+  if (!override) return { ...base };
+  return {
+    hook: override.hook || base.hook,
+    inlineTitle: override.inlineTitle || base.inlineTitle,
+    inlineSub: override.inlineSub || base.inlineSub,
+    title: override.title || base.title,
+    sub: override.sub || base.sub,
+    whatsappText: override.whatsappText || base.whatsappText,
+  };
+}
+
+export function resolveArticleCtaCopy(params: {
+  ctaMode?: CtaMode;
+  ctaOverride?: CtaConfig | null;
+  categorySlug?: string | null;
+  categoryCtaConfig?: CtaConfig | null;
+  articleTitle?: string;
+}): ResolvedCtaCopy {
+  const mode = params.ctaMode ?? 'auto';
+  const categoryBase = getCategoryCtaCopy(params.categorySlug);
+
+  let modeBase: CategoryCtaCopy;
+  if (mode === 'general') {
+    modeBase = GENERAL_OFFICE_CTA_DEFAULTS;
+  } else if (mode === 'early_stage') {
+    modeBase = EARLY_STAGE_CTA_DEFAULTS;
+  } else {
+    const withTermConfig = mergeCtaConfig(categoryBase, params.categoryCtaConfig);
+    modeBase = createCopyEntry({
+      hook: withTermConfig.hook ?? categoryBase.hook,
+      inlineTitle: withTermConfig.inlineTitle ?? categoryBase.inlineTitle,
+      inlineSub: withTermConfig.inlineSub ?? categoryBase.inlineSub,
+      title: withTermConfig.title ?? categoryBase.title,
+      sub: withTermConfig.sub ?? categoryBase.sub,
+      whatsappText: withTermConfig.whatsappText ?? categoryBase.whatsappText,
+    });
+  }
+
+  const merged = mergeCtaConfig(modeBase, params.ctaOverride);
+  const baseWhatsapp = merged.whatsappText ?? modeBase.whatsappText;
+  const finalWhatsappText =
+    params.articleTitle && !params.ctaOverride?.whatsappText
+      ? `مطلب «${params.articleTitle}» را مطالعه کردم.\n${baseWhatsapp}`
+      : baseWhatsapp;
+
+  return {
+    hook: merged.hook ?? modeBase.hook,
+    inlineTitle: merged.inlineTitle ?? modeBase.inlineTitle,
+    inlineSub: merged.inlineSub ?? modeBase.inlineSub,
+    title: merged.title ?? modeBase.title,
+    sub: merged.sub ?? modeBase.sub,
+    whatsappText: finalWhatsappText,
+    scopeNote: modeBase.scopeNote,
+  };
+}
+
+export function buildCtaAiPromptPayload(params: {
+  targetType: 'post' | 'term';
+  targetTitle: string;
+  categoryName?: string | null;
+  currentEffective: ResolvedCtaCopy;
+}): string {
+  const seedJson: Required<CtaConfig> = {
+    hook: params.currentEffective.hook,
+    inlineTitle: params.currentEffective.inlineTitle,
+    inlineSub: params.currentEffective.inlineSub,
+    title: params.currentEffective.title,
+    sub: params.currentEffective.sub,
+    whatsappText: params.currentEffective.whatsappText,
+  };
+
+  return [
+    `برای ${params.targetType === 'post' ? 'مقاله' : 'دسته‌بندی'} «${params.targetTitle}»${params.categoryName ? ` (دسته: ${params.categoryName})` : ''} در سایت حقوقی وکیل مالی (مرضیه توانگر، وکیل پایه یک) متن قیف تبدیل (CTA) را بازنویسی کن.`,
+    '',
+    'قوانین لحن (بسیار مهم):',
+    '1. هرگز وعده «مشاوره کامل رایگان» یا «مشاوره تلفنی رایگان» نده.',
+    '2. هدف فیلتر کردن لیدهای بی‌کیفیت و جذب افرادی است که پرونده واقعی و مدرک (چک، مبایعه‌نامه، ابلاغیه ثنا، سند) دارند.',
+    '3. کاربر را تشویق به «ارسال ۲-۳ خط شرح موضوع و مدارک برای ارزیابی اولیه و تعیین وقت مشاوره تخصصی» کن.',
+    '4. فقط یک آبجکت JSON خالص با کلیدهای زیر برگردان (hook حداکثر ۴۵ کاراکتر، inlineTitle حداکثر ۹۵ کاراکتر، inlineSub حداکثر ۲۰۰ کاراکتر، title حداکثر ۱۰۰ کاراکتر، sub حداکثر ۲۸۰ کاراکتر):',
+    '',
+    JSON.stringify(seedJson, null, 2),
+  ].join('\n');
 }

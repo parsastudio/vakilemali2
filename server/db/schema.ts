@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -11,11 +12,19 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { CtaConfig } from '~/domain/cta';
 
 export const postStatusEnum = pgEnum('post_status', ['published', 'draft', 'archived']);
 export const postTypeEnum = pgEnum('post_type', ['post', 'page']);
 export const commentStatusEnum = pgEnum('comment_status', ['pending', 'approved', 'spam']);
 export const inquiryStatusEnum = pgEnum('inquiry_status', ['new', 'reviewed', 'archived']);
+export const leadQualityEnum = pgEnum('lead_quality', [
+  'unrated',
+  'qualified',
+  'converted',
+  'low_quality',
+]);
+export const ctaModeEnum = pgEnum('cta_mode', ['auto', 'early_stage', 'general']);
 export const pageKeyEnum = pgEnum('page_key', ['home', 'articles', 'about-us', 'contact']);
 export const analyticsSourceEnum = pgEnum('analytics_source', [
   'google',
@@ -35,6 +44,8 @@ export const ctaPlacementEnum = pgEnum('cta_placement', [
   'footer',
   'mobile_drawer',
   'article_cta',
+  'article_inline',
+  'article_sidebar',
   'floating_cta',
   'home_hero',
   'home_bottom',
@@ -56,6 +67,8 @@ export const posts = pgTable(
     redirectUrl: varchar('redirect_url', { length: 500 }),
     status: postStatusEnum('status').notNull().default('draft'),
     type: postTypeEnum('type').notNull().default('post'),
+    ctaMode: ctaModeEnum('cta_mode').notNull().default('auto'),
+    ctaOverride: jsonb('cta_override').$type<CtaConfig | null>(),
     viewCount: integer('view_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -75,6 +88,7 @@ export const terms = pgTable(
     parentId: integer('parent_id').references((): AnyPgColumn => terms.id, {
       onDelete: 'set null',
     }),
+    ctaConfig: jsonb('cta_config').$type<CtaConfig | null>(),
   },
   (table) => [index('idx_terms_parent_id').on(table.parentId)],
 );
@@ -206,7 +220,9 @@ export const contactInquiries = pgTable(
     ipAddress: varchar('ip_address', { length: 64 }),
     sourcePostId: integer('source_post_id').references(() => posts.id, { onDelete: 'set null' }),
     sourceChannel: analyticsSourceEnum('source_channel'),
+    placement: ctaPlacementEnum('placement'),
     status: inquiryStatusEnum('status').notNull().default('new'),
+    leadQuality: leadQualityEnum('lead_quality').notNull().default('unrated'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('idx_inquiries_status_created').on(table.status, table.createdAt)],

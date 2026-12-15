@@ -1,10 +1,10 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { AdminInquiriesQuerySchema, type AdminInquiriesResponseDto } from '~/domain/contactAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
-  const { page, limit, status } = validateWithSchema(
+  const { page, limit, status, quality } = validateWithSchema(
     AdminInquiriesQuerySchema,
     getQuery(event),
     'پارامترهای فیلتر نامعتبر است.',
@@ -12,7 +12,14 @@ export default defineEventHandler(async (event) => {
   const offset = (page - 1) * limit;
   const db = getDb();
 
-  const whereExpr = status !== 'all' ? eq(schema.contactInquiries.status, status) : undefined;
+  const conditions: SQL[] = [];
+  if (status !== 'all') {
+    conditions.push(eq(schema.contactInquiries.status, status));
+  }
+  if (quality !== 'all') {
+    conditions.push(eq(schema.contactInquiries.leadQuality, quality));
+  }
+  const whereExpr = conditions.length > 0 ? and(...conditions) : undefined;
 
   const [rows, [countRow]] = await Promise.all([
     db
@@ -23,6 +30,8 @@ export default defineEventHandler(async (event) => {
         subject: schema.contactInquiries.subject,
         message: schema.contactInquiries.message,
         status: schema.contactInquiries.status,
+        leadQuality: schema.contactInquiries.leadQuality,
+        placement: schema.contactInquiries.placement,
         sourcePostId: schema.contactInquiries.sourcePostId,
         sourcePostTitle: schema.posts.title,
         sourcePostSlug: schema.posts.slug,
@@ -51,6 +60,8 @@ export default defineEventHandler(async (event) => {
       subject: r.subject,
       message: r.message,
       status: r.status,
+      leadQuality: r.leadQuality,
+      placement: r.placement ?? null,
       sourcePostId: r.sourcePostId ?? null,
       sourcePostTitle: r.sourcePostTitle ?? null,
       sourcePostSlug: r.sourcePostSlug ?? null,

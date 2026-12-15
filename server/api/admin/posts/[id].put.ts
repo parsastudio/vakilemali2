@@ -56,6 +56,8 @@ export default defineEventHandler(async (event) => {
         videoLink: current.videoLink,
         redirectUrl: current.redirectUrl,
         categoryIds: currentCategoryIds,
+        ctaMode: current.ctaMode,
+        ctaOverride: current.ctaOverride ?? null,
       },
       data,
     );
@@ -79,6 +81,8 @@ export default defineEventHandler(async (event) => {
         status: data.status,
         videoLink: data.videoLink,
         redirectUrl: data.redirectUrl,
+        ctaMode: data.ctaMode,
+        ctaOverride: data.ctaOverride,
         updatedAt: new Date(),
       })
       .where(eq(schema.posts.id, postId));

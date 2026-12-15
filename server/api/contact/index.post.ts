@@ -39,7 +39,9 @@ export default defineEventHandler(async (event) => {
       ipAddress: resolveClientIp(event),
       sourcePostId: validSourcePostId,
       sourceChannel: data.sourceChannel ?? null,
+      placement: data.placement ?? 'contact_page',
       status: 'new',
+      leadQuality: 'unrated',
     })
     .returning({ id: schema.contactInquiries.id });
 
@@ -49,12 +51,13 @@ export default defineEventHandler(async (event) => {
 
   const session = await getAdminSession(event);
   if (!session.authenticated) {
+    const effectivePlacement = data.placement ?? 'contact_page';
     void recordCtaConversion({
       eventDate: getTehranDateKey(new Date()),
       channel: 'contact_form',
-      placement: 'contact_page',
-      pageKey: 'contact',
-      postId: null,
+      placement: effectivePlacement,
+      pageKey: effectivePlacement === 'contact_page' ? 'contact' : 'post',
+      postId: effectivePlacement === 'contact_page' ? null : validSourcePostId,
       attributedPostId: validSourcePostId,
       sourceChannel: data.sourceChannel ?? 'direct',
       deviceType: detectDeviceType(getHeader(event, 'user-agent')),

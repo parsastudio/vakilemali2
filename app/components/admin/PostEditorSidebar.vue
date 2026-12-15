@@ -12,17 +12,22 @@ import {
   X,
 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
+import { resolveArticleCtaCopy, resolveTermCtaSource } from '~/core/ctaContent';
 import type { CommentStatus } from '~/domain/commentAdmin';
 import type { SimplePostItemDto } from '~/domain/common';
+import type { CtaConfig, CtaMode } from '~/domain/cta';
 import type { AdminPostInlineCommentDto, AdminPostStatus } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
 const props = defineProps<{
+  title: string;
   status: AdminPostStatus;
   slug: string;
   redirectUrl: string;
   thumbnail: string;
   categoryIds: readonly number[];
+  ctaMode: CtaMode;
+  ctaOverride: CtaConfig | null;
   isNewPost: boolean;
   isSubmitting: boolean;
   updatedAt: string;
@@ -39,6 +44,8 @@ const emit = defineEmits<{
   'update:slug': [value: string];
   'update:redirectUrl': [value: string];
   'update:thumbnail': [value: string];
+  'update:ctaMode': [value: CtaMode];
+  'update:ctaOverride': [value: CtaConfig | null];
   toggleCategory: [id: number];
   openMedia: [];
   selectRedirect: [slug: string];
@@ -50,6 +57,24 @@ const filteredCategories = computed(() => {
   const q = categorySearch.value.trim().toLowerCase();
   if (!q) return props.allCategories;
   return props.allCategories.filter((c) => c.name.toLowerCase().includes(q));
+});
+
+const selectedTerms = computed(() =>
+  props.allCategories.filter((c) => props.categoryIds.includes(c.id)),
+);
+
+const resolvedCtaPreview = computed(() => {
+  const { ctaCategorySlug, categoryCtaConfig } = resolveTermCtaSource(
+    selectedTerms.value,
+    props.allCategories,
+  );
+  return resolveArticleCtaCopy({
+    ctaMode: props.ctaMode,
+    ctaOverride: props.ctaOverride,
+    categorySlug: ctaCategorySlug,
+    categoryCtaConfig,
+    articleTitle: props.title,
+  });
 });
 </script>
 
@@ -214,6 +239,19 @@ const filteredCategories = computed(() => {
         @input="emit('update:thumbnail', ($event.target as HTMLInputElement).value)"
       >
     </div>
+
+    <AdminCtaConfigBox
+      :model-value="ctaOverride"
+      :cta-mode="ctaMode"
+      show-mode-selector
+      :resolved-preview="resolvedCtaPreview"
+      ai-target-type="post"
+      :ai-target-title="title || 'مقاله جدید'"
+      :ai-category-name="selectedTerms[0]?.name ?? null"
+      :disabled="isSubmitting"
+      @update:model-value="emit('update:ctaOverride', $event)"
+      @update:cta-mode="emit('update:ctaMode', $event)"
+    />
 
     <div v-if="!isNewPost" class="rounded-2xl border border-border bg-surface p-5 shadow-card">
       <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-primary">
