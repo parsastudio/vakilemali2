@@ -12,12 +12,12 @@ const props = withDefaults(
     ctaCopy?: ResolvedCtaCopy;
     categorySlug?: string | null;
     currentPath: string;
-    bottomCtaVisible?: boolean;
+    suppressed?: boolean;
   }>(),
   {
     ctaCopy: undefined,
     categorySlug: 'default',
-    bottomCtaVisible: false,
+    suppressed: false,
   },
 );
 
@@ -25,16 +25,15 @@ const emit = defineEmits<{
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
-const SCROLL_PERCENT_TRIGGER = 40;
-const TIME_TRIGGER_MS = 20_000;
+const SCROLL_INTRO_PX = 320;
+const MIN_ENGAGED_SCROLL_PX = 100;
+const ACTIVE_DWELL_SECONDS = 7;
 const HIDDEN_PREFIXES = ['/contact', '/login', '/admin'];
-const STORAGE_KEY = 'cta_closed_at';
 
-const hasPassedTop = ref(false);
-const hasScrolledEnough = ref(false);
-const hasTimeElapsed = ref(false);
+const currentScrollY = ref(0);
+const activeSeconds = ref(0);
 const isClosed = ref(false);
-let dwellTimer: ReturnType<typeof setTimeout> | null = null;
+let dwellInterval: ReturnType<typeof setInterval> | null = null;
 
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
@@ -44,49 +43,45 @@ const whatsappHref = computed(() =>
 const isHiddenRoute = computed(() =>
   HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)),
 );
+const hasEngagementTrigger = computed(
+  () =>
+    currentScrollY.value > SCROLL_INTRO_PX ||
+    (currentScrollY.value > MIN_ENGAGED_SCROLL_PX && activeSeconds.value >= ACTIVE_DWELL_SECONDS),
+);
 const showBar = computed(
   () =>
     !isHiddenRoute.value &&
     !isClosed.value &&
-    !props.bottomCtaVisible &&
-    hasPassedTop.value &&
-    (hasScrolledEnough.value || hasTimeElapsed.value),
+    !props.suppressed &&
+    hasEngagementTrigger.value,
 );
 
 function handleScroll(): void {
-  const scrollY = window.scrollY;
-  hasPassedTop.value = scrollY > 180;
-  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-  const percent = scrollable > 0 ? (scrollY / scrollable) * 100 : 0;
-  if (percent >= SCROLL_PERCENT_TRIGGER) {
-    hasScrolledEnough.value = true;
-  }
+  currentScrollY.value = window.scrollY;
 }
 
 function handleClose(): void {
   isClosed.value = true;
-  localStorage.setItem(STORAGE_KEY, String(Date.now()));
 }
 
 onMounted(() => {
-  const closedAtRaw = localStorage.getItem(STORAGE_KEY);
-  if (closedAtRaw) {
-    const elapsedMs = Date.now() - Number(closedAtRaw);
-    if (Number.isFinite(elapsedMs) && elapsedMs < 60 * 60 * 1000) {
-      isClosed.value = true;
-    }
-  }
   handleScroll();
   window.addEventListener('scroll', handleScroll, { passive: true });
-  dwellTimer = setTimeout(() => {
-    hasTimeElapsed.value = true;
-  }, TIME_TRIGGER_MS);
+  dwellInterval = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      activeSeconds.value += 1;
+      if (activeSeconds.value >= ACTIVE_DWELL_SECONDS && dwellInterval) {
+        clearInterval(dwellInterval);
+        dwellInterval = null;
+      }
+    }
+  }, 1000);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll);
-  if (dwellTimer) {
-    clearTimeout(dwellTimer);
+  if (dwellInterval) {
+    clearInterval(dwellInterval);
   }
 });
 </script>
@@ -94,7 +89,9 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-if="!isHiddenRoute"
-    class="fixed right-0 bottom-0 left-0 z-40 px-3 pb-3 transition-all duration-300 sm:pb-4 lg:hidden"
+    role="region"
+    aria-label="ارتباط سریع"
+    class="fixed right-0 bottom-0 left-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-300 sm:pb-4 lg:hidden"
     :class="showBar ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'"
   >
     <div class="mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-elevated backdrop-blur-md">

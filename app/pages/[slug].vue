@@ -143,9 +143,16 @@ const postIdRef = computed(() => post.value?.id ?? null);
 
 const isTriageOpen = ref(false);
 const triagePlacement = ref<CtaPlacement>('article_cta');
+const inlineCtaRef = ref<HTMLElement | null>(null);
 const bottomCtaRef = ref<HTMLElement | null>(null);
+const isInlineCtaVisible = ref(false);
 const isBottomCtaVisible = ref(false);
-let bottomCtaObserver: IntersectionObserver | null = null;
+const hasPassedBottomCta = ref(false);
+let ctaVisibilityObserver: IntersectionObserver | null = null;
+
+const isFloatingCtaSuppressed = computed(
+  () => isInlineCtaVisible.value || isBottomCtaVisible.value || hasPassedBottomCta.value,
+);
 
 function openTriageModal(placement: CtaPlacement): void {
   triagePlacement.value = placement;
@@ -190,19 +197,31 @@ onMounted(() => {
     setEditPostId(post.value.id);
     analytics.setActiveArticle(route.path, post.value.id);
   }
-  if (bottomCtaRef.value && typeof IntersectionObserver !== 'undefined') {
-    bottomCtaObserver = new IntersectionObserver(
+  if (typeof IntersectionObserver !== 'undefined') {
+    ctaVisibilityObserver = new IntersectionObserver(
       (entries) => {
-        isBottomCtaVisible.value = Boolean(entries[0]?.isIntersecting);
+        for (const entry of entries) {
+          if (entry.target === inlineCtaRef.value) {
+            isInlineCtaVisible.value = entry.isIntersecting;
+          } else if (entry.target === bottomCtaRef.value) {
+            isBottomCtaVisible.value = entry.isIntersecting;
+            hasPassedBottomCta.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+          }
+        }
       },
-      { threshold: 0.1 },
+      { threshold: 0.05 },
     );
-    bottomCtaObserver.observe(bottomCtaRef.value);
+    if (inlineCtaRef.value) {
+      ctaVisibilityObserver.observe(inlineCtaRef.value);
+    }
+    if (bottomCtaRef.value) {
+      ctaVisibilityObserver.observe(bottomCtaRef.value);
+    }
   }
 });
 
 onBeforeUnmount(() => {
-  bottomCtaObserver?.disconnect();
+  ctaVisibilityObserver?.disconnect();
   setEditPostId(null);
   analytics.setActiveArticle(route.path, null);
 });
@@ -276,13 +295,15 @@ onBeforeUnmount(() => {
 
               <template v-if="processed.hasInlineSplit">
                 <div class="article-prose" v-html="processed.htmlBeforeInline" />
-                <CtaInlineArticleCta
-                  :cta-copy="ctaCopy"
-                  :phone-number="config.public.lawyerPhone"
-                  :eitaa-id="config.public.eitaaId"
-                  @open-triage="openTriageModal('article_inline')"
-                  @track-cta="analytics.trackCta"
-                />
+                <div ref="inlineCtaRef">
+                  <CtaInlineArticleCta
+                    :cta-copy="ctaCopy"
+                    :phone-number="config.public.lawyerPhone"
+                    :eitaa-id="config.public.eitaaId"
+                    @open-triage="openTriageModal('article_inline')"
+                    @track-cta="analytics.trackCta"
+                  />
+                </div>
                 <div class="article-prose" v-html="processed.htmlAfterInline" />
               </template>
               <div v-else class="article-prose" v-html="processed.html" />
@@ -306,6 +327,7 @@ onBeforeUnmount(() => {
 
             <div ref="bottomCtaRef" class="max-w-3xl">
               <CtaConsultationCta
+                :key="post.id"
                 :phone-number="config.public.lawyerPhone"
                 :eitaa-id="config.public.eitaaId"
                 :lawyer-name="config.public.lawyerName"
@@ -347,6 +369,7 @@ onBeforeUnmount(() => {
 
           <div class="hidden lg:sticky lg:top-24 lg:col-span-4 lg:block">
             <BlogArticleSidebar
+              :key="post.id"
               :toc-items="processed.toc"
               :phone-number="config.public.lawyerPhone"
               :eitaa-id="config.public.eitaaId"
@@ -361,13 +384,14 @@ onBeforeUnmount(() => {
       </div>
 
       <CtaFloatingCta
+        :key="post.id"
         :phone-number="config.public.lawyerPhone"
         :eitaa-id="config.public.eitaaId"
         :lawyer-name="config.public.lawyerName"
         :cta-copy="ctaCopy"
         :category-slug="resolvedCtaCategorySlug"
         :current-path="route.path"
-        :bottom-cta-visible="isBottomCtaVisible"
+        :suppressed="isFloatingCtaSuppressed"
         @track-cta="analytics.trackCta"
       />
 
