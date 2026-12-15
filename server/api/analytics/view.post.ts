@@ -80,7 +80,7 @@ export default defineEventHandler(async (event) => {
     if (!recorded) {
       return { recorded: false };
     }
-  } else {
+  } else if (pageKey !== 'post') {
     await db
       .insert(schema.pageViews)
       .values({
@@ -104,6 +104,8 @@ export default defineEventHandler(async (event) => {
           desktopViews: sql`${schema.pageViews.desktopViews} + ${desktopInc}`,
         },
       });
+  } else {
+    return { recorded: false };
   }
 
   saveVisitedKeyForToday(event, tehranToday, visitedKeys, targetKey);
