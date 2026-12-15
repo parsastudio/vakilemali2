@@ -55,9 +55,3 @@ export const TrackCtaInputSchema = z.object({
   sourceChannel: AnalyticsSourceSchema.default('direct'),
   deviceType: AnalyticsDeviceSchema.default('desktop'),
 });
-
-export const AnalyticsActionResultDtoSchema = z.object({
-  recorded: z.boolean(),
-  reason: z.string().optional(),
-});
-export type AnalyticsActionResultDto = z.infer<typeof AnalyticsActionResultDtoSchema>;

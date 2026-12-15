@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
-import { AnalyticsActionResultDtoSchema, TrackViewInputSchema } from '~/domain/analytics';
+import { TrackViewInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   const prepared = await preparePublicAnalyticsPayload(event, TrackViewInputSchema);
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   const visitedKeys = readVisitedKeysForToday(event, tehranToday);
   if (visitedKeys.includes(targetKey)) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'duplicate_cookie' });
+    return { recorded: false };
   }
 
   const fingerprint = buildViewerFingerprint(event);
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     86400,
   );
   if (isDuplicateServer) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'duplicate_server' });
+    return { recorded: false };
   }
 
   const googleInc = sourceChannel === 'google' ? 1 : 0;
@@ -81,7 +81,7 @@ export default defineEventHandler(async (event) => {
     });
 
     if (!recorded) {
-      return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'not_found' });
+      return { recorded: false };
     }
   } else {
     await db
@@ -110,5 +110,5 @@ export default defineEventHandler(async (event) => {
   }
 
   saveVisitedKeyForToday(event, tehranToday, visitedKeys, targetKey);
-  return AnalyticsActionResultDtoSchema.parse({ recorded: true, reason: 'counted' });
+  return { recorded: true };
 });

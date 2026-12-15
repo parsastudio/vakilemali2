@@ -24,7 +24,7 @@ export function shiftTehranDateKey(baseDateKey: string, deltaDays: number): stri
   return formatUtcDateKey(utcDate);
 }
 
-export function diffDateKeysInDays(startKey: string, endKey: string): number {
+function diffDateKeysInDays(startKey: string, endKey: string): number {
   const startUtc = Date.parse(`${startKey}T00:00:00.000Z`);
   const endUtc = Date.parse(`${endKey}T00:00:00.000Z`);
   if (Number.isNaN(startUtc) || Number.isNaN(endUtc)) return 0;

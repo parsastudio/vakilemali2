@@ -1,13 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
 
-export type IsrPageKind = 'home' | 'static' | 'articles' | 'post';
-
-export interface IsrPageDescriptor {
-  kind: IsrPageKind;
-  key: string;
-}
-
 export function hashCacheSegment(input: string): string {
   return createHash('sha256').update(input, 'utf8').digest('hex').slice(0, 32);
 }
@@ -64,7 +57,7 @@ export function buildArticlesPageIsrKey(searchParams: URLSearchParams): string |
 export function classifyPublicPageForIsr(
   rawPathname: string,
   searchParams: URLSearchParams,
-): IsrPageDescriptor | null {
+): string | null {
   const pathname = normalizePathname(rawPathname);
 
   if (isBypassedRoutePath(pathname)) {
@@ -72,33 +65,20 @@ export function classifyPublicPageForIsr(
   }
 
   const lastSegment = pathname.split('/').pop() || '';
-  if (lastSegment.includes('.') && !pathname.startsWith('/articles')) {
+  if (lastSegment.includes('.')) {
     return null;
   }
 
   if (pathname === '/') {
-    return {
-      kind: 'home',
-      key: 'page:home:index',
-    };
+    return 'page:home:index';
   }
 
   if (pathname === '/about-us' || pathname === '/contact') {
-    return {
-      kind: 'static',
-      key: `page:static:${pathname.slice(1)}`,
-    };
+    return `page:static:${pathname.slice(1)}`;
   }
 
   if (pathname === '/articles') {
-    const key = buildArticlesPageIsrKey(searchParams);
-    if (!key) {
-      return null;
-    }
-    return {
-      kind: 'articles',
-      key,
-    };
+    return buildArticlesPageIsrKey(searchParams);
   }
 
   const slug = pathname.replace(/^\/+/, '');
@@ -106,8 +86,5 @@ export function classifyPublicPageForIsr(
     return null;
   }
 
-  return {
-    kind: 'post',
-    key: buildPostPageIsrKey(slug),
-  };
+  return buildPostPageIsrKey(slug);
 }

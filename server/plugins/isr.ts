@@ -1,7 +1,7 @@
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:response', async (response, { event }) => {
-    const target = event.context.isrTarget;
-    if (!target || !isIsrEnabledForRuntime()) {
+    const targetKey = event.context.isrTargetKey;
+    if (!targetKey || !isIsrEnabledForRuntime()) {
       return;
     }
 
@@ -26,6 +26,6 @@ export default defineNitroPlugin((nitroApp) => {
       'x-isr-cache': 'MISS',
     };
 
-    await saveIsrHtmlPage(target.key, response.body);
+    await saveIsrHtmlPage(targetKey, response.body);
   });
 });

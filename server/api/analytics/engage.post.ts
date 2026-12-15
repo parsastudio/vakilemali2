@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { isQualifyingEngagedRead } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
-import { AnalyticsActionResultDtoSchema, TrackEngageInputSchema } from '~/domain/analytics';
+import { TrackEngageInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   const prepared = await preparePublicAnalyticsPayload(event, TrackEngageInputSchema);
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     86400,
   );
   if (isDuplicate) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'duplicate' });
+    return { recorded: false };
   }
 
   const db = getDb();
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     .limit(1);
 
   if (!publishedPost) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'not_found' });
+    return { recorded: false };
   }
 
   const engagedInc = isQualifyingEngagedRead(engagedSeconds, scrollDepthPercent) ? 1 : 0;
@@ -56,5 +56,5 @@ export default defineEventHandler(async (event) => {
       },
     });
 
-  return AnalyticsActionResultDtoSchema.parse({ recorded: true, reason: 'counted' });
+  return { recorded: true };
 });

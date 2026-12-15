@@ -81,14 +81,13 @@ export async function getAdminSession(event: H3Event): Promise<SessionDto> {
   }
 }
 
-export async function requireAdmin(event: H3Event): Promise<{ role: 'admin' }> {
+export async function requireAdmin(event: H3Event): Promise<void> {
   const session = await getAdminSession(event);
-  if (!session.authenticated || session.role !== 'admin') {
+  if (!session.authenticated) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Unauthorized',
       message: 'برای دسترسی به این بخش باید وارد حساب مدیریت شوید.',
     });
   }
-  return { role: 'admin' };
 }

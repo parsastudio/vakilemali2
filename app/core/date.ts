@@ -1,6 +1,6 @@
 import { toEnglishDigits } from '~/core/normalize';
 
-export const TEHRAN_TIMEZONE = 'Asia/Tehran';
+const TEHRAN_TIMEZONE = 'Asia/Tehran';
 
 const JALALI_BREAKS = [
   -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,

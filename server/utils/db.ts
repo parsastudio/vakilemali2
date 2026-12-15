@@ -1,1 +1,1 @@
-export { closeDb, getDb, schema } from '#server/db';
+export { getDb, schema } from '#server/db';

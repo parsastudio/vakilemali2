@@ -39,12 +39,4 @@ export function getDb(): AppDatabase {
   return cachedDb;
 }
 
-export async function closeDb(): Promise<void> {
-  if (cachedClient) {
-    await cachedClient.end();
-    cachedClient = null;
-    cachedDb = null;
-  }
-}
-
 export { schema };

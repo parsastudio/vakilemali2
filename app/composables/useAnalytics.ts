@@ -13,7 +13,6 @@ import type {
 
 interface SessionAttribution {
   sourceChannel: AnalyticsSource;
-  firstPostId: number | null;
   lastPostId: number | null;
 }
 
@@ -31,7 +30,6 @@ function readSessionAttribution(): SessionAttribution | null {
     if (!parsed || typeof parsed.sourceChannel !== 'string') return null;
     return {
       sourceChannel: parsed.sourceChannel as AnalyticsSource,
-      firstPostId: typeof parsed.firstPostId === 'number' ? parsed.firstPostId : null,
       lastPostId: typeof parsed.lastPostId === 'number' ? parsed.lastPostId : null,
     };
   } catch {
@@ -84,7 +82,6 @@ export function useAnalytics() {
 
     const created: SessionAttribution = {
       sourceChannel,
-      firstPostId: null,
       lastPostId: null,
     };
     writeSessionAttribution(created);
@@ -109,7 +106,6 @@ export function useAnalytics() {
       const attr = ensureSessionAttribution();
       writeSessionAttribution({
         sourceChannel: attr.sourceChannel,
-        firstPostId: attr.firstPostId ?? postId,
         lastPostId: postId,
       });
     }

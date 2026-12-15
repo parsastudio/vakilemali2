@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
-import { AnalyticsActionResultDtoSchema, TrackCtaInputSchema } from '~/domain/analytics';
+import { TrackCtaInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   const prepared = await preparePublicAnalyticsPayload(event, TrackCtaInputSchema);
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const dedupKey = `analytics:cta:${data.channel}:${data.placement}:${data.postId ?? data.pageKey}:${fingerprint}`;
   const isDuplicate = await checkAndMarkServerDedup(dedupKey, 60);
   if (isDuplicate) {
-    return AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'duplicate' });
+    return { recorded: false };
   }
 
   const db = getDb();
@@ -53,5 +53,5 @@ export default defineEventHandler(async (event) => {
     deviceType: data.deviceType,
   });
 
-  return AnalyticsActionResultDtoSchema.parse({ recorded: true, reason: 'counted' });
+  return { recorded: true };
 });

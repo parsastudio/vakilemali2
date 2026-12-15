@@ -5,14 +5,12 @@ import type { z } from 'zod';
 import { isKnownBotUserAgent } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { normalizeText } from '~/core/normalize';
-import {
-  AnalyticsActionResultDtoSchema,
-  type AnalyticsActionResultDto,
-  type AnalyticsDevice,
-  type AnalyticsSource,
-  type CtaChannel,
-  type CtaPlacement,
-  type PageKey,
+import type {
+  AnalyticsDevice,
+  AnalyticsSource,
+  CtaChannel,
+  CtaPlacement,
+  PageKey,
 } from '~/domain/analytics';
 
 const VISITED_COOKIE = 'visited_targets';
@@ -60,13 +58,13 @@ export async function preparePublicAnalyticsPayload<T>(
   schema: z.ZodType<T>,
 ): Promise<
   | { ok: true; data: T }
-  | { ok: false; response: AnalyticsActionResultDto; isInvalidPayload: boolean }
+  | { ok: false; response: { recorded: false }; isInvalidPayload: boolean }
 > {
   const session = await getAdminSession(event);
   if (session.authenticated) {
     return {
       ok: false,
-      response: AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'admin' }),
+      response: { recorded: false },
       isInvalidPayload: false,
     };
   }
@@ -75,7 +73,7 @@ export async function preparePublicAnalyticsPayload<T>(
   if (isKnownBotUserAgent(userAgent)) {
     return {
       ok: false,
-      response: AnalyticsActionResultDtoSchema.parse({ recorded: false, reason: 'bot' }),
+      response: { recorded: false },
       isInvalidPayload: false,
     };
   }
@@ -85,10 +83,7 @@ export async function preparePublicAnalyticsPayload<T>(
   if (!parsed.success) {
     return {
       ok: false,
-      response: AnalyticsActionResultDtoSchema.parse({
-        recorded: false,
-        reason: 'invalid_payload',
-      }),
+      response: { recorded: false },
       isInvalidPayload: true,
     };
   }

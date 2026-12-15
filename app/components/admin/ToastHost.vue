@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Info, ShieldAlert, X } from 'lucide-vue-next';
+import { CheckCircle2, ShieldAlert, X } from 'lucide-vue-next';
 
 const { toasts, dismiss } = useAdminToast();
 </script>
@@ -15,14 +15,11 @@ const { toasts, dismiss } = useAdminToast();
         :class="
           item.type === 'success'
             ? 'border-success-border bg-success-surface text-success'
-            : item.type === 'error'
-              ? 'border-destructive-border bg-destructive-surface text-destructive'
-              : 'border-border bg-surface text-foreground'
+            : 'border-destructive-border bg-destructive-surface text-destructive'
         "
       >
         <CheckCircle2 v-if="item.type === 'success'" class="mt-0.5 h-5 w-5 shrink-0" />
-        <ShieldAlert v-else-if="item.type === 'error'" class="mt-0.5 h-5 w-5 shrink-0" />
-        <Info v-else class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <ShieldAlert v-else class="mt-0.5 h-5 w-5 shrink-0" />
 
         <p class="flex-1 text-sm font-bold leading-relaxed">{{ item.message }}</p>
 

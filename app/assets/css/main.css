@@ -56,7 +56,6 @@
   --font-sans: "Vazirmatn", sans-serif;
 
   /* Radii */
-  --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
@@ -106,7 +105,6 @@
 
   --font-sans: var(--font-sans);
 
-  --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);

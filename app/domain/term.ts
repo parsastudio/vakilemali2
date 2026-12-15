@@ -7,8 +7,3 @@ export const TermPublicDtoSchema = z.object({
   parentId: z.number().int().positive().nullable(),
 });
 export type TermPublicDto = z.infer<typeof TermPublicDtoSchema>;
-
-export interface TermTreeNode extends TermPublicDto {
-  depth: number;
-  children: TermTreeNode[];
-}

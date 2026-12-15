@@ -9,12 +9,12 @@ export default defineEventHandler(async (event) => {
   }
 
   const url = getRequestURL(event);
-  const descriptor = classifyPublicPageForIsr(url.pathname, url.searchParams);
-  if (!descriptor) {
+  const cacheKey = classifyPublicPageForIsr(url.pathname, url.searchParams);
+  if (!cacheKey) {
     return;
   }
 
-  const cached = await getIsrHtmlPage(descriptor.key);
+  const cached = await getIsrHtmlPage(cacheKey);
   if (cached) {
     setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8');
     setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
@@ -29,6 +29,6 @@ export default defineEventHandler(async (event) => {
     return cached.html;
   }
 
-  event.context.isrTarget = descriptor;
+  event.context.isrTargetKey = cacheKey;
   setResponseHeader(event, 'X-ISR-Cache', 'MISS');
 });
