@@ -211,10 +211,10 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
         </div>
       </div>
 
-      <div class="mb-9 flex items-center gap-2 overflow-x-auto pb-2">
+      <div class="mb-9 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
+          class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
           :class="
             !currentCategory
               ? 'border-primary bg-primary text-primary-foreground'
@@ -229,7 +229,7 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
           v-for="service in LEGAL_SERVICES"
           :key="service.slug"
           type="button"
-          class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
+          class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
           :class="
             currentCategory === service.slug
               ? 'border-primary bg-primary text-primary-foreground'
