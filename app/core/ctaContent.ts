@@ -13,8 +13,31 @@ export interface LegalServiceItem {
 export const OFFICE_ADDRESS =
   'تهران، خیابان شریعتی، خروجی همت، روبروی پارک کوروش، نبش پیروز، ساختمان شریعتی، طبقه همکف، واحد ۴';
 
+export const OFFICE_COORDINATES = {
+  lat: 35.749076,
+  lng: 51.449377,
+} as const;
+
 export const OFFICE_MAP_EMBED_URL =
   'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d259.00305089569133!2d51.44937662468776!3d35.749075571971765!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f8e040a5967f983%3A0x13f7ad187a22d3a5!2z2LPYp9iu2KrZhdin2YYg2b7Ysti02qnYp9mGINi02LHbjNi52KrbjA!5e1!3m2!1sfa!2sus!4v1765373414141!5m2!1sfa!2sus';
+
+export const OFFICE_MAP_LINKS = [
+  {
+    id: 'neshan',
+    label: 'مسیریابی با نشان',
+    href: `https://nshn.ir?lat=${OFFICE_COORDINATES.lat}&lng=${OFFICE_COORDINATES.lng}`,
+  },
+  {
+    id: 'balad',
+    label: 'مسیریابی با بلد',
+    href: `https://balad.ir/location?latitude=${OFFICE_COORDINATES.lat}&longitude=${OFFICE_COORDINATES.lng}&zoom=16.5`,
+  },
+  {
+    id: 'google',
+    label: 'گوگل‌مپ',
+    href: `https://www.google.com/maps/search/?api=1&query=${OFFICE_COORDINATES.lat},${OFFICE_COORDINATES.lng}`,
+  },
+] as const;
 
 export const PUBLIC_NAV_LINKS = [
   { href: '/', label: 'صفحه اصلی' },

@@ -22,8 +22,8 @@ const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
 <template>
   <header class="sticky top-0 z-40 w-full border-b border-border bg-surface/95 backdrop-blur-md">
     <div class="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:h-20 sm:px-6">
-      <NuxtLink to="/" aria-label="صفحه اصلی" class="flex items-center gap-3">
-        <div class="h-10 w-10 overflow-hidden rounded-lg border border-border bg-surface-subtle p-1 sm:h-11 sm:w-11">
+      <NuxtLink to="/" aria-label="صفحه اصلی" class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle p-1 sm:h-11 sm:w-11">
           <UiAppImage
             src="/uploads/logo.webp"
             :alt="`لوگو ${siteName}`"
@@ -31,11 +31,11 @@ const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
             img-class="h-full w-full object-contain"
           />
         </div>
-        <div class="flex flex-col">
-          <span class="text-sm font-bold tracking-tight text-primary sm:text-base">
+        <div class="flex min-w-0 flex-col">
+          <span class="truncate text-sm font-bold tracking-tight text-primary sm:text-base">
             موسسه حقوقی {{ siteName }}
           </span>
-          <span class="text-[11px] text-muted-foreground">
+          <span class="truncate text-[11px] text-muted-foreground">
             {{ lawyerName }} • وکیل پایه یک
           </span>
         </div>
@@ -69,11 +69,13 @@ const formattedPhone = computed(() => formatPhoneDisplay(props.lawyerPhone));
 
         <a
           :href="buildPhoneHref(lawyerPhone)"
-          class="hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:inline-flex"
+          aria-label="تماس مستقیم با دفتر"
+          class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:h-auto sm:gap-2 sm:px-4 sm:py-2.5"
           @click="emit('trackCta', 'phone', 'header')"
         >
           <Phone class="h-3.5 w-3.5 text-accent" />
-          <span dir="ltr" class="tabular-nums">{{ formattedPhone }}</span>
+          <span class="sm:hidden">تماس</span>
+          <span dir="ltr" class="hidden tabular-nums sm:inline">{{ formattedPhone }}</span>
         </a>
 
         <button

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Search } from 'lucide-vue-next';
+import { LEGAL_SERVICES } from '~/core/ctaContent';
+import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
 import type { ArchivePostsDto, PostSort } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
 
@@ -15,6 +17,7 @@ const router = useRouter();
 
 const isDropdownOpen = ref(false);
 const categorySearch = ref('');
+const dropdownRef = ref<HTMLElement | null>(null);
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const currentCategory = computed(() =>
@@ -42,10 +45,44 @@ const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت لیست مقالات.' : null));
 
 const categories = computed(() => termsData.value?.terms ?? []);
+const hierarchicalTerms = computed(() => flattenTermTree(buildTermTree(categories.value)));
 const filteredCategories = computed(() => {
   const q = categorySearch.value.trim().toLowerCase();
-  if (!q) return categories.value;
-  return categories.value.filter((c) => c.name.toLowerCase().includes(q));
+  if (!q) return hierarchicalTerms.value;
+  return hierarchicalTerms.value.filter((c) => c.name.toLowerCase().includes(q));
+});
+
+function closeDropdown(): void {
+  isDropdownOpen.value = false;
+  categorySearch.value = '';
+}
+
+function selectCategory(slug: string): void {
+  updateQuery({ category: slug, page: 1 });
+  closeDropdown();
+}
+
+function handleDocumentPointerDown(e: PointerEvent): void {
+  if (!isDropdownOpen.value) return;
+  if (dropdownRef.value && !dropdownRef.value.contains(e.target as Node)) {
+    closeDropdown();
+  }
+}
+
+function handleDocumentKeyDown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && isDropdownOpen.value) {
+    closeDropdown();
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown);
+  document.addEventListener('keydown', handleDocumentKeyDown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown);
+  document.removeEventListener('keydown', handleDocumentKeyDown);
 });
 
 const selectedCategoryName = computed(() => {
@@ -76,17 +113,19 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
   <UiPageErrorBoundary>
     <section class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
       <header class="mb-10 border-b border-border pb-8">
-        <p class="mb-2 text-xs font-bold text-accent">بانک دانش حقوقی</p>
+        <p class="mb-2 text-xs font-bold text-accent-text">بانک دانش حقوقی</p>
         <h1 class="mb-2 text-3xl font-bold text-primary md:text-4xl">آرشیو مقالات و رویه‌های قضایی</h1>
         <p class="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
           راهنمای کاربردی پرونده‌های مالی، ملکی، قراردادها، ارث و امور خانواده به قلم {{ config.public.lawyerName }}.
         </p>
       </header>
 
-      <div class="mb-10 flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
-        <div class="relative w-full md:w-72">
+      <div class="mb-5 flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
+        <div ref="dropdownRef" class="relative w-full md:w-72">
           <button
             type="button"
+            :aria-expanded="isDropdownOpen"
+            aria-haspopup="listbox"
             class="flex w-full items-center justify-between rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary"
             @click="isDropdownOpen = !isDropdownOpen"
           >
@@ -99,6 +138,8 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
 
           <div
             v-if="isDropdownOpen"
+            role="listbox"
+            aria-label="انتخاب دسته‌بندی"
             class="absolute top-full z-20 mt-2 w-full rounded-xl border border-border bg-surface p-2 shadow-elevated"
           >
             <div class="relative mb-2">
@@ -111,26 +152,38 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
               <Search class="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             </div>
 
-            <ul class="max-h-60 overflow-y-auto text-sm">
-              <li
-                class="cursor-pointer rounded-lg px-3 py-2 hover:bg-surface-subtle"
-                @click="
-                  updateQuery({ category: '', page: 1 });
-                  isDropdownOpen = false;
-                "
-              >
-                همه دسته‌بندی‌ها
+            <ul class="max-h-60 space-y-0.5 overflow-y-auto text-sm">
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-center rounded-lg px-3 py-2 text-right transition-colors hover:bg-surface-subtle"
+                  :class="!currentCategory ? 'bg-primary/10 font-bold text-primary' : ''"
+                  @click="selectCategory('')"
+                >
+                  همه دسته‌بندی‌ها
+                </button>
               </li>
-              <li
-                v-for="cat in filteredCategories"
-                :key="cat.id"
-                class="cursor-pointer rounded-lg px-3 py-2 hover:bg-surface-subtle"
-                @click="
-                  updateQuery({ category: cat.slug, page: 1 });
-                  isDropdownOpen = false;
-                "
-              >
-                {{ cat.name }}
+              <li v-for="cat in filteredCategories" :key="cat.id">
+                <button
+                  type="button"
+                  class="flex w-full items-center rounded-lg py-2 pl-3 text-right transition-colors hover:bg-surface-subtle"
+                  :style="{
+                    paddingRight: categorySearch.trim() ? '12px' : `${12 + cat.depth * 14}px`,
+                  }"
+                  :class="
+                    currentCategory === cat.slug || currentCategory === String(cat.id)
+                      ? 'bg-primary/10 font-bold text-primary'
+                      : cat.depth === 0
+                        ? 'font-medium text-foreground'
+                        : 'text-xs text-muted-foreground'
+                  "
+                  @click="selectCategory(cat.slug)"
+                >
+                  <span v-if="!categorySearch.trim() && cat.depth > 0" class="ml-1.5 text-muted-foreground/60">
+                    ›
+                  </span>
+                  <span>{{ cat.name }}</span>
+                </button>
               </li>
             </ul>
           </div>
@@ -156,6 +209,36 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
             {{ opt.label }}
           </button>
         </div>
+      </div>
+
+      <div class="mb-9 flex items-center gap-2 overflow-x-auto pb-2">
+        <button
+          type="button"
+          class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
+          :class="
+            !currentCategory
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-surface text-foreground hover:border-primary'
+          "
+          @click="selectCategory('')"
+        >
+          همه موضوعات
+        </button>
+
+        <button
+          v-for="service in LEGAL_SERVICES"
+          :key="service.slug"
+          type="button"
+          class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors"
+          :class="
+            currentCategory === service.slug
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-surface text-foreground hover:border-primary'
+          "
+          @click="selectCategory(service.slug)"
+        >
+          {{ service.title }}
+        </button>
       </div>
 
       <BlogPostsGrid

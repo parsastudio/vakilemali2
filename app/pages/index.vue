@@ -35,7 +35,7 @@ const practiceYears = getPracticeYears();
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="grid items-center gap-12 lg:grid-cols-12">
           <div class="lg:col-span-7">
-            <p class="mb-4 text-xs font-bold tracking-wide text-accent">
+            <p class="mb-4 text-xs font-bold tracking-wide text-accent-text">
               موسسه حقوقی و وکالت تخصصی
             </p>
 
@@ -118,10 +118,10 @@ const practiceYears = getPracticeYears();
           class="group flex flex-col justify-between border-b border-l border-border bg-surface p-6 transition-colors hover:bg-surface-subtle/60"
         >
           <div>
-            <span class="mb-4 block text-xs font-bold tabular-nums text-accent">
+            <span class="mb-4 block text-xs font-bold tabular-nums text-accent-text">
               {{ toPersianDigits(String(idx + 1).padStart(2, '0')) }}
             </span>
-            <h3 class="mb-2 text-lg font-bold text-primary transition-colors group-hover:text-accent">
+            <h3 class="mb-2 text-lg font-bold text-primary transition-colors group-hover:text-accent-text">
               {{ service.title }}
             </h3>
             <p class="text-sm leading-7 text-muted-foreground">

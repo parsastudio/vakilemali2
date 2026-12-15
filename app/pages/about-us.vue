@@ -19,8 +19,7 @@ const practiceYears = getPracticeYears();
 
 useSeoMeta({
   title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
-  description:
-    'موسسه حقوقی وکیل مالی با ۱۳ سال سابقه وکالت تخصصی مرضیه توانگر. با بیش از ۲۰۰۰ پرونده موفق در زمینه ملکی، چک، قراردادها و ارث.',
+  description: `موسسه حقوقی وکیل مالی با ${toPersianDigits(practiceYears)} سال سابقه وکالت تخصصی مرضیه توانگر در دعاوی ملکی، چک و سفته، قراردادها و انحصار وراثت.`,
 });
 
 useHead(() => ({
@@ -52,7 +51,7 @@ const specialties = [
     <section class="border-b border-border bg-surface py-14 lg:py-20">
       <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
         <div class="order-2 lg:order-1 lg:col-span-7">
-          <p class="mb-3 text-xs font-bold text-accent">
+          <p class="mb-3 text-xs font-bold text-accent-text">
             موسسه حقوقی تخصصی دعاوی مالی و ملکی
           </p>
 
@@ -103,7 +102,7 @@ const specialties = [
         </div>
         <div class="py-5 text-center sm:py-6">
           <div class="mb-1 text-xl font-bold text-primary md:text-2xl">پایه یک</div>
-          <div class="text-xs text-muted-foreground md:text-sm">پروانه رسمی وکالت دادگستری</div>
+          <div class="text-xs text-muted-foreground md:text-sm">وکالت تخصصی مالی، ملکی و قراردادها</div>
         </div>
       </div>
     </div>
@@ -148,7 +147,7 @@ const specialties = [
               <a
                 :href="buildPhoneHref(config.public.lawyerPhone)"
                 dir="ltr"
-                class="inline-flex items-center gap-2 text-base font-bold text-primary hover:text-accent"
+                class="inline-flex items-center gap-2 text-base font-bold text-primary hover:text-accent-text"
                 @click="analytics.trackCta('phone', 'about_cta')"
               >
                 <Phone class="h-4 w-4 text-accent" />

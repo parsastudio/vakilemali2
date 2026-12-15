@@ -23,6 +23,7 @@
   --secondary: #1e3a2f;
   --secondary-foreground: #ffffff;
   --accent: #a67c37;
+  --accent-text: #855d1d;
   --accent-hover: #8f682b;
   --accent-foreground: #ffffff;
   --muted: #e7e5e0;
@@ -77,6 +78,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-accent-hover: var(--accent-hover);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);

@@ -44,7 +44,7 @@ const isReplyingHere = computed(() => props.activeReplyId === props.comment.id);
     <div class="flex justify-end">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 text-xs font-bold text-accent transition-colors hover:text-primary"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-accent-text transition-colors hover:text-primary"
         @click="emit('toggleReply', comment.id)"
       >
         <Reply class="h-4 w-4" />

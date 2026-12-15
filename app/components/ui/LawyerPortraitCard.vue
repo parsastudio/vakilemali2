@@ -25,9 +25,9 @@ defineProps<{
       <NuxtLink
         v-if="showAboutLink"
         to="/about-us"
-        class="text-xs font-bold text-accent hover:underline"
+        class="text-xs font-bold text-accent-text hover:underline"
       >
-        سوابق و پروانه
+        معرفی وکیل و دفتر
       </NuxtLink>
     </div>
   </div>

@@ -38,7 +38,7 @@ const currentJalaliYear = formatJalaliDate(new Date(), { format: 'numeric' }).sp
         <h4 class="mb-4 text-xs font-bold tracking-wider text-muted-foreground">بخش‌های سایت</h4>
         <ul class="space-y-2.5 text-sm font-medium">
           <li v-for="link in PUBLIC_NAV_LINKS" :key="link.href">
-            <NuxtLink :to="link.href" class="text-foreground transition-colors hover:text-accent">
+            <NuxtLink :to="link.href" class="text-foreground transition-colors hover:text-accent-text">
               {{ link.label }}
             </NuxtLink>
           </li>
@@ -53,7 +53,7 @@ const currentJalaliYear = formatJalaliDate(new Date(), { format: 'numeric' }).sp
         </p>
         <a
           :href="buildPhoneHref(lawyerPhone)"
-          class="inline-flex items-center gap-2 font-bold text-primary transition-colors hover:text-accent"
+          class="inline-flex items-center gap-2 font-bold text-primary transition-colors hover:text-accent-text"
           @click="emit('trackCta', 'phone', 'footer')"
         >
           <Phone class="h-4 w-4 text-accent" />

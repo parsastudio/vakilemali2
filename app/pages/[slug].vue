@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
               <ChevronLeft class="h-3.5 w-3.5" />
               <NuxtLink
                 :to="`/articles?category=${primaryCategory.slug}`"
-                class="font-bold text-accent transition-colors hover:text-primary"
+                class="font-bold text-accent-text transition-colors hover:text-primary"
               >
                 {{ primaryCategory.name }}
               </NuxtLink>

@@ -22,7 +22,7 @@ const props = defineProps<{
     <div class="flex w-full flex-col items-start gap-1">
       <span
         v-if="props.post.categoryName"
-        class="text-[11px] font-bold text-accent"
+        class="text-[11px] font-bold text-accent-text"
       >
         {{ props.post.categoryName }}
       </span>
