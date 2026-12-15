@@ -46,6 +46,16 @@ const totalDeviceViews = computed(() => {
   return d ? d.mobile + d.desktop : 0;
 });
 
+const ratedInquiriesCount = computed(() => {
+  const q = data.value?.inquiryQuality;
+  return q ? q.qualified + q.converted + q.lowQuality : 0;
+});
+
+const highQualityInquiriesCount = computed(() => {
+  const q = data.value?.inquiryQuality;
+  return q ? q.qualified + q.converted : 0;
+});
+
 function pct(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((part / total) * 100);
@@ -213,7 +223,7 @@ function pct(part: number, total: number): number {
           <div class="space-y-2 border-t border-border pt-4">
             <p class="text-xs font-bold text-muted-foreground">بازدهی جایگاه دکمه‌ها:</p>
             <div
-              v-for="pl in data.ctaByPlacement.slice(0, 5)"
+              v-for="pl in data.ctaByPlacement.slice(0, 8)"
               :key="pl.placement"
               class="flex items-center justify-between rounded-xl bg-surface-subtle/60 px-3 py-2 text-xs font-bold"
             >
@@ -290,6 +300,87 @@ function pct(part: number, total: number): number {
               </span>
             </div>
           </NuxtLink>
+        </div>
+      </div>
+
+      <div class="col-span-12 rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-primary">
+            <MousePointerClick class="h-5 w-5 text-accent" />
+            <span>کیفیت درخواست‌ها و مقالات لیدساز (۳۰ روز)</span>
+          </h2>
+          <NuxtLink
+            to="/admin/inquiries"
+            class="text-xs font-bold text-accent-text hover:underline"
+          >
+            مدیریت درخواست‌ها ←
+          </NuxtLink>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div class="rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-muted-foreground">کل درخواست‌ها</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-primary">
+              {{ toPersianDigits(data.inquiryQuality.total) }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-primary">پرونده‌دار واقعی</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-primary">
+              {{ toPersianDigits(data.inquiryQuality.qualified) }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-success-border bg-success-surface px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-success">تبدیل به مشاوره/وکالت</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-success">
+              {{ toPersianDigits(data.inquiryQuality.converted) }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-destructive">بی‌کیفیت / نامرتبط</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-destructive">
+              {{ toPersianDigits(data.inquiryQuality.lowQuality) }}
+            </p>
+          </div>
+        </div>
+
+        <div v-if="ratedInquiriesCount > 0" class="mt-3 rounded-xl bg-surface-subtle px-3.5 py-2 text-xs font-bold text-foreground">
+          نرخ کیفیت لیدهای ارزیابی‌شده:
+          <span class="text-primary tabular-nums">
+            {{ toPersianDigits(pct(highQualityInquiriesCount, ratedInquiriesCount)) }}٪
+          </span>
+          <span class="text-[11px] font-normal text-muted-foreground">
+            ({{ toPersianDigits(data.inquiryQuality.unrated) }} مورد در انتظار برچسب‌گذاری)
+          </span>
+        </div>
+
+        <div class="mt-4 border-t border-border pt-4">
+          <p class="mb-2 text-xs font-bold text-muted-foreground">مقالات تولیدکننده درخواست فرم:</p>
+          <p v-if="data.topInquiryPosts.length === 0" class="text-xs text-muted-foreground">
+            در این بازه درخواستی منتسب به مقاله ثبت نشده است.
+          </p>
+          <div v-else class="space-y-2">
+            <NuxtLink
+              v-for="item in data.topInquiryPosts"
+              :key="item.id"
+              :to="`/${item.slug}`"
+              target="_blank"
+              class="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle/60 px-3 py-2 text-xs transition-colors hover:bg-surface-subtle"
+            >
+              <span class="min-w-0 flex-1 truncate font-bold text-foreground">{{ item.title }}</span>
+              <div class="flex shrink-0 items-center gap-2 tabular-nums">
+                <span class="rounded bg-primary/10 px-2 py-0.5 font-bold text-primary">
+                  {{ toPersianDigits(item.qualifiedInquiries + item.convertedInquiries) }} مفید
+                </span>
+                <span
+                  v-if="item.lowQualityInquiries > 0"
+                  class="rounded bg-destructive-surface px-2 py-0.5 font-bold text-destructive"
+                >
+                  {{ toPersianDigits(item.lowQualityInquiries) }} پرت
+                </span>
+              </div>
+            </NuxtLink>
+          </div>
         </div>
       </div>
 

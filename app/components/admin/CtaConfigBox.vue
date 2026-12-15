@@ -11,6 +11,7 @@ import {
 import {
   buildCtaAiPromptPayload,
   CTA_MODE_OPTIONS,
+  STAR_ARTICLE_CTA_PRESETS,
 } from '~/core/ctaContent';
 import {
   NullableCtaConfigSchema,
@@ -56,6 +57,21 @@ const activeTab = ref<'visual' | 'json'>('visual');
 const jsonDraft = ref('');
 const jsonError = ref<string | null>(null);
 const copiedKey = ref<'prompt' | 'json' | null>(null);
+const selectedPresetId = ref<string>('');
+
+const presetSelectOptions = computed(() => [
+  { value: '', label: 'اعمال الگوی آماده سرچ‌کنسول (اختیاری)...' },
+  ...STAR_ARTICLE_CTA_PRESETS.map((p) => ({ value: p.id, label: p.label })),
+]);
+
+function applyStarPreset(presetId: string): void {
+  selectedPresetId.value = presetId;
+  if (!presetId) return;
+  const preset = STAR_ARTICLE_CTA_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+  emit('update:modelValue', { ...preset.config });
+  selectedPresetId.value = '';
+}
 
 const statusBadge = computed(() => {
   if (hasCustomFields.value) {
@@ -242,6 +258,16 @@ function handleCopyEffectiveJson(): void {
           <RotateCcw class="h-3.5 w-3.5" />
           <span>بازنشانی</span>
         </button>
+      </div>
+
+      <div v-if="aiTargetType === 'post' && showModeSelector" class="space-y-1">
+        <UiAppSelect
+          :model-value="selectedPresetId"
+          :options="presetSelectOptions"
+          :disabled="disabled"
+          trigger-class="h-9 w-full rounded-xl border border-dashed border-accent/50 bg-accent/5 px-3 text-[11px] font-bold text-primary"
+          @update:model-value="applyStarPreset"
+        />
       </div>
 
       <div v-if="activeTab === 'visual'" class="space-y-3">

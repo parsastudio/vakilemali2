@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
   const db = getDb();
   const tehranToday = getTehranDateKey(new Date());
   const monthStart = shiftTehranDateKey(tehranToday, -30);
+  const monthStartTimestamp = new Date(`${monthStart}T00:00:00+03:30`);
 
   const [
     [totalPostsRow],
@@ -39,6 +40,8 @@ export default defineEventHandler(async (event) => {
     topMonthRows,
     topDayRows,
     recentCommentRows,
+    inquiryQualityRows,
+    topInquiryPostRows,
   ] = await Promise.all([
     db
       .select({ total: sql<number>`COUNT(*)::int` })
@@ -224,6 +227,30 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.comments.status, 'approved'))
       .orderBy(desc(schema.comments.createdAt))
       .limit(3),
+    db
+      .select({
+        leadQuality: schema.contactInquiries.leadQuality,
+        total: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.contactInquiries)
+      .where(gte(schema.contactInquiries.createdAt, monthStartTimestamp))
+      .groupBy(schema.contactInquiries.leadQuality),
+    db
+      .select({
+        id: schema.posts.id,
+        title: schema.posts.title,
+        slug: schema.posts.slug,
+        totalInquiries: sql<number>`COUNT(*)::int`,
+        qualifiedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'qualified')::int`,
+        convertedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'converted')::int`,
+        lowQualityInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'low_quality')::int`,
+      })
+      .from(schema.contactInquiries)
+      .innerJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
+      .where(gte(schema.contactInquiries.createdAt, monthStartTimestamp))
+      .groupBy(schema.posts.id)
+      .orderBy(desc(sql`COUNT(*)`))
+      .limit(5),
   ]);
 
   const convertingPostIds = topConvertingRawRows.map((r) => r.targetPostId);
@@ -272,6 +299,12 @@ export default defineEventHandler(async (event) => {
       });
     }
   }
+
+  const qualityCountMap = new Map(inquiryQualityRows.map((r) => [r.leadQuality, r.total]));
+  const unratedCount = qualityCountMap.get('unrated') ?? 0;
+  const qualifiedCount = qualityCountMap.get('qualified') ?? 0;
+  const convertedCount = qualityCountMap.get('converted') ?? 0;
+  const lowQualityCount = qualityCountMap.get('low_quality') ?? 0;
 
   const todayPostViews = todayPostViewsRow?.total ?? 0;
   const todayPageViews = todayPageViewsRow?.total ?? 0;
@@ -338,6 +371,14 @@ export default defineEventHandler(async (event) => {
       postCount: cat.postCount,
       totalViews: cat.totalViews,
     })),
+    inquiryQuality: {
+      total: unratedCount + qualifiedCount + convertedCount + lowQualityCount,
+      unrated: unratedCount,
+      qualified: qualifiedCount,
+      converted: convertedCount,
+      lowQuality: lowQualityCount,
+    },
+    topInquiryPosts: topInquiryPostRows,
     topPosts: {
       day: topDayRows,
       month: topMonthRows,

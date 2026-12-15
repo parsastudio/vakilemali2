@@ -7,7 +7,9 @@ import {
   OFFICE_PROCESS_STEPS,
   resolveArticleCtaCopy,
   resolveTermCtaSource,
+  STAR_ARTICLE_CTA_PRESETS,
 } from '~/core/ctaContent';
+import { CtaConfigSchema } from '~/domain/cta';
 import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 
 describe('core/videoEmbed', () => {
@@ -72,5 +74,10 @@ describe('core/ctaContent', () => {
     expect(finalGeneral.title).toContain('چک');
 
     expect(buildWhatsappHref('09002450090', 'سلام تست')).toContain('?text=');
+
+    expect(STAR_ARTICLE_CTA_PRESETS).toHaveLength(5);
+    for (const preset of STAR_ARTICLE_CTA_PRESETS) {
+      expect(CtaConfigSchema.safeParse(preset.config).success).toBe(true);
+    }
   });
 });

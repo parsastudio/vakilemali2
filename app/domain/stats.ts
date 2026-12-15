@@ -94,6 +94,24 @@ export const TopPostStatItemSchema = z.object({
 });
 export type TopPostStatItem = z.infer<typeof TopPostStatItemSchema>;
 
+export const InquiryQualitySummarySchema = z.object({
+  total: z.number().int().nonnegative(),
+  unrated: z.number().int().nonnegative(),
+  qualified: z.number().int().nonnegative(),
+  converted: z.number().int().nonnegative(),
+  lowQuality: z.number().int().nonnegative(),
+});
+
+export const TopInquiryPostItemSchema = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  slug: z.string(),
+  totalInquiries: z.number().int().nonnegative(),
+  qualifiedInquiries: z.number().int().nonnegative(),
+  convertedInquiries: z.number().int().nonnegative(),
+  lowQualityInquiries: z.number().int().nonnegative(),
+});
+
 export const RecentCommentStatItemSchema = z.object({
   id: z.number().int().positive(),
   authorName: z.string(),
@@ -114,6 +132,8 @@ export const DashboardOverviewDtoSchema = z.object({
   zeroResultQueries: z.array(SearchQueryStatItemSchema),
   contentTrend: z.array(ContentTrendPointSchema),
   categoryPerformance: z.array(CategoryPerformanceItemSchema),
+  inquiryQuality: InquiryQualitySummarySchema,
+  topInquiryPosts: z.array(TopInquiryPostItemSchema),
   topPosts: z.object({
     day: z.array(TopPostStatItemSchema),
     month: z.array(TopPostStatItemSchema),

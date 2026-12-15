@@ -7,6 +7,7 @@ import type {
   InquiryStatus,
   InquiryStatusFilter,
   LeadQuality,
+  LeadQualityFilter,
 } from '~/domain/contactAdmin';
 
 definePageMeta({
@@ -29,6 +30,12 @@ const currentStatus = computed<InquiryStatusFilter>(() => {
   const s = route.query.status;
   return s === 'new' || s === 'reviewed' || s === 'archived' ? s : 'all';
 });
+const currentQuality = computed<LeadQualityFilter>(() => {
+  const q = route.query.quality;
+  return q === 'unrated' || q === 'qualified' || q === 'converted' || q === 'low_quality'
+    ? q
+    : 'all';
+});
 
 const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDto>(
   '/api/admin/inquiries',
@@ -37,6 +44,7 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
       page: currentPage.value,
       limit: 20,
       status: currentStatus.value,
+      quality: currentQuality.value,
     })),
     onResponseError: onAdminResponseError,
   },
@@ -59,6 +67,30 @@ const leadQualityOptions: ReadonlyArray<{ value: LeadQuality; label: string }> =
   { value: 'low_quality', label: 'بی‌کیفیت / نامرتبط' },
 ];
 
+const leadQualityFilterOptions: ReadonlyArray<{ value: LeadQualityFilter; label: string }> = [
+  { value: 'all', label: 'همه کیفیت‌ها' },
+  ...leadQualityOptions,
+];
+
+const LEAD_QUALITY_BADGE: Record<LeadQuality, { label: string; classes: string }> = {
+  unrated: {
+    label: 'ارزیابی‌نشده',
+    classes: 'bg-surface-subtle text-muted-foreground border-border',
+  },
+  qualified: {
+    label: 'لید واقعی',
+    classes: 'bg-primary/10 text-primary border-primary/25',
+  },
+  converted: {
+    label: 'تبدیل‌شده',
+    classes: 'bg-success-surface text-success border-success-border',
+  },
+  low_quality: {
+    label: 'بی‌کیفیت',
+    classes: 'bg-destructive-surface text-destructive border-destructive-border',
+  },
+};
+
 function subjectLabel(key: string): string {
   return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
 }
@@ -66,7 +98,20 @@ function subjectLabel(key: string): string {
 function setStatusFilter(next: InquiryStatusFilter): void {
   router.push({
     path: '/admin/inquiries',
-    query: cleanRouteQuery({ status: next !== 'all' ? next : '' }),
+    query: cleanRouteQuery({
+      status: next !== 'all' ? next : '',
+      quality: currentQuality.value !== 'all' ? currentQuality.value : '',
+    }),
+  });
+}
+
+function setQualityFilter(next: LeadQualityFilter): void {
+  router.push({
+    path: '/admin/inquiries',
+    query: cleanRouteQuery({
+      status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      quality: next !== 'all' ? next : '',
+    }),
   });
 }
 
@@ -75,6 +120,7 @@ function goToPage(page: number): void {
     path: '/admin/inquiries',
     query: cleanRouteQuery({
       status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      quality: currentQuality.value !== 'all' ? currentQuality.value : '',
       page: page > 1 ? page : '',
     }),
   });
@@ -143,26 +189,35 @@ async function deleteInquiry(id: number): Promise<void> {
         </h1>
       </div>
 
-      <div class="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">
-        <button
-          v-for="tab in [
-            { id: 'all', label: 'همه' },
-            { id: 'new', label: 'جدید' },
-            { id: 'reviewed', label: 'بررسی‌شده' },
-            { id: 'archived', label: 'بایگانی' },
-          ] as const"
-          :key="tab.id"
-          type="button"
-          class="rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors"
-          :class="
-            currentStatus === tab.id
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          "
-          @click="setStatusFilter(tab.id)"
-        >
-          {{ tab.label }}
-        </button>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <UiAppSelect
+          :model-value="currentQuality"
+          :options="leadQualityFilterOptions"
+          trigger-class="h-10 w-44 rounded-xl border border-border bg-surface px-3 text-xs font-bold text-foreground shadow-card"
+          @update:model-value="setQualityFilter"
+        />
+
+        <div class="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">
+          <button
+            v-for="tab in [
+              { id: 'all', label: 'همه' },
+              { id: 'new', label: 'جدید' },
+              { id: 'reviewed', label: 'بررسی‌شده' },
+              { id: 'archived', label: 'بایگانی' },
+            ] as const"
+            :key="tab.id"
+            type="button"
+            class="rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors"
+            :class="
+              currentStatus === tab.id
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            @click="setStatusFilter(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
       </div>
     </header>
 
@@ -197,6 +252,12 @@ async function deleteInquiry(id: number): Promise<void> {
             </a>
             <span class="rounded-lg bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent">
               {{ subjectLabel(item.subject) }}
+            </span>
+            <span
+              class="rounded-lg border px-2 py-0.5 text-[11px] font-bold"
+              :class="LEAD_QUALITY_BADGE[item.leadQuality].classes"
+            >
+              {{ LEAD_QUALITY_BADGE[item.leadQuality].label }}
             </span>
           </div>
 
