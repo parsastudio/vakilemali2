@@ -8,6 +8,9 @@ export interface TocItem {
 
 export interface ProcessedArticleHtml {
   html: string;
+  htmlBeforeInline: string;
+  htmlAfterInline: string;
+  hasInlineSplit: boolean;
   toc: TocItem[];
 }
 
@@ -250,7 +253,13 @@ function isUnsafeUri(rawValue: string): boolean {
 
 export function processArticleHtml(rawHtml: string | null | undefined): ProcessedArticleHtml {
   if (!rawHtml || !rawHtml.trim()) {
-    return { html: '', toc: [] };
+    return {
+      html: '',
+      htmlBeforeInline: '',
+      htmlAfterInline: '',
+      hasInlineSplit: false,
+      toc: [],
+    };
   }
 
   const $ = load(rawHtml, null, false);
@@ -330,8 +339,49 @@ export function processArticleHtml(rawHtml: string | null | undefined): Processe
     toc.push({ id, text, level });
   });
 
+  const fullHtml = $.html();
+  const topLevelNodes = $.root().children().toArray();
+  const h2Positions: number[] = [];
+  for (let i = 0; i < topLevelNodes.length; i++) {
+    const node = topLevelNodes[i];
+    if (node && node.type === 'tag' && node.name.toLowerCase() === 'h2') {
+      h2Positions.push(i);
+    }
+  }
+
+  const totalWords = $.text().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
+  let htmlBeforeInline = fullHtml;
+  let htmlAfterInline = '';
+  let hasInlineSplit = false;
+
+  if (h2Positions.length >= 3 && totalWords >= 250) {
+    const targetH2Offset = Math.max(1, Math.floor(h2Positions.length * 0.4));
+    const splitNodeIndex = h2Positions[targetH2Offset];
+    if (splitNodeIndex !== undefined && splitNodeIndex > 0 && splitNodeIndex < topLevelNodes.length) {
+      const beforePart = topLevelNodes
+        .slice(0, splitNodeIndex)
+        .map((n) => $.html(n))
+        .join('\n')
+        .trim();
+      const afterPart = topLevelNodes
+        .slice(splitNodeIndex)
+        .map((n) => $.html(n))
+        .join('\n')
+        .trim();
+
+      if (beforePart && afterPart) {
+        htmlBeforeInline = beforePart;
+        htmlAfterInline = afterPart;
+        hasInlineSplit = true;
+      }
+    }
+  }
+
   return {
-    html: $.html(),
+    html: fullHtml,
+    htmlBeforeInline,
+    htmlAfterInline,
+    hasInlineSplit,
     toc,
   };
 }

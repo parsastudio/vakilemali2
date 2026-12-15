@@ -15,6 +15,7 @@ const emit = defineEmits<{
   retry: [];
   submit: [payload: CommentSubmitPayload];
   clearFeedback: [];
+  openTriage: [];
 }>();
 
 const activeReplyId = ref<number | null>(null);
@@ -39,9 +40,22 @@ watch(
 
 <template>
   <section id="comments" class="border-t border-border pt-10">
-    <h2 class="mb-6 text-xl font-bold text-primary sm:text-2xl">
-      پرسش و پاسخ حقوقی ({{ toPersianDigits(totalCount) }})
+    <h2 class="mb-4 text-xl font-bold text-primary sm:text-2xl">
+      دیدگاه‌ها و نظرات درباره این مطلب ({{ toPersianDigits(totalCount) }})
     </h2>
+
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle/70 px-4 py-3 text-xs leading-6 text-muted-foreground">
+      <span>
+        بخش دیدگاه‌ها ویژه نظرات و سوالات عمومی است؛ لطفاً از درج جزئیات پرونده و اسناد محرمانه خودداری کنید.
+      </span>
+      <button
+        type="button"
+        class="shrink-0 font-bold text-accent-text hover:text-primary"
+        @click="emit('openTriage')"
+      >
+        ارزیابی محرمانه پرونده ←
+      </button>
+    </div>
 
     <CommentsCommentForm
       v-if="activeReplyId === null"

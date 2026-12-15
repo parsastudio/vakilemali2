@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Phone } from 'lucide-vue-next';
+import { ArrowLeft, CheckCircle2, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -9,6 +9,7 @@ import {
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
   defineProps<{
@@ -16,36 +17,42 @@ const props = withDefaults(
     eitaaId: string;
     lawyerName: string;
     lawyerTitle?: string;
+    ctaCopy?: ResolvedCtaCopy;
     categorySlug?: string | null;
     placement?: CtaPlacement;
   }>(),
   {
     lawyerTitle: '',
+    ctaCopy: undefined,
     categorySlug: 'default',
     placement: 'article_cta',
   },
 );
 
 const emit = defineEmits<{
+  openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
+const showPhoneNumber = ref(false);
 const practiceYears = getPracticeYears();
 const resolvedLawyerTitle = computed(
   () =>
     props.lawyerTitle ||
     `وکیل پایه یک دادگستری • ${toPersianDigits(practiceYears)} سال سابقه (از ${toPersianDigits(BAR_ADMISSION_JALALI_YEAR)})`,
 );
-const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
+const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
+const whatsappHref = computed(() =>
+  buildWhatsappHref(props.phoneNumber, copy.value.whatsappText),
+);
 </script>
 
 <template>
-  <aside class="my-10 rounded-2xl border border-border bg-surface p-6 sm:p-8">
-    <div class="flex flex-col gap-6 md:flex-row md:items-center md:gap-8">
-      <div class="flex items-center gap-4 md:w-56 md:shrink-0 md:flex-col md:items-start md:border-l md:border-border md:pl-6">
+  <aside class="my-10 rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
+    <div class="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+      <div class="flex items-center gap-4 md:w-52 md:shrink-0 md:flex-col md:items-start md:border-l md:border-border md:pl-6">
         <div class="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-border bg-surface-subtle md:h-20 md:w-20">
           <UiAppImage
             src="/lawyer-avatar.webp"
@@ -65,17 +72,44 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
           <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ copy.sub }}</p>
         </div>
 
+        <ul class="space-y-1.5 border-y border-border/80 py-3 text-xs text-foreground/90">
+          <li class="flex items-center gap-2">
+            <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-secondary" />
+            <span>ارزیابی اولیه مدارک و اعلام امکان پیگیری پیش از طرح دعوا</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-secondary" />
+            <span>مشاوره تخصصی (حضوری در تهران یا تلفنی) با تعیین وقت قبلی</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-secondary" />
+            <span>اعلام شفاف شانس پرونده و حق‌الوکاله پیش از عقد قرارداد</span>
+          </li>
+        </ul>
+
+        <p class="text-[11px] leading-5 text-muted-foreground">
+          {{ copy.scopeNote }}
+        </p>
+
         <div class="flex flex-col flex-wrap gap-2.5 pt-1 sm:flex-row">
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+            @click="emit('openTriage')"
+          >
+            <span>ثبت شرح موضوع و ارزیابی اولیه</span>
+            <ArrowLeft class="h-4 w-4" />
+          </button>
+
           <a
             :href="eitaaHref"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
             @click="emit('trackCta', 'eitaa', placement)"
           >
             <UiEitaaIcon class="h-4 w-4 text-accent" />
-            <span>گفتگو در ایتا</span>
-            <ArrowLeft class="h-4 w-4" />
+            <span>ارسال مدرک در ایتا</span>
           </a>
 
           <a
@@ -88,15 +122,36 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             <UiWhatsappIcon class="h-4 w-4 text-secondary" />
             <span>واتساپ</span>
           </a>
+        </div>
 
-          <a
-            :href="phoneHref"
-            class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
-            @click="emit('trackCta', 'phone', placement)"
+        <div class="pt-1">
+          <button
+            v-if="!showPhoneNumber"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
+            @click="showPhoneNumber = true"
           >
-            <Phone class="h-4 w-4 text-accent" />
-            <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(phoneNumber) }}</span>
-          </a>
+            <Phone class="h-3.5 w-3.5 text-accent" />
+            <span>هماهنگی تلفنی وقت مشاوره (نمایش شماره دفتر)</span>
+          </button>
+
+          <div
+            v-else
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-xs"
+          >
+            <a
+              :href="phoneHref"
+              dir="ltr"
+              class="inline-flex items-center gap-1.5 font-bold tabular-nums text-primary hover:text-accent-text"
+              @click="emit('trackCta', 'phone', placement)"
+            >
+              <Phone class="h-3.5 w-3.5 text-accent" />
+              <span>{{ formatPhoneDisplay(phoneNumber) }}</span>
+            </a>
+            <span class="text-[11px] text-muted-foreground">
+              شنبه تا چهارشنبه ۹:۳۰ تا ۱۷:۳۰ — صرفاً جهت رزرو وقت مشاوره
+            </span>
+          </div>
         </div>
       </div>
     </div>

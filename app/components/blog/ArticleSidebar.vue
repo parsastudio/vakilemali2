@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Phone } from 'lucide-vue-next';
+import { ArrowLeft, Phone } from 'lucide-vue-next';
 import {
   buildEitaaHref,
   buildPhoneHref,
@@ -9,6 +9,7 @@ import {
 } from '~/core/ctaContent';
 import type { TocItem } from '~/core/htmlProcessor';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
   defineProps<{
@@ -16,21 +17,27 @@ const props = withDefaults(
     phoneNumber: string;
     eitaaId: string;
     lawyerName: string;
+    ctaCopy?: ResolvedCtaCopy;
     categorySlug?: string | null;
   }>(),
   {
+    ctaCopy: undefined,
     categorySlug: 'default',
   },
 );
 
 const emit = defineEmits<{
+  openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
 
-const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
+const showPhoneNumber = ref(false);
+const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
+const whatsappHref = computed(() =>
+  buildWhatsappHref(props.phoneNumber, copy.value.whatsappText),
+);
 </script>
 
 <template>
@@ -58,21 +65,21 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
       </div>
 
       <div class="space-y-1">
-        <p class="text-sm font-bold leading-6 text-primary">{{ copy.floatingHook }}</p>
+        <p class="text-sm font-bold leading-6 text-primary">{{ copy.hook }}</p>
         <p class="text-xs leading-5 text-muted-foreground">
-          برای بررسی مدارک و مشاوره مستقیم در ارتباط باشید.
+          ارسال شرح کوتاه یا تصویر مدارک برای ارزیابی امکان پیگیری.
         </p>
       </div>
 
       <div class="space-y-2">
-        <a
-          :href="phoneHref"
+        <button
+          type="button"
           class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-          @click="emit('trackCta', 'phone', 'article_cta')"
+          @click="emit('openTriage')"
         >
-          <Phone class="h-3.5 w-3.5 text-accent" />
-          <span dir="ltr" class="tabular-nums">{{ formatPhoneDisplay(phoneNumber) }}</span>
-        </a>
+          <span>ثبت موضوع و ارزیابی پرونده</span>
+          <ArrowLeft class="h-3.5 w-3.5" />
+        </button>
 
         <div class="grid grid-cols-2 gap-2">
           <a
@@ -80,7 +87,7 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             target="_blank"
             rel="noopener noreferrer"
             class="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
-            @click="emit('trackCta', 'eitaa', 'article_cta')"
+            @click="emit('trackCta', 'eitaa', 'article_sidebar')"
           >
             <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
             <span>ایتا</span>
@@ -91,11 +98,36 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             target="_blank"
             rel="noopener noreferrer"
             class="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
-            @click="emit('trackCta', 'whatsapp', 'article_cta')"
+            @click="emit('trackCta', 'whatsapp', 'article_sidebar')"
           >
             <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
             <span>واتساپ</span>
           </a>
+        </div>
+      </div>
+
+      <div class="border-t border-border pt-2.5 text-center">
+        <button
+          v-if="!showPhoneNumber"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:text-primary"
+          @click="showPhoneNumber = true"
+        >
+          <Phone class="h-3 w-3 text-accent" />
+          <span>شماره رزرو وقت دفتر (ساعات اداری)</span>
+        </button>
+
+        <div v-else class="space-y-0.5">
+          <a
+            :href="phoneHref"
+            dir="ltr"
+            class="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums text-primary hover:text-accent-text"
+            @click="emit('trackCta', 'phone', 'article_sidebar')"
+          >
+            <Phone class="h-3 w-3 text-accent" />
+            <span>{{ formatPhoneDisplay(phoneNumber) }}</span>
+          </a>
+          <p class="text-[10px] text-muted-foreground">صرفاً جهت هماهنگی وقت مشاوره</p>
         </div>
       </div>
     </div>

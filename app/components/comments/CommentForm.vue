@@ -52,7 +52,7 @@ watch(
     @submit.prevent="handleFormSubmit"
   >
     <h4 class="border-b border-border pb-2 text-lg font-bold text-primary">
-      {{ parentId ? 'ارسال پاسخ به دیدگاه' : 'طرح نظر و پرسش حقوقی' }}
+      {{ parentId ? 'ارسال پاسخ به دیدگاه' : 'ثبت دیدگاه یا تجربه شما' }}
     </h4>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -99,7 +99,7 @@ watch(
         rows="4"
         required
         :disabled="isSubmitting"
-        placeholder="پرسش حقوقی خود را بنویسید..."
+        placeholder="دیدگاه یا سوال عمومی خود را درباره این مطلب بنویسید..."
         class="w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-input-focus focus:ring-2 focus:ring-primary/15"
         @input="emit('clearFeedback')"
       />
@@ -126,7 +126,7 @@ watch(
       >
         <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
         <Send v-else class="h-4 w-4" />
-        <span>{{ isSubmitting ? 'در حال ثبت...' : 'ثبت نظر حقوقی' }}</span>
+        <span>{{ isSubmitting ? 'در حال ثبت...' : 'ارسال دیدگاه' }}</span>
       </button>
 
       <button

@@ -68,6 +68,27 @@ describe('core/htmlProcessor', () => {
     expect(cleaned).toContain('<p>متن <strong>تست</strong></p>');
   });
 
+  it('splits long articles with 3+ h2 sections cleanly for inline CTA without splitting short ones', () => {
+    const shortHtml = '<h2>تیتر ۱</h2><p>متن کوتاه</p><h2>تیتر ۲</h2><p>ادامه کوتاه</p>';
+    const shortRes = processArticleHtml(shortHtml);
+    expect(shortRes.hasInlineSplit).toBe(false);
+    expect(shortRes.htmlAfterInline).toBe('');
+
+    const filler = `<p>${'کلمه '.repeat(90)}</p>`;
+    const longHtml = `
+      <p>مقدمه مقاله</p>
+      <h2>بخش اول</h2>${filler}
+      <h2>بخش دوم</h2>${filler}
+      <h2>بخش سوم</h2>${filler}
+      <h2>بخش چهارم</h2>${filler}
+    `;
+    const longRes = processArticleHtml(longHtml);
+    expect(longRes.hasInlineSplit).toBe(true);
+    expect(longRes.htmlBeforeInline).toContain('بخش اول');
+    expect(longRes.htmlAfterInline).toContain('بخش دوم');
+    expect(longRes.htmlAfterInline).toContain('بخش چهارم');
+  });
+
   it('extracts plain text and estimates reading time cleanly', () => {
     expect(stripHtmlToText('<p>سلام <strong>دنیا</strong></p>', 50)).toBe('سلام دنیا');
     expect(estimateReadingTimeMinutes('<p>متن کوتاه</p>')).toBe(1);

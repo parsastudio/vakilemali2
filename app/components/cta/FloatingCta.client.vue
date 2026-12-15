@@ -1,47 +1,59 @@
 <script setup lang="ts">
-import { Phone, X } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildPhoneHref,
-  buildWhatsappHref,
-  getCategoryCtaCopy,
-} from '~/core/ctaContent';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import { ArrowLeft, X } from 'lucide-vue-next';
+import { getCategoryCtaCopy } from '~/core/ctaContent';
+import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
   defineProps<{
-    phoneNumber: string;
-    eitaaId: string;
     lawyerName: string;
+    ctaCopy?: ResolvedCtaCopy;
     categorySlug?: string | null;
     currentPath: string;
+    bottomCtaVisible?: boolean;
   }>(),
   {
+    ctaCopy: undefined,
     categorySlug: 'default',
+    bottomCtaVisible: false,
   },
 );
 
 const emit = defineEmits<{
-  trackCta: [channel: CtaChannel, placement: CtaPlacement];
+  openTriage: [];
 }>();
 
-const SCROLL_TRIGGER = 260;
+const SCROLL_PERCENT_TRIGGER = 40;
+const TIME_TRIGGER_MS = 20_000;
 const HIDDEN_PREFIXES = ['/contact', '/login', '/admin'];
 const STORAGE_KEY = 'cta_closed_at';
 
-const isScrolled = ref(false);
+const hasPassedTop = ref(false);
+const hasScrolledEnough = ref(false);
+const hasTimeElapsed = ref(false);
 const isClosed = ref(false);
+let dwellTimer: ReturnType<typeof setTimeout> | null = null;
 
-const copy = computed(() => getCategoryCtaCopy(props.categorySlug));
-const isHiddenRoute = computed(() => HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)));
-const showBar = computed(() => !isHiddenRoute.value && !isClosed.value && isScrolled.value);
-
-const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
+const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
+const isHiddenRoute = computed(() =>
+  HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)),
+);
+const showBar = computed(
+  () =>
+    !isHiddenRoute.value &&
+    !isClosed.value &&
+    !props.bottomCtaVisible &&
+    hasPassedTop.value &&
+    (hasScrolledEnough.value || hasTimeElapsed.value),
+);
 
 function handleScroll(): void {
-  isScrolled.value = window.scrollY > SCROLL_TRIGGER;
+  const scrollY = window.scrollY;
+  hasPassedTop.value = scrollY > 180;
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  const percent = scrollable > 0 ? (scrollY / scrollable) * 100 : 0;
+  if (percent >= SCROLL_PERCENT_TRIGGER) {
+    hasScrolledEnough.value = true;
+  }
 }
 
 function handleClose(): void {
@@ -59,74 +71,47 @@ onMounted(() => {
   }
   handleScroll();
   window.addEventListener('scroll', handleScroll, { passive: true });
+  dwellTimer = setTimeout(() => {
+    hasTimeElapsed.value = true;
+  }, TIME_TRIGGER_MS);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll);
+  if (dwellTimer) {
+    clearTimeout(dwellTimer);
+  }
 });
 </script>
 
 <template>
   <div
     v-if="!isHiddenRoute"
-    class="fixed right-0 bottom-0 left-0 z-40 px-3 pb-3 transition-all duration-300 sm:pb-5 lg:hidden"
+    class="fixed right-0 bottom-0 left-0 z-40 px-3 pb-3 transition-all duration-300 sm:pb-4 lg:hidden"
     :class="showBar ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'"
   >
-    <div class="mx-auto flex max-w-2xl flex-col gap-2.5 rounded-xl border border-border bg-surface/95 px-3.5 py-3 shadow-elevated backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
-      <div class="flex items-center justify-between gap-2 sm:min-w-0 sm:flex-1">
-        <div class="min-w-0">
-          <p class="truncate text-xs font-bold text-primary sm:text-sm">{{ copy.floatingHook }}</p>
-          <p class="hidden truncate text-[11px] text-muted-foreground sm:block">
-            مشاوره مستقیم با {{ lawyerName }}، وکیل پایه یک دادگستری
-          </p>
-        </div>
-
-        <button
-          type="button"
-          aria-label="بستن"
-          class="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground sm:hidden"
-          @click="handleClose"
-        >
-          <X class="h-4 w-4" />
-        </button>
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-2.5 rounded-xl border border-border bg-surface/95 px-3.5 py-2.5 shadow-elevated backdrop-blur-md">
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-xs font-bold text-primary">{{ copy.hook }}</p>
+        <p class="truncate text-[10px] text-muted-foreground">
+          ارزیابی اولیه پرونده با {{ lawyerName }}
+        </p>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center">
-        <a
-          :href="phoneHref"
-          class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-2 text-xs font-bold text-primary transition-colors hover:border-primary sm:px-3"
-          @click="emit('trackCta', 'phone', 'floating_cta')"
+      <div class="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
+          @click="emit('openTriage')"
         >
-          <Phone class="h-3.5 w-3.5 text-accent" />
-          <span>تماس</span>
-        </a>
-
-        <a
-          :href="whatsappHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-2 text-xs font-bold text-primary transition-colors hover:border-primary sm:px-3"
-          @click="emit('trackCta', 'whatsapp', 'floating_cta')"
-        >
-          <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
-          <span>واتساپ</span>
-        </a>
-
-        <a
-          :href="eitaaHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light sm:px-3.5"
-          @click="emit('trackCta', 'eitaa', 'floating_cta')"
-        >
-          <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
-          <span>ایتا</span>
-        </a>
+          <span>بررسی پرونده</span>
+          <ArrowLeft class="h-3.5 w-3.5" />
+        </button>
 
         <button
           type="button"
           aria-label="بستن"
-          class="hidden rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground sm:inline-flex"
+          class="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
           @click="handleClose"
         >
           <X class="h-4 w-4" />

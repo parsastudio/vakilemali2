@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-next';
+import { LEGAL_SERVICES, resolveArticleCtaCopy } from '~/core/ctaContent';
 import {
   estimateReadingTimeMinutes,
   processArticleHtml,
@@ -7,7 +8,9 @@ import {
 } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
 import { buildCommentTree } from '~/core/treeBuilder';
+import type { CtaPlacement } from '~/domain/analytics';
 import type { CommentListResponseDto } from '~/domain/comment';
+import type { ContactSubject } from '~/domain/contact';
 import type { PostPageResponseDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -49,6 +52,22 @@ const terms = computed(() => data.value?.terms ?? []);
 const relatedPosts = computed(() => data.value?.relatedPosts ?? []);
 const primaryCategory = computed(() => terms.value[0] ?? null);
 const secondaryTerms = computed(() => terms.value.slice(1));
+const resolvedCtaCategorySlug = computed(
+  () => data.value?.ctaCategorySlug ?? primaryCategory.value?.slug ?? null,
+);
+const ctaCopy = computed(() =>
+  resolveArticleCtaCopy({
+    ctaMode: post.value?.ctaMode,
+    ctaOverride: post.value?.ctaOverride,
+    categorySlug: resolvedCtaCategorySlug.value,
+    categoryCtaConfig: data.value?.categoryCtaConfig,
+    articleTitle: post.value?.title,
+  }),
+);
+const defaultContactSubject = computed<ContactSubject>(() => {
+  const matched = LEGAL_SERVICES.find((s) => s.slug === resolvedCtaCategorySlug.value);
+  return matched?.contactSubject ?? 'other';
+});
 const processed = computed(() => processArticleHtml(post.value?.content));
 const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
 const isUpdated = computed(
@@ -119,7 +138,32 @@ useHead(() => ({
 
 const { setEditPostId } = useCurrentEditPost();
 const analytics = useAnalytics();
+const inquiry = useContactInquiry();
 const postIdRef = computed(() => post.value?.id ?? null);
+
+const isTriageOpen = ref(false);
+const triagePlacement = ref<CtaPlacement>('article_cta');
+const bottomCtaRef = ref<HTMLElement | null>(null);
+const isBottomCtaVisible = ref(false);
+let bottomCtaObserver: IntersectionObserver | null = null;
+
+function openTriageModal(placement: CtaPlacement): void {
+  triagePlacement.value = placement;
+  inquiry.reset();
+  isTriageOpen.value = true;
+}
+
+async function handleTriageSubmit(payload: {
+  name: string;
+  phone: string;
+  subject: ContactSubject;
+  message: string;
+}): Promise<void> {
+  await inquiry.submitInquiry({
+    ...payload,
+    placement: triagePlacement.value,
+  });
+}
 
 const {
   data: commentsData,
@@ -146,9 +190,19 @@ onMounted(() => {
     setEditPostId(post.value.id);
     analytics.setActiveArticle(route.path, post.value.id);
   }
+  if (bottomCtaRef.value && typeof IntersectionObserver !== 'undefined') {
+    bottomCtaObserver = new IntersectionObserver(
+      (entries) => {
+        isBottomCtaVisible.value = Boolean(entries[0]?.isIntersecting);
+      },
+      { threshold: 0.1 },
+    );
+    bottomCtaObserver.observe(bottomCtaRef.value);
+  }
 });
 
 onBeforeUnmount(() => {
+  bottomCtaObserver?.disconnect();
   setEditPostId(null);
   analytics.setActiveArticle(route.path, null);
 });
@@ -220,7 +274,17 @@ onBeforeUnmount(() => {
                 <BlogTableOfContents :items="processed.toc" variant="inline" />
               </div>
 
-              <div class="article-prose" v-html="processed.html" />
+              <template v-if="processed.hasInlineSplit">
+                <div class="article-prose" v-html="processed.htmlBeforeInline" />
+                <CtaInlineArticleCta
+                  :cta-copy="ctaCopy"
+                  :eitaa-id="config.public.eitaaId"
+                  @open-triage="openTriageModal('article_inline')"
+                  @track-cta="analytics.trackCta"
+                />
+                <div class="article-prose" v-html="processed.htmlAfterInline" />
+              </template>
+              <div v-else class="article-prose" v-html="processed.html" />
 
               <div
                 v-if="secondaryTerms.length > 0"
@@ -239,13 +303,15 @@ onBeforeUnmount(() => {
               </div>
             </article>
 
-            <div class="max-w-3xl">
+            <div ref="bottomCtaRef" class="max-w-3xl">
               <CtaConsultationCta
                 :phone-number="config.public.lawyerPhone"
                 :eitaa-id="config.public.eitaaId"
                 :lawyer-name="config.public.lawyerName"
-                :category-slug="primaryCategory?.slug"
+                :cta-copy="ctaCopy"
+                :category-slug="resolvedCtaCategorySlug"
                 placement="article_cta"
+                @open-triage="openTriageModal('article_cta')"
                 @track-cta="analytics.trackCta"
               />
             </div>
@@ -273,6 +339,7 @@ onBeforeUnmount(() => {
                 @retry="refreshComments"
                 @submit="commentsAction.submitComment"
                 @clear-feedback="commentsAction.clearSubmitMessage"
+                @open-triage="openTriageModal('article_cta')"
               />
             </div>
           </div>
@@ -283,7 +350,9 @@ onBeforeUnmount(() => {
               :phone-number="config.public.lawyerPhone"
               :eitaa-id="config.public.eitaaId"
               :lawyer-name="config.public.lawyerName"
-              :category-slug="primaryCategory?.slug"
+              :cta-copy="ctaCopy"
+              :category-slug="resolvedCtaCategorySlug"
+              @open-triage="openTriageModal('article_sidebar')"
               @track-cta="analytics.trackCta"
             />
           </div>
@@ -291,11 +360,30 @@ onBeforeUnmount(() => {
       </div>
 
       <CtaFloatingCta
+        :lawyer-name="config.public.lawyerName"
+        :cta-copy="ctaCopy"
+        :category-slug="resolvedCtaCategorySlug"
+        :current-path="route.path"
+        :bottom-cta-visible="isBottomCtaVisible"
+        @open-triage="openTriageModal('floating_cta')"
+      />
+
+      <CtaArticleTriageModal
+        :is-open="isTriageOpen"
+        :cta-copy="ctaCopy"
+        :default-subject="defaultContactSubject"
+        :article-title="post.title"
         :phone-number="config.public.lawyerPhone"
         :eitaa-id="config.public.eitaaId"
         :lawyer-name="config.public.lawyerName"
-        :category-slug="primaryCategory?.slug"
-        :current-path="route.path"
+        :placement="triagePlacement"
+        :is-submitting="inquiry.isSubmitting.value"
+        :is-success="inquiry.isSuccess.value"
+        :success-message="inquiry.successMessage.value"
+        :error-message="inquiry.errorMessage.value"
+        @close="isTriageOpen = false"
+        @submit="handleTriageSubmit"
+        @reset-form="inquiry.reset"
         @track-cta="analytics.trackCta"
       />
     </div>
