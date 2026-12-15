@@ -1,10 +1,10 @@
+import type { ContactSubject } from '~/domain/contact';
+
 export interface CategoryCtaCopy {
   title: string;
   sub: string;
   floatingHook: string;
 }
-
-import type { ContactSubject } from '~/domain/contact';
 
 export interface LegalServiceItem {
   title: string;

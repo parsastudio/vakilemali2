@@ -48,10 +48,10 @@ export async function parseAnalyticsBody(event: H3Event): Promise<Record<string,
   return typeof body === 'string' ? tryParseJsonObject(body) : null;
 }
 
-export async function preparePublicAnalyticsPayload<T>(
+export async function preparePublicAnalyticsPayload<TSchema extends z.ZodTypeAny>(
   event: H3Event,
-  schema: z.ZodType<T>,
-): Promise<{ ok: true; data: T } | { ok: false; response: { recorded: false } }> {
+  schema: TSchema,
+): Promise<{ ok: true; data: z.infer<TSchema> } | { ok: false; response: { recorded: false } }> {
   const session = await getAdminSession(event);
   if (session.authenticated) {
     return { ok: false, response: { recorded: false } };
@@ -68,7 +68,7 @@ export async function preparePublicAnalyticsPayload<T>(
     return { ok: false, response: { recorded: false } };
   }
 
-  return { ok: true, data: parsed.data };
+  return { ok: true, data: parsed.data as z.infer<TSchema> };
 }
 
 export function readVisitedKeysForToday(event: H3Event, tehranToday: string): string[] {

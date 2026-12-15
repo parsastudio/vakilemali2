@@ -11,11 +11,11 @@ export async function readJsonBody(event: H3Event): Promise<Record<string, unkno
   return rawBody as Record<string, unknown>;
 }
 
-export function validateWithSchema<T>(
-  schema: z.ZodType<T>,
+export function validateWithSchema<TSchema extends z.ZodTypeAny>(
+  schema: TSchema,
   input: unknown,
   fallbackMessage = 'اطلاعات ارسالی نامعتبر است.',
-): T {
+): z.infer<TSchema> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
     throw createError({
@@ -23,14 +23,14 @@ export function validateWithSchema<T>(
       message: parsed.error.issues[0]?.message || fallbackMessage,
     });
   }
-  return parsed.data;
+  return parsed.data as z.infer<TSchema>;
 }
 
-export async function readValidatedBody<T>(
+export async function readValidatedBody<TSchema extends z.ZodTypeAny>(
   event: H3Event,
-  schema: z.ZodType<T>,
+  schema: TSchema,
   fallbackMessage = 'اطلاعات ارسالی نامعتبر است.',
-): Promise<T> {
+): Promise<z.infer<TSchema>> {
   const rawBody = await readJsonBody(event);
   return validateWithSchema(schema, rawBody, fallbackMessage);
 }

@@ -330,5 +330,4 @@ async function copyAddress(): Promise<void> {
         </div>
       </div>
     </div>
-  </div>
 </template>
