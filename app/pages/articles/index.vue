@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onClickOutside, onKeyStroke } from '@vueuse/core';
 import { ChevronDown, Search } from 'lucide-vue-next';
 import { LEGAL_SERVICES } from '~/core/ctaContent';
 import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
@@ -103,27 +104,16 @@ function selectCategory(slug: string): void {
   closeDropdown();
 }
 
-function handleDocumentPointerDown(e: PointerEvent): void {
-  if (!isDropdownOpen.value) return;
-  if (dropdownRef.value && !dropdownRef.value.contains(e.target as Node)) {
+onClickOutside(dropdownRef, () => {
+  if (isDropdownOpen.value) {
     closeDropdown();
   }
-}
-
-function handleDocumentKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && isDropdownOpen.value) {
-    closeDropdown();
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('pointerdown', handleDocumentPointerDown);
-  document.addEventListener('keydown', handleDocumentKeyDown);
 });
 
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', handleDocumentPointerDown);
-  document.removeEventListener('keydown', handleDocumentKeyDown);
+onKeyStroke('Escape', () => {
+  if (isDropdownOpen.value) {
+    closeDropdown();
+  }
 });
 
 const selectedCategoryName = computed(

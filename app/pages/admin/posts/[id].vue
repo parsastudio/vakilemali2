@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClipboard, useDebounceFn } from '@vueuse/core';
 import {
   ChevronDown,
   ExternalLink,
@@ -60,7 +61,7 @@ const activeEditorTab = ref<'html' | 'visual'>('html');
 const isMediaOpen = ref(false);
 const mediaTarget = ref<'thumbnail' | 'editor'>('thumbnail');
 const tiptapRef = ref<{ insertImage: (src: string, alt?: string) => void } | null>(null);
-const isCopied = ref(false);
+const { copy: copyShortlinkText, copied: isCopied } = useClipboard({ copiedDuring: 2000 });
 const isDirty = ref(false);
 
 const showSeoPanel = ref(false);
@@ -69,7 +70,6 @@ const showAdvancedPanel = ref(false);
 const redirectResults = ref<SimplePostItemDto[]>([]);
 const isSearchingRedirect = ref(false);
 const showRedirectDropdown = ref(false);
-let redirectTimer: ReturnType<typeof setTimeout> | null = null;
 
 onMounted(() => {
   try {
@@ -197,29 +197,35 @@ function toggleCategory(id: number): void {
   markDirty();
 }
 
+const debouncedSearchRedirect = useDebounceFn(async (query: string) => {
+  if (form.redirectUrl.trim() !== query) return;
+  try {
+    const res = await adminRequest<{ posts: SimplePostItemDto[] }>('/api/admin/posts/search-targets', {
+      query: { q: query },
+    });
+    if (form.redirectUrl.trim() === query) {
+      redirectResults.value = res.posts;
+    }
+  } finally {
+    isSearchingRedirect.value = false;
+  }
+}, 400);
+
 function handleRedirectInput(value: string): void {
   form.redirectUrl = value;
   markDirty();
 
-  if (redirectTimer) clearTimeout(redirectTimer);
-  if (value.trim().length < 2) {
+  const trimmed = value.trim();
+  if (trimmed.length < 2) {
     redirectResults.value = [];
     showRedirectDropdown.value = false;
+    isSearchingRedirect.value = false;
     return;
   }
 
   isSearchingRedirect.value = true;
   showRedirectDropdown.value = true;
-  redirectTimer = setTimeout(async () => {
-    try {
-      const res = await adminRequest<{ posts: SimplePostItemDto[] }>('/api/admin/posts/search-targets', {
-        query: { q: value.trim() },
-      });
-      redirectResults.value = res.posts;
-    } finally {
-      isSearchingRedirect.value = false;
-    }
-  }, 400);
+  void debouncedSearchRedirect(trimmed);
 }
 
 function openMediaLibrary(target: 'thumbnail' | 'editor' = 'thumbnail'): void {
@@ -337,19 +343,11 @@ async function handleCommentStatus(commentId: number, nextStatus: CommentStatus)
   }
 }
 
-async function copyShortlink(): Promise<void> {
-  if (!import.meta.client || isNewPost.value) return;
+function copyShortlink(): void {
+  if (isNewPost.value) return;
   const siteBase = config.public.siteUrl.replace(/\/+$/, '');
-  await navigator.clipboard.writeText(`${siteBase}/p/${postId.value}`);
-  isCopied.value = true;
-  setTimeout(() => {
-    isCopied.value = false;
-  }, 2000);
+  void copyShortlinkText(`${siteBase}/p/${postId.value}`);
 }
-
-onBeforeUnmount(() => {
-  if (redirectTimer) clearTimeout(redirectTimer);
-});
 
 onBeforeRouteLeave(async () => {
   if (isDirty.value && !isSubmitting.value) {

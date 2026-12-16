@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntersectionObserver } from '@vueuse/core';
 import { ChevronDown, List } from 'lucide-vue-next';
 import type { TocItem } from '~/core/htmlProcessor';
 
@@ -14,58 +15,46 @@ const props = withDefaults(
 
 const isMobileExpanded = ref(false);
 const activeId = ref<string>('');
-let observer: IntersectionObserver | null = null;
+const headingTargets = ref<HTMLElement[]>([]);
 
-function setupScrollSpy(): void {
-  observer?.disconnect();
-  observer = null;
-
-  if (
-    props.variant !== 'sidebar' ||
-    props.items.length === 0 ||
-    typeof IntersectionObserver === 'undefined'
-  ) {
+function refreshHeadingTargets(): void {
+  if (props.variant !== 'sidebar' || props.items.length === 0 || !import.meta.client) {
+    headingTargets.value = [];
     return;
   }
 
   activeId.value = props.items[0]?.id ?? '';
-  observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (visible?.target.id) {
-        activeId.value = visible.target.id;
-      }
-    },
-    {
-      rootMargin: '-96px 0px -65% 0px',
-      threshold: 0,
-    },
-  );
-
-  for (const item of props.items) {
-    const el = document.getElementById(item.id);
-    if (el) {
-      observer.observe(el);
-    }
-  }
+  headingTargets.value = props.items
+    .map((item) => document.getElementById(item.id))
+    .filter((el): el is HTMLElement => el !== null);
 }
 
-watch(
-  () => props.items,
-  async () => {
-    if (import.meta.client) {
-      await nextTick();
-      setupScrollSpy();
+useIntersectionObserver(
+  headingTargets,
+  (entries) => {
+    const visible = entries.find((entry) => entry.isIntersecting);
+    if (visible?.target.id) {
+      activeId.value = visible.target.id;
     }
+  },
+  {
+    rootMargin: '-96px 0px -65% 0px',
+    threshold: 0,
   },
 );
 
-onMounted(() => {
-  setupScrollSpy();
-});
+watch(
+  () => [props.items, props.variant] as const,
+  () => {
+    if (import.meta.client) {
+      refreshHeadingTargets();
+    }
+  },
+  { flush: 'post' },
+);
 
-onBeforeUnmount(() => {
-  observer?.disconnect();
+onMounted(() => {
+  refreshHeadingTargets();
 });
 </script>
 

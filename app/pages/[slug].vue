@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntersectionObserver } from '@vueuse/core';
 import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-next';
 import { LEGAL_SERVICES, resolveArticleCtaCopy } from '~/core/ctaContent';
 import {
@@ -121,7 +122,6 @@ const { editPostId, setEditPostId } = useCurrentEditPost();
 const { setActiveArticleCta, clearActiveArticleCta } = useActiveArticleCta();
 const analytics = useAnalytics();
 const inquiry = useContactInquiry();
-useArticleScrollRestore(computed(() => (post.value ? route.path : null)));
 const postIdRef = computed(() => post.value?.id ?? null);
 let mountedArticlePath: string | null = null;
 let mountedPostId: number | null = null;
@@ -133,10 +133,27 @@ const bottomCtaRef = ref<HTMLElement | null>(null);
 const isInlineCtaVisible = ref(false);
 const isBottomCtaVisible = ref(false);
 const hasPassedBottomCta = ref(false);
-let ctaVisibilityObserver: IntersectionObserver | null = null;
 
 const isFloatingCtaSuppressed = computed(
   () => isInlineCtaVisible.value || isBottomCtaVisible.value || hasPassedBottomCta.value,
+);
+
+useIntersectionObserver(
+  inlineCtaRef,
+  ([entry]) => {
+    isInlineCtaVisible.value = Boolean(entry?.isIntersecting);
+  },
+  { threshold: 0.05 },
+);
+
+useIntersectionObserver(
+  bottomCtaRef,
+  ([entry]) => {
+    if (!entry) return;
+    isBottomCtaVisible.value = entry.isIntersecting;
+    hasPassedBottomCta.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+  },
+  { threshold: 0.05 },
 );
 
 function openTriageModal(placement: CtaPlacement): void {
@@ -194,31 +211,9 @@ onMounted(() => {
       ctaCopy: ctaCopy.value,
     });
   }
-  if (typeof IntersectionObserver !== 'undefined') {
-    ctaVisibilityObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.target === inlineCtaRef.value) {
-            isInlineCtaVisible.value = entry.isIntersecting;
-          } else if (entry.target === bottomCtaRef.value) {
-            isBottomCtaVisible.value = entry.isIntersecting;
-            hasPassedBottomCta.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-          }
-        }
-      },
-      { threshold: 0.05 },
-    );
-    if (inlineCtaRef.value) {
-      ctaVisibilityObserver.observe(inlineCtaRef.value);
-    }
-    if (bottomCtaRef.value) {
-      ctaVisibilityObserver.observe(bottomCtaRef.value);
-    }
-  }
 });
 
 onBeforeUnmount(() => {
-  ctaVisibilityObserver?.disconnect();
   if (mountedPostId !== null && editPostId.value === mountedPostId) {
     setEditPostId(null);
   }

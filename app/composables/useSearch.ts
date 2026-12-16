@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core';
 import { normalizeText } from '~/core/normalize';
 import type { PostSearchResultDto } from '~/domain/post';
 
@@ -10,7 +11,6 @@ export function useSearch() {
   const page = ref(1);
   const hasMore = ref(false);
 
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let activeRequestToken = 0;
 
   async function executeSearch(targetPage: number): Promise<void> {
@@ -62,12 +62,14 @@ export function useSearch() {
     }
   }
 
+  const debouncedExecuteSearch = useDebounceFn(() => {
+    if (normalizeText(query.value).length >= 2) {
+      void executeSearch(1);
+    }
+  }, 400);
+
   function setQuery(nextQuery: string): void {
     query.value = nextQuery;
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
 
     const clean = normalizeText(nextQuery);
     if (clean.length < 2) {
@@ -80,9 +82,7 @@ export function useSearch() {
     }
 
     isLoading.value = true;
-    debounceTimer = setTimeout(() => {
-      executeSearch(1);
-    }, 400);
+    void debouncedExecuteSearch();
   }
 
   function loadMore(): void {
@@ -97,10 +97,6 @@ export function useSearch() {
   }
 
   function reset(): void {
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
     activeRequestToken++;
     query.value = '';
     results.value = [];

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntervalFn, useWindowScroll } from '@vueuse/core';
 import { X } from 'lucide-vue-next';
 import { buildEitaaHref, buildWhatsappHref, getCategoryCtaCopy } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
@@ -30,10 +31,9 @@ const MIN_ENGAGED_SCROLL_PX = 100;
 const ACTIVE_DWELL_SECONDS = 7;
 const HIDDEN_PREFIXES = ['/contact', '/login', '/admin'];
 
-const currentScrollY = ref(0);
+const { y: currentScrollY } = useWindowScroll();
 const activeSeconds = ref(0);
 const isClosed = ref(false);
-let dwellInterval: ReturnType<typeof setInterval> | null = null;
 
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
@@ -54,34 +54,18 @@ const showBar = computed(
     hasEngagementTrigger.value,
 );
 
-function handleScroll(): void {
-  currentScrollY.value = window.scrollY;
-}
-
 function handleClose(): void {
   isClosed.value = true;
 }
 
-onMounted(() => {
-  handleScroll();
-  window.addEventListener('scroll', handleScroll, { passive: true });
-  dwellInterval = setInterval(() => {
-    if (document.visibilityState === 'visible') {
-      activeSeconds.value += 1;
-      if (activeSeconds.value >= ACTIVE_DWELL_SECONDS && dwellInterval) {
-        clearInterval(dwellInterval);
-        dwellInterval = null;
-      }
+const { pause: pauseDwell } = useIntervalFn(() => {
+  if (document.visibilityState === 'visible') {
+    activeSeconds.value += 1;
+    if (activeSeconds.value >= ACTIVE_DWELL_SECONDS) {
+      pauseDwell();
     }
-  }, 1000);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', handleScroll);
-  if (dwellInterval) {
-    clearInterval(dwellInterval);
   }
-});
+}, 1000);
 </script>
 
 <template>

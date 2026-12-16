@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClipboard } from '@vueuse/core';
 import {
   Archive,
   Check,
@@ -94,6 +95,7 @@ const isLoading = computed(() => status.value === 'pending' && !data.value);
 const inquiries = computed(() => data.value?.inquiries ?? []);
 const summary = computed(() => data.value?.summary ?? null);
 const isMutating = ref(false);
+const { copy: copyPhoneText, copied: isPhoneCopied } = useClipboard({ copiedDuring: 1800 });
 const copiedInquiryId = ref<number | null>(null);
 
 const hasActiveSecondaryFilters = computed(
@@ -261,15 +263,9 @@ async function deleteInquiry(id: number): Promise<void> {
   }
 }
 
-async function copyPhone(inquiryId: number, phone: string): Promise<void> {
-  if (!import.meta.client) return;
-  await navigator.clipboard.writeText(phone);
+function copyPhone(inquiryId: number, phone: string): void {
   copiedInquiryId.value = inquiryId;
-  setTimeout(() => {
-    if (copiedInquiryId.value === inquiryId) {
-      copiedInquiryId.value = null;
-    }
-  }, 1800);
+  void copyPhoneText(phone);
 }
 </script>
 
@@ -455,7 +451,7 @@ async function copyPhone(inquiryId: number, phone: string): Promise<void> {
                 class="rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:text-primary"
                 @click="copyPhone(item.id, item.phone)"
               >
-                <Check v-if="copiedInquiryId === item.id" class="h-3.5 w-3.5 text-success" />
+                <Check v-if="isPhoneCopied && copiedInquiryId === item.id" class="h-3.5 w-3.5 text-success" />
                 <Copy v-else class="h-3.5 w-3.5" />
               </button>
 

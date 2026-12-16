@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onKeyStroke, useIntersectionObserver, useScrollLock } from '@vueuse/core';
 import {
   CornerDownLeft,
   Loader2,
@@ -26,61 +27,31 @@ const emit = defineEmits<{
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const sentinelRef = ref<HTMLElement | null>(null);
-let observer: IntersectionObserver | null = null;
+const isBodyLocked = useScrollLock(document.body);
 
-function handleKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.isOpen) {
+onKeyStroke('Escape', (e) => {
+  if (props.isOpen) {
     e.preventDefault();
     emit('close');
   }
-}
+});
 
-function setupObserver(): void {
-  if (observer) {
-    observer.disconnect();
-    observer = null;
+useIntersectionObserver(sentinelRef, ([entry]) => {
+  if (entry?.isIntersecting && props.hasMore && !props.isLoadingMore) {
+    emit('loadMore');
   }
-  if (!sentinelRef.value || !props.hasMore) return;
-
-  observer = new IntersectionObserver((entries) => {
-    if (entries[0]?.isIntersecting && props.hasMore && !props.isLoadingMore) {
-      emit('loadMore');
-    }
-  });
-  observer.observe(sentinelRef.value);
-}
+});
 
 watch(
   () => props.isOpen,
   async (open) => {
+    isBodyLocked.value = open;
     if (open) {
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.body.style.overflow = 'hidden';
       await nextTick();
       inputRef.value?.focus();
-    } else {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
     }
   },
 );
-
-watch([() => props.results.length, () => props.hasMore], async () => {
-  await nextTick();
-  setupObserver();
-});
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeyDown);
-  if (observer) observer.disconnect();
-  document.body.style.overflow = '';
-  document.body.style.paddingRight = '';
-});
 </script>
 
 <template>

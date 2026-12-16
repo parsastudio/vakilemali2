@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClipboard } from '@vueuse/core';
 import {
   Braces,
   Check,
@@ -64,6 +65,7 @@ const visualStep = ref<'sidebar' | 'inline' | 'bottom'>('sidebar');
 const showResolvedPreview = ref(false);
 const jsonDraft = ref('');
 const jsonError = ref<string | null>(null);
+const { copy: copyClipboardText, copied: isClipboardCopied } = useClipboard({ copiedDuring: 2000 });
 const copiedKey = ref<'prompt' | 'json' | null>(null);
 const selectedPresetId = ref<string>('');
 
@@ -177,15 +179,9 @@ function applyJsonDraft(): void {
   activeTab.value = 'visual';
 }
 
-async function copyText(key: 'prompt' | 'json', content: string): Promise<void> {
-  if (!import.meta.client) return;
-  await navigator.clipboard.writeText(content);
+function copyText(key: 'prompt' | 'json', content: string): void {
   copiedKey.value = key;
-  setTimeout(() => {
-    if (copiedKey.value === key) {
-      copiedKey.value = null;
-    }
-  }, 2000);
+  void copyClipboardText(content);
 }
 
 function handleCopyAiPrompt(): void {
@@ -417,9 +413,9 @@ function handleCopyEffectiveJson(): void {
             class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-[11px] font-bold text-accent-text transition-colors hover:bg-accent/20"
             @click="handleCopyAiPrompt"
           >
-            <Check v-if="copiedKey === 'prompt'" class="h-3.5 w-3.5 text-success" />
+            <Check v-if="isClipboardCopied && copiedKey === 'prompt'" class="h-3.5 w-3.5 text-success" />
             <Sparkles v-else class="h-3.5 w-3.5" />
-            <span>{{ copiedKey === 'prompt' ? 'پرامپت کپی شد' : 'کپی پرامپت برای AI' }}</span>
+            <span>{{ isClipboardCopied && copiedKey === 'prompt' ? 'پرامپت کپی شد' : 'کپی پرامپت برای AI' }}</span>
           </button>
 
           <button
@@ -427,9 +423,9 @@ function handleCopyEffectiveJson(): void {
             class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2 text-[11px] font-bold text-foreground transition-colors hover:border-primary"
             @click="handleCopyEffectiveJson"
           >
-            <Check v-if="copiedKey === 'json'" class="h-3.5 w-3.5 text-success" />
+            <Check v-if="isClipboardCopied && copiedKey === 'json'" class="h-3.5 w-3.5 text-success" />
             <Copy v-else class="h-3.5 w-3.5" />
-            <span>{{ copiedKey === 'json' ? 'JSON کپی شد' : 'کپی مقادیر فعلی' }}</span>
+            <span>{{ isClipboardCopied && copiedKey === 'json' ? 'JSON کپی شد' : 'کپی مقادیر فعلی' }}</span>
           </button>
         </div>
 

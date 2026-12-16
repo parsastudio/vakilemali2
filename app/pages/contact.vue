@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClipboard } from '@vueuse/core';
 import {
   CheckCircle2,
   Copy,
@@ -57,7 +58,7 @@ watch(
   },
 );
 
-const isCopied = ref(false);
+const { copy: copyOfficeAddress, copied: isCopied } = useClipboard({ copiedDuring: 2000 });
 const inquiry = useContactInquiry();
 const analytics = useAnalytics();
 const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
@@ -80,13 +81,8 @@ async function handleSubmit(): Promise<void> {
   }
 }
 
-async function copyAddress(): Promise<void> {
-  if (!import.meta.client) return;
-  await navigator.clipboard.writeText(OFFICE_ADDRESS);
-  isCopied.value = true;
-  setTimeout(() => {
-    isCopied.value = false;
-  }, 2000);
+function copyAddress(): void {
+  void copyOfficeAddress(OFFICE_ADDRESS);
 }
 </script>
 

@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core';
 import type { SimplePostItemDto } from '~/domain/common';
 
 export function useAdminTermPosts(termId: Ref<number | null>) {
@@ -9,7 +10,6 @@ export function useAdminTermPosts(termId: Ref<number | null>) {
   const searchText = ref('');
   const searchResults = ref<SimplePostItemDto[]>([]);
   const isSearching = ref(false);
-  let timer: ReturnType<typeof setTimeout> | null = null;
 
   async function fetchConnectedPosts(targetTermId: number): Promise<void> {
     isLoading.value = true;
@@ -28,7 +28,7 @@ export function useAdminTermPosts(termId: Ref<number | null>) {
     (id) => {
       searchText.value = '';
       searchResults.value = [];
-      if (timer) clearTimeout(timer);
+      isSearching.value = false;
       if (id !== null) {
         void fetchConnectedPosts(id);
       } else {
@@ -38,28 +38,34 @@ export function useAdminTermPosts(termId: Ref<number | null>) {
     { immediate: true },
   );
 
+  const debouncedSearchPosts = useDebounceFn(async (currentTermId: number, query: string) => {
+    if (termId.value !== currentTermId || searchText.value.trim() !== query) {
+      return;
+    }
+    try {
+      const res = await adminRequest<{ posts: SimplePostItemDto[] }>(
+        '/api/admin/terms/search-posts',
+        { query: { termId: currentTermId, q: query } },
+      );
+      if (termId.value === currentTermId && searchText.value.trim() === query) {
+        searchResults.value = res.posts;
+      }
+    } finally {
+      isSearching.value = false;
+    }
+  }, 350);
+
   function setSearchText(val: string): void {
     searchText.value = val;
-    if (timer) clearTimeout(timer);
-    if (termId.value === null || val.trim().length < 2) {
+    const trimmed = val.trim();
+    if (termId.value === null || trimmed.length < 2) {
       searchResults.value = [];
       isSearching.value = false;
       return;
     }
 
-    const currentTermId = termId.value;
     isSearching.value = true;
-    timer = setTimeout(async () => {
-      try {
-        const res = await adminRequest<{ posts: SimplePostItemDto[] }>(
-          '/api/admin/terms/search-posts',
-          { query: { termId: currentTermId, q: val.trim() } },
-        );
-        searchResults.value = res.posts;
-      } finally {
-        isSearching.value = false;
-      }
-    }, 350);
+    void debouncedSearchPosts(termId.value, trimmed);
   }
 
   async function attachPost(post: SimplePostItemDto): Promise<void> {
@@ -90,10 +96,6 @@ export function useAdminTermPosts(termId: Ref<number | null>) {
       toast.error('خطا در حذف اتصال.');
     }
   }
-
-  onBeforeUnmount(() => {
-    if (timer) clearTimeout(timer);
-  });
 
   return {
     connectedPosts: readonly(connectedPosts),

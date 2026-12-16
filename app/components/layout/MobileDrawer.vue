@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onKeyStroke, useScrollLock } from '@vueuse/core';
 import { FileText, Phone, X } from 'lucide-vue-next';
 import { buildPhoneHref, formatPhoneDisplay, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
@@ -28,29 +29,18 @@ function handleClose(): void {
   emit('close');
 }
 
-function onKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.isOpen) {
-    emit('close');
-  }
-}
+const isBodyLocked = useScrollLock(() => (import.meta.client ? document.body : null));
 
 watch(
   () => props.isOpen,
   (open) => {
-    if (import.meta.client) {
-      document.body.style.overflow = open ? 'hidden' : '';
-    }
+    isBodyLocked.value = open;
   },
 );
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeyDown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown);
-  if (import.meta.client) {
-    document.body.style.overflow = '';
+onKeyStroke('Escape', () => {
+  if (props.isOpen) {
+    handleClose();
   }
 });
 </script>

@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core';
 import type {
   MediaFileDto,
   MediaListResponseDto,
@@ -18,8 +19,6 @@ export function useAdminMedia() {
   const errorMessage = ref<string | null>(null);
   const isUploading = ref(false);
   const deletingPath = ref<string | null>(null);
-
-  let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   async function loadMedia(targetPage = page.value): Promise<void> {
     isLoading.value = true;
@@ -43,12 +42,13 @@ export function useAdminMedia() {
     }
   }
 
+  const debouncedLoadMedia = useDebounceFn(() => {
+    void loadMedia(1);
+  }, 350);
+
   function setSearchQuery(next: string): void {
     searchQuery.value = next;
-    if (searchTimer) clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      void loadMedia(1);
-    }, 350);
+    void debouncedLoadMedia();
   }
 
   function setUnusedOnly(next: boolean): void {
@@ -124,10 +124,6 @@ export function useAdminMedia() {
       deletingPath.value = null;
     }
   }
-
-  onBeforeUnmount(() => {
-    if (searchTimer) clearTimeout(searchTimer);
-  });
 
   return {
     files: readonly(files),

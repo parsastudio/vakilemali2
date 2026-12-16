@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onKeyStroke } from '@vueuse/core';
 import { X } from 'lucide-vue-next';
 
 const props = withDefaults(
@@ -21,18 +22,10 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-function onKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.isOpen) {
+onKeyStroke('Escape', () => {
+  if (props.isOpen) {
     emit('close');
   }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeyDown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown);
 });
 </script>
 
