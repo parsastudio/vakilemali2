@@ -18,12 +18,15 @@ export const AdminCommentsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   status: AdminCommentStatusFilterSchema,
+  q: normalizedTextSchema(z.string().max(120).default('')),
 });
 
 export const AdminCommentItemDtoSchema = z.object({
   id: z.number().int().positive(),
   postId: z.number().int().positive(),
   parentId: z.number().int().positive().nullable(),
+  parentAuthorName: z.string().nullable().optional(),
+  parentContentSnippet: z.string().nullable().optional(),
   authorName: z.string(),
   authorEmail: z.string().nullable(),
   content: z.string(),
@@ -38,9 +41,17 @@ export interface AdminCommentTreeNode extends AdminCommentItemDto {
   children: AdminCommentTreeNode[];
 }
 
+export const AdminCommentsSummaryDtoSchema = z.object({
+  all: z.number().int().nonnegative(),
+  pending: z.number().int().nonnegative(),
+  approved: z.number().int().nonnegative(),
+  spam: z.number().int().nonnegative(),
+});
+
 export const AdminCommentsResponseDtoSchema = z.object({
   comments: z.array(AdminCommentItemDtoSchema),
   pagination: PaginationMetaSchema,
+  summary: AdminCommentsSummaryDtoSchema.optional(),
 });
 export type AdminCommentsResponseDto = z.infer<typeof AdminCommentsResponseDtoSchema>;
 

@@ -68,6 +68,14 @@ function handleCheckboxClick(e: MouseEvent): void {
       </div>
     </div>
 
+    <div
+      v-if="comment.parentId !== null && comment.parentContentSnippet"
+      class="rounded-lg border-r-2 border-r-accent bg-surface-subtle px-2.5 py-1.5 text-[11px] text-muted-foreground"
+    >
+      <span class="font-bold text-primary">در پاسخ به {{ comment.parentAuthorName || 'دیدگاه قبلی' }}:</span>
+      <span> «{{ comment.parentContentSnippet }}»</span>
+    </div>
+
     <p class="text-sm leading-relaxed text-foreground/90">{{ comment.content }}</p>
 
     <div class="flex items-center justify-between gap-2 text-xs">

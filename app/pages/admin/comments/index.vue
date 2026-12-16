@@ -3,6 +3,7 @@ import {
   CheckCircle,
   Clock,
   LayoutList,
+  Search,
   ShieldAlert,
   Trash2,
   X,
@@ -34,10 +35,15 @@ const confirmDialog = useAdminConfirm();
 const badges = useAdminBadges();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
+const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
+const currentQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const currentStatus = computed<AdminCommentStatusFilter>(() => {
   const s = route.query.status;
-  return s === 'pending' || s === 'approved' || s === 'spam' ? s : 'all';
+  if (s === 'all' || s === 'pending' || s === 'approved' || s === 'spam') {
+    return s;
+  }
+  return 'pending';
 });
 
 const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto>(
@@ -47,6 +53,7 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
       page: currentPage.value,
       limit: 50,
       status: currentStatus.value,
+      q: currentQ.value,
     })),
     onResponseError: onAdminResponseError,
   },
@@ -54,6 +61,7 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const flatComments = computed(() => data.value?.comments ?? []);
+const summary = computed(() => data.value?.summary ?? null);
 const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));
 const shiftSelect = useShiftSelect(orderedIds);
@@ -63,33 +71,48 @@ const replyTarget = ref<AdminCommentItemDto | null>(null);
 const isMutating = ref(false);
 const updatingCommentId = ref<number | null>(null);
 
-const commentStatusFilterOptions: ReadonlyArray<{
-  value: AdminCommentStatusFilter;
-  label: string;
-}> = [
-  { value: 'all', label: 'همه نظرات' },
-  { value: 'pending', label: 'در انتظار تایید' },
-  { value: 'approved', label: 'تایید شده' },
-  { value: 'spam', label: 'اسپم' },
-];
+const statusTabs = computed(() => [
+  { id: 'pending' as const, label: 'در انتظار تایید', count: summary.value?.pending },
+  { id: 'approved' as const, label: 'تایید شده', count: summary.value?.approved },
+  { id: 'spam' as const, label: 'اسپم', count: summary.value?.spam },
+  { id: 'all' as const, label: 'همه', count: summary.value?.all },
+]);
 
-function setFilterStatus(nextStatus: AdminCommentStatusFilter): void {
+function pushCommentsRoute(overrides: {
+  status?: AdminCommentStatusFilter;
+  q?: string;
+  page?: number;
+}): void {
   shiftSelect.clearSelection();
-  router.push({
-    path: '/admin/comments',
-    query: cleanRouteQuery({ status: nextStatus !== 'all' ? nextStatus : '' }),
-  });
-}
+  const nextStatus = overrides.status ?? currentStatus.value;
+  const nextQ = overrides.q !== undefined ? overrides.q : currentQ.value;
+  const nextPage = overrides.page ?? 1;
 
-function goToPage(page: number): void {
-  shiftSelect.clearSelection();
   router.push({
     path: '/admin/comments',
     query: cleanRouteQuery({
-      status: currentStatus.value !== 'all' ? currentStatus.value : '',
-      page: page > 1 ? page : '',
+      status: nextStatus !== 'pending' ? nextStatus : '',
+      q: nextQ.trim(),
+      page: nextPage > 1 ? nextPage : '',
     }),
   });
+}
+
+function setFilterStatus(nextStatus: AdminCommentStatusFilter): void {
+  pushCommentsRoute({ status: nextStatus, page: 1 });
+}
+
+function applySearch(): void {
+  pushCommentsRoute({ q: searchInput.value, page: 1 });
+}
+
+function clearSearch(): void {
+  searchInput.value = '';
+  pushCommentsRoute({ q: '', page: 1 });
+}
+
+function goToPage(page: number): void {
+  pushCommentsRoute({ page });
 }
 
 async function runBulkAction(
@@ -196,7 +219,7 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
       @submit="handleReplySubmit"
     />
 
-    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
         <h1 class="flex items-center gap-2.5 text-2xl font-bold text-primary md:text-3xl">
           <LayoutList class="h-7 w-7 text-accent" />
@@ -204,83 +227,122 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
         </h1>
       </div>
 
-      <div class="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-bold shadow-card">
-        تعداد کل: <span class="text-primary">{{ toPersianDigits(data?.pagination.total ?? 0) }}</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <form class="relative" @submit.prevent="applySearch">
+          <input
+            v-model="searchInput"
+            type="text"
+            placeholder="جستجو کاربر، متن یا مقاله..."
+            class="h-10 w-56 rounded-xl border border-border bg-surface pr-3 pl-9 text-xs text-foreground shadow-card outline-none focus:border-primary"
+          >
+          <button
+            type="submit"
+            aria-label="جستجو"
+            class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground hover:text-primary"
+          >
+            <Search class="h-4 w-4" />
+          </button>
+        </form>
+
+        <button
+          v-if="currentQ"
+          type="button"
+          class="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-surface-subtle px-3 text-xs font-bold text-muted-foreground hover:text-destructive"
+          @click="clearSearch"
+        >
+          <X class="h-3.5 w-3.5" />
+          <span>پاک کردن</span>
+        </button>
       </div>
     </header>
 
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-      <div class="border-b border-border p-4">
-        <div
-          v-if="shiftSelect.selectedIds.value.length > 0"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5"
+    <div class="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-card">
+      <button
+        v-for="tab in statusTabs"
+        :key="tab.id"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
+        :class="
+          currentStatus === tab.id
+            ? 'bg-primary text-primary-foreground shadow-card'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        @click="setFilterStatus(tab.id)"
+      >
+        <span>{{ tab.label }}</span>
+        <span
+          v-if="tab.count !== undefined"
+          class="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
+          :class="
+            currentStatus === tab.id
+              ? 'bg-accent text-accent-foreground'
+              : 'bg-surface-subtle text-foreground'
+          "
         >
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              class="rounded-full p-1 text-primary hover:bg-primary/10"
-              @click="shiftSelect.clearSelection"
-            >
-              <X class="h-4 w-4" />
-            </button>
-            <span class="text-sm font-bold text-primary">
-              {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} مورد انتخاب شده
-            </span>
-          </div>
+          {{ toPersianDigits(tab.count) }}
+        </span>
+      </button>
+    </div>
 
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              title="تایید"
-              :disabled="isMutating"
-              class="rounded-lg bg-surface p-2 text-success shadow-card hover:bg-success-surface"
-              @click="runBulkAction('approved')"
-            >
-              <CheckCircle class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              title="در انتظار"
-              :disabled="isMutating"
-              class="rounded-lg bg-surface p-2 text-warning shadow-card hover:bg-warning-surface"
-              @click="runBulkAction('pending')"
-            >
-              <Clock class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              title="اسپم"
-              :disabled="isMutating"
-              class="rounded-lg bg-surface p-2 text-destructive shadow-card hover:bg-destructive-surface"
-              @click="runBulkAction('spam')"
-            >
-              <ShieldAlert class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              title="حذف"
-              :disabled="isMutating"
-              class="rounded-lg bg-surface p-2 text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
-              @click="runBulkAction('delete')"
-            >
-              <Trash2 class="h-4 w-4" />
-            </button>
-          </div>
+    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+      <div
+        v-if="shiftSelect.selectedIds.value.length > 0"
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/5 px-4 py-3"
+      >
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            class="rounded-full p-1 text-primary hover:bg-primary/10"
+            @click="shiftSelect.clearSelection"
+          >
+            <X class="h-4 w-4" />
+          </button>
+          <span class="text-sm font-bold text-primary">
+            {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} مورد انتخاب شده
+          </span>
         </div>
 
-        <div v-else class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="text-sm font-bold text-muted-foreground">فیلتر وضعیت:</span>
-            <span class="hidden text-xs text-muted-foreground sm:inline">
-              (برای انتخاب چندگانه، کلید Shift را نگه دارید)
-            </span>
-          </div>
-          <UiAppSelect
-            :model-value="currentStatus"
-            :options="commentStatusFilterOptions"
-            trigger-class="h-10 w-48 rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground"
-            @update:model-value="setFilterStatus"
-          />
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            title="تایید"
+            :disabled="isMutating"
+            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
+            @click="runBulkAction('approved')"
+          >
+            <CheckCircle class="h-4 w-4" />
+            <span>تایید</span>
+          </button>
+          <button
+            type="button"
+            title="در انتظار"
+            :disabled="isMutating"
+            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
+            @click="runBulkAction('pending')"
+          >
+            <Clock class="h-4 w-4" />
+            <span>انتظار</span>
+          </button>
+          <button
+            type="button"
+            title="اسپم"
+            :disabled="isMutating"
+            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive-surface"
+            @click="runBulkAction('spam')"
+          >
+            <ShieldAlert class="h-4 w-4" />
+            <span>اسپم</span>
+          </button>
+          <button
+            type="button"
+            title="حذف"
+            :disabled="isMutating"
+            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
+            @click="runBulkAction('delete')"
+          >
+            <Trash2 class="h-4 w-4" />
+            <span>حذف</span>
+          </button>
         </div>
       </div>
 
@@ -295,8 +357,33 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
       <div v-else-if="flatComments.length === 0" class="p-6">
         <UiAppEmptyState
           title="هیچ دیدگاهی یافت نشد"
-          description="در این فیلتر دیدگاهی وجود ندارد."
-        />
+          :description="
+            currentStatus === 'pending' && !currentQ
+              ? 'تمام دیدگاه‌های در انتظار بررسی شده‌اند.'
+              : 'در این فیلتر دیدگاهی وجود ندارد.'
+          "
+        >
+          <template #action>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button
+                v-if="currentQ"
+                type="button"
+                class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+                @click="clearSearch"
+              >
+                پاک کردن جستجو
+              </button>
+              <button
+                v-if="currentStatus === 'pending'"
+                type="button"
+                class="rounded-xl border border-border bg-surface px-4 py-2 text-xs font-bold text-foreground hover:border-primary"
+                @click="setFilterStatus('all')"
+              >
+                مشاهده همه دیدگاه‌ها
+              </button>
+            </div>
+          </template>
+        </UiAppEmptyState>
       </div>
 
       <template v-else>
@@ -304,7 +391,7 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
           <table class="w-full text-right text-sm">
             <thead class="border-b border-border bg-surface-subtle text-xs font-bold text-muted-foreground">
               <tr>
-                <th class="w-14 p-4 text-center">
+                <th class="w-12 p-4 text-center">
                   <input
                     type="checkbox"
                     :checked="shiftSelect.isAllSelected.value"
@@ -312,11 +399,11 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
                     @change="shiftSelect.toggleAll(($event.target as HTMLInputElement).checked)"
                   >
                 </th>
-                <th class="p-4">کاربر</th>
+                <th class="p-4">کاربر و تاریخ</th>
                 <th class="p-4">متن دیدگاه</th>
                 <th class="p-4">مطلب</th>
-                <th class="p-4">وضعیت و تاریخ</th>
-                <th class="w-32 p-4">عملیات</th>
+                <th class="p-4">وضعیت</th>
+                <th class="w-56 p-4">عملیات</th>
               </tr>
             </thead>
             <tbody>

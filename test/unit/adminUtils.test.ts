@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeShiftRangeSelection } from '~/core/shiftSelect';
-import { EditCommentInputSchema, ReplyCommentInputSchema } from '~/domain/commentAdmin';
-import { AdminInquiriesQuerySchema } from '~/domain/contactAdmin';
+import {
+  AdminCommentsQuerySchema,
+  EditCommentInputSchema,
+  ReplyCommentInputSchema,
+} from '~/domain/commentAdmin';
+import { AdminInquiriesQuerySchema, AdminInquiriesSummaryDtoSchema } from '~/domain/contactAdmin';
 import { AdminPostsQuerySchema } from '~/domain/postAdmin';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
@@ -67,5 +71,24 @@ describe('domain/commentAdmin & termAdmin', () => {
     });
     expect(inquiryQuery.subject).toBe('check');
     expect(inquiryQuery.q).toBe('0912');
+
+    const commentQuery = AdminCommentsQuerySchema.parse({
+      status: 'pending',
+      q: '  چک صیادی  ',
+    });
+    expect(commentQuery.status).toBe('pending');
+    expect(commentQuery.q).toBe('چک صیادی');
+
+    expect(
+      AdminInquiriesSummaryDtoSchema.safeParse({
+        all: 10,
+        new: 3,
+        reviewed: 5,
+        archived: 2,
+        unrated: 4,
+        qualified: 3,
+        converted: 2,
+      }).success,
+    ).toBe(true);
   });
 });

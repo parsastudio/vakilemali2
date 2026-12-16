@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import {
+  Archive,
   Check,
+  CheckCircle,
+  ChevronDown,
   Copy,
   MailQuestion,
   Phone,
   Search,
+  SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-vue-next';
 import { CTA_PLACEMENT_LABELS, SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { buildWhatsappHref } from '~/core/ctaContent';
@@ -42,7 +47,10 @@ const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const currentQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const currentStatus = computed<InquiryStatusFilter>(() => {
   const s = route.query.status;
-  return s === 'new' || s === 'reviewed' || s === 'archived' ? s : 'all';
+  if (s === 'all' || s === 'new' || s === 'reviewed' || s === 'archived') {
+    return s;
+  }
+  return 'new';
 });
 const currentQuality = computed<LeadQualityFilter>(() => {
   const q = route.query.quality;
@@ -62,6 +70,11 @@ const currentSubject = computed<InquirySubjectFilter>(() => {
     : 'all';
 });
 
+const showAdvancedFilters = ref(
+  currentQuality.value !== 'all' || currentSubject.value !== 'all',
+);
+const expandedInquiryIds = ref<number[]>([]);
+
 const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDto>(
   '/api/admin/inquiries',
   {
@@ -79,8 +92,16 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const inquiries = computed(() => data.value?.inquiries ?? []);
+const summary = computed(() => data.value?.summary ?? null);
 const isMutating = ref(false);
 const copiedInquiryId = ref<number | null>(null);
+
+const hasActiveSecondaryFilters = computed(
+  () =>
+    currentQ.value.trim().length > 0 ||
+    currentQuality.value !== 'all' ||
+    currentSubject.value !== 'all',
+);
 
 const inquiryStatusOptions: ReadonlyArray<{ value: InquiryStatus; label: string }> = [
   { value: 'new', label: 'جدید' },
@@ -107,27 +128,27 @@ const subjectFilterOptions: ReadonlyArray<{ value: InquirySubjectFilter; label: 
   ),
 ];
 
-const LEAD_QUALITY_BADGE: Record<LeadQuality, { label: string; classes: string }> = {
-  unrated: {
-    label: 'ارزیابی‌نشده',
-    classes: 'bg-surface-subtle text-muted-foreground border-border',
-  },
-  qualified: {
-    label: 'لید واقعی',
-    classes: 'bg-primary/10 text-primary border-primary/25',
-  },
-  converted: {
-    label: 'تبدیل‌شده',
-    classes: 'bg-success-surface text-success border-success-border',
-  },
-  low_quality: {
-    label: 'بی‌کیفیت',
-    classes: 'bg-destructive-surface text-destructive border-destructive-border',
-  },
-};
+const statusTabs = computed(() => [
+  { id: 'new' as const, label: 'جدید', count: summary.value?.new },
+  { id: 'reviewed' as const, label: 'بررسی‌شده', count: summary.value?.reviewed },
+  { id: 'archived' as const, label: 'بایگانی', count: summary.value?.archived },
+  { id: 'all' as const, label: 'همه', count: summary.value?.all },
+]);
 
 function subjectLabel(key: string): string {
   return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
+}
+
+function isExpanded(id: number): boolean {
+  return expandedInquiryIds.value.includes(id);
+}
+
+function toggleExpand(id: number): void {
+  if (isExpanded(id)) {
+    expandedInquiryIds.value = expandedInquiryIds.value.filter((item) => item !== id);
+  } else {
+    expandedInquiryIds.value = [...expandedInquiryIds.value, id];
+  }
 }
 
 function pushFilters(overrides: {
@@ -137,6 +158,7 @@ function pushFilters(overrides: {
   q?: string;
   page?: number;
 }): void {
+  expandedInquiryIds.value = [];
   const nextStatus = overrides.status ?? currentStatus.value;
   const nextQuality = overrides.quality ?? currentQuality.value;
   const nextSubject = overrides.subject ?? currentSubject.value;
@@ -146,7 +168,7 @@ function pushFilters(overrides: {
   router.push({
     path: '/admin/inquiries',
     query: cleanRouteQuery({
-      status: nextStatus !== 'all' ? nextStatus : '',
+      status: nextStatus !== 'new' ? nextStatus : '',
       quality: nextQuality !== 'all' ? nextQuality : '',
       subject: nextSubject !== 'all' ? nextSubject : '',
       q: nextQ.trim(),
@@ -169,6 +191,12 @@ function setSubjectFilter(next: InquirySubjectFilter): void {
 
 function applySearch(): void {
   pushFilters({ q: searchInput.value, page: 1 });
+}
+
+function resetSecondaryFilters(): void {
+  searchInput.value = '';
+  showAdvancedFilters.value = false;
+  pushFilters({ q: '', quality: 'all', subject: 'all', page: 1 });
 }
 
 function goToPage(page: number): void {
@@ -246,16 +274,21 @@ async function copyPhone(inquiryId: number, phone: string): Promise<void> {
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl space-y-6">
-    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div class="mx-auto max-w-7xl space-y-5">
+    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
         <h1 class="flex items-center gap-2.5 text-2xl font-bold text-primary md:text-3xl">
           <MailQuestion class="h-7 w-7 text-accent" />
           <span>درخواست‌های مشاوره</span>
         </h1>
+        <p v-if="summary" class="mt-1 text-xs font-medium text-muted-foreground tabular-nums">
+          ارزیابی‌نشده: <strong class="text-foreground">{{ toPersianDigits(summary.unrated) }}</strong>
+          • لید واقعی: <strong class="text-primary">{{ toPersianDigits(summary.qualified) }}</strong>
+          • تبدیل‌شده: <strong class="text-success">{{ toPersianDigits(summary.converted) }}</strong>
+        </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <form class="relative" @submit.prevent="applySearch">
           <input
             v-model="searchInput"
@@ -272,46 +305,87 @@ async function copyPhone(inquiryId: number, phone: string): Promise<void> {
           </button>
         </form>
 
-        <UiAppSelect
-          :model-value="currentSubject"
-          :options="subjectFilterOptions"
-          trigger-class="h-10 w-44 rounded-xl border border-border bg-surface px-3 text-xs font-bold text-foreground shadow-card"
-          @update:model-value="setSubjectFilter"
-        />
+        <button
+          type="button"
+          class="inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-card transition-colors"
+          :class="
+            showAdvancedFilters || currentQuality !== 'all' || currentSubject !== 'all'
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-border bg-surface text-foreground hover:border-primary'
+          "
+          @click="showAdvancedFilters = !showAdvancedFilters"
+        >
+          <SlidersHorizontal class="h-3.5 w-3.5" />
+          <span>فیلتر پیشرفته</span>
+        </button>
 
-        <UiAppSelect
-          :model-value="currentQuality"
-          :options="leadQualityFilterOptions"
-          trigger-class="h-10 w-44 rounded-xl border border-border bg-surface px-3 text-xs font-bold text-foreground shadow-card"
-          @update:model-value="setQualityFilter"
-        />
-
-        <div class="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1 shadow-card">
-          <button
-            v-for="tab in [
-              { id: 'all', label: 'همه' },
-              { id: 'new', label: 'جدید' },
-              { id: 'reviewed', label: 'بررسی‌شده' },
-              { id: 'archived', label: 'بایگانی' },
-            ] as const"
-            :key="tab.id"
-            type="button"
-            class="rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors"
-            :class="
-              currentStatus === tab.id
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="setStatusFilter(tab.id)"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
+        <button
+          v-if="hasActiveSecondaryFilters"
+          type="button"
+          class="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-surface-subtle px-3 text-xs font-bold text-muted-foreground hover:text-destructive"
+          @click="resetSecondaryFilters"
+        >
+          <X class="h-3.5 w-3.5" />
+          <span>پاک کردن</span>
+        </button>
       </div>
     </header>
 
+    <div
+      v-if="showAdvancedFilters"
+      class="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-card"
+    >
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-muted-foreground">موضوع:</span>
+        <UiAppSelect
+          :model-value="currentSubject"
+          :options="subjectFilterOptions"
+          trigger-class="h-9 w-44 rounded-xl border border-input-border bg-surface-subtle px-3 text-xs font-bold text-foreground"
+          @update:model-value="setSubjectFilter"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-muted-foreground">کیفیت لید:</span>
+        <UiAppSelect
+          :model-value="currentQuality"
+          :options="leadQualityFilterOptions"
+          trigger-class="h-9 w-48 rounded-xl border border-input-border bg-surface-subtle px-3 text-xs font-bold text-foreground"
+          @update:model-value="setQualityFilter"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-card">
+      <button
+        v-for="tab in statusTabs"
+        :key="tab.id"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
+        :class="
+          currentStatus === tab.id
+            ? 'bg-primary text-primary-foreground shadow-card'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        @click="setStatusFilter(tab.id)"
+      >
+        <span>{{ tab.label }}</span>
+        <span
+          v-if="tab.count !== undefined"
+          class="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
+          :class="
+            currentStatus === tab.id
+              ? 'bg-accent text-accent-foreground'
+              : 'bg-surface-subtle text-foreground'
+          "
+        >
+          {{ toPersianDigits(tab.count) }}
+        </span>
+      </button>
+    </div>
+
     <div v-if="isLoading" class="space-y-3">
-      <div v-for="i in 5" :key="i" class="h-24 animate-pulse rounded-2xl bg-muted" />
+      <div v-for="i in 5" :key="i" class="h-28 animate-pulse rounded-2xl bg-muted" />
     </div>
 
     <UiAppErrorState v-else-if="error" message="خطا در دریافت درخواست‌ها." @retry="refresh" />
@@ -319,109 +393,183 @@ async function copyPhone(inquiryId: number, phone: string): Promise<void> {
     <UiAppEmptyState
       v-else-if="inquiries.length === 0"
       title="درخواستی یافت نشد"
-      description="در این وضعیت پیامی ثبت نشده است."
-    />
+      :description="
+        currentStatus === 'new' && !hasActiveSecondaryFilters
+          ? 'تمام درخواست‌های جدید بررسی شده‌اند.'
+          : 'با فیلترهای انتخاب‌شده موردی پیدا نشد.'
+      "
+    >
+      <template #action>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button
+            v-if="hasActiveSecondaryFilters"
+            type="button"
+            class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            @click="resetSecondaryFilters"
+          >
+            پاک کردن فیلترها
+          </button>
+          <button
+            v-if="currentStatus === 'new'"
+            type="button"
+            class="rounded-xl border border-border bg-surface px-4 py-2 text-xs font-bold text-foreground hover:border-primary"
+            @click="setStatusFilter('all')"
+          >
+            مشاهده همه درخواست‌ها
+          </button>
+        </div>
+      </template>
+    </UiAppEmptyState>
 
-    <div v-else class="space-y-4">
-      <div
+    <div v-else class="space-y-3">
+      <article
         v-for="item in inquiries"
         :key="item.id"
-        class="rounded-2xl border border-border bg-surface p-5 shadow-card"
+        class="rounded-2xl border border-border bg-surface p-4 shadow-card transition-colors sm:p-5"
       >
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <strong class="text-base text-primary">{{ item.name }}</strong>
-            <a
-              :href="`tel:${item.phone}`"
-              dir="ltr"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold tabular-nums text-primary hover:bg-primary hover:text-primary-foreground"
-            >
-              <Phone class="h-3.5 w-3.5" />
-              <span>{{ toPersianDigits(item.phone) }}</span>
-            </a>
-            <button
-              type="button"
-              title="کپی شماره"
-              class="rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:text-primary"
-              @click="copyPhone(item.id, item.phone)"
-            >
-              <Check v-if="copiedInquiryId === item.id" class="h-3.5 w-3.5 text-success" />
-              <Copy v-else class="h-3.5 w-3.5" />
-            </button>
-            <a
-              :href="buildWhatsappHref(item.phone)"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="گفتگو در واتساپ"
-              class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-subtle px-2 py-1 text-[11px] font-bold text-secondary hover:border-secondary"
-            >
-              <UiWhatsappIcon class="h-3.5 w-3.5" />
-              <span>واتساپ</span>
-            </a>
-            <span class="rounded-lg bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent">
-              {{ subjectLabel(item.subject) }}
-            </span>
-            <span
-              class="rounded-lg border px-2 py-0.5 text-[11px] font-bold"
-              :class="LEAD_QUALITY_BADGE[item.leadQuality].classes"
-            >
-              {{ LEAD_QUALITY_BADGE[item.leadQuality].label }}
-            </span>
+        <div class="flex flex-col justify-between gap-3 md:flex-row md:items-start">
+          <div class="min-w-0 flex-1 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <strong class="text-base text-primary">{{ item.name }}</strong>
+              <span class="rounded-lg bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent-text">
+                {{ subjectLabel(item.subject) }}
+              </span>
+              <span class="text-[11px] text-muted-foreground">
+                {{ formatJalaliDate(item.createdAt, { format: 'numeric' }) }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                :href="`tel:${item.phone}`"
+                dir="ltr"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold tabular-nums text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                <Phone class="h-3.5 w-3.5" />
+                <span>{{ toPersianDigits(item.phone) }}</span>
+              </a>
+
+              <button
+                type="button"
+                title="کپی شماره"
+                class="rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:text-primary"
+                @click="copyPhone(item.id, item.phone)"
+              >
+                <Check v-if="copiedInquiryId === item.id" class="h-3.5 w-3.5 text-success" />
+                <Copy v-else class="h-3.5 w-3.5" />
+              </button>
+
+              <a
+                :href="buildWhatsappHref(item.phone)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-[11px] font-bold text-secondary hover:border-secondary"
+              >
+                <UiWhatsappIcon class="h-3.5 w-3.5" />
+                <span>واتساپ</span>
+              </a>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-muted-foreground">
-              {{ formatJalaliDate(item.createdAt, { includeTime: true }) }}
-            </span>
+            <button
+              v-if="item.status === 'new'"
+              type="button"
+              :disabled="isMutating"
+              class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-success-border bg-success-surface px-3 text-xs font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground disabled:opacity-50"
+              @click="updateStatus(item.id, 'reviewed')"
+            >
+              <CheckCircle class="h-3.5 w-3.5" />
+              <span>بررسی شد</span>
+            </button>
+
+            <button
+              v-else-if="item.status === 'reviewed'"
+              type="button"
+              :disabled="isMutating"
+              class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 text-xs font-bold text-foreground transition-colors hover:border-primary disabled:opacity-50"
+              @click="updateStatus(item.id, 'archived')"
+            >
+              <Archive class="h-3.5 w-3.5" />
+              <span>بایگانی</span>
+            </button>
+
             <UiAppSelect
               :model-value="item.leadQuality"
               :options="leadQualityOptions"
               :disabled="isMutating"
-              trigger-class="h-8 w-40 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
+              aria-label="ارزیابی کیفیت لید"
+              trigger-class="h-9 w-44 rounded-xl border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
               @update:model-value="updateQuality(item.id, $event)"
             />
-            <UiAppSelect
-              :model-value="item.status"
-              :options="inquiryStatusOptions"
-              :disabled="isMutating"
-              trigger-class="h-8 w-28 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
-              @update:model-value="updateStatus(item.id, $event)"
-            />
+
             <button
               type="button"
-              :disabled="isMutating"
-              class="rounded-lg border border-destructive-border bg-destructive-surface p-1.5 text-destructive"
-              @click="deleteInquiry(item.id)"
+              class="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-surface px-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+              @click="toggleExpand(item.id)"
             >
-              <Trash2 class="h-4 w-4" />
+              <span>{{ isExpanded(item.id) ? 'بستن' : 'جزئیات' }}</span>
+              <ChevronDown
+                class="h-3.5 w-3.5 transition-transform"
+                :class="isExpanded(item.id) ? 'rotate-180' : ''"
+              />
             </button>
           </div>
         </div>
 
-        <p class="text-sm leading-7 text-foreground/90">{{ item.message }}</p>
+        <p
+          class="mt-3 text-sm leading-7 text-foreground/90"
+          :class="isExpanded(item.id) ? 'whitespace-pre-line' : 'line-clamp-2'"
+        >
+          {{ item.message }}
+        </p>
 
         <div
-          v-if="item.sourcePostTitle || item.sourceChannel || item.placement"
-          class="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground"
+          v-if="isExpanded(item.id)"
+          class="mt-4 flex flex-col justify-between gap-3 border-t border-border pt-3 text-xs sm:flex-row sm:items-center"
         >
-          <span v-if="item.sourceChannel" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
-            ورودی: {{ SOURCE_CHANNEL_LABELS[item.sourceChannel] }}
-          </span>
-          <span v-if="item.placement" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
-            جایگاه: {{ CTA_PLACEMENT_LABELS[item.placement] }}
-          </span>
-          <span v-if="item.sourcePostTitle && item.sourcePostSlug">
-            مقاله مبدأ:
-            <NuxtLink
-              :to="`/${item.sourcePostSlug}`"
-              target="_blank"
-              class="font-bold text-primary hover:underline"
+          <div class="flex flex-wrap items-center gap-2 text-muted-foreground">
+            <span>ثبت: {{ formatJalaliDate(item.createdAt, { includeTime: true }) }}</span>
+            <span v-if="item.sourceChannel" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
+              ورودی: {{ SOURCE_CHANNEL_LABELS[item.sourceChannel] }}
+            </span>
+            <span v-if="item.placement" class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-foreground">
+              جایگاه: {{ CTA_PLACEMENT_LABELS[item.placement] }}
+            </span>
+            <span v-if="item.sourcePostTitle && item.sourcePostSlug">
+              مقاله:
+              <NuxtLink
+                :to="`/${item.sourcePostSlug}`"
+                target="_blank"
+                class="font-bold text-primary hover:underline"
+              >
+                {{ item.sourcePostTitle }}
+              </NuxtLink>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <UiAppSelect
+              :model-value="item.status"
+              :options="inquiryStatusOptions"
+              :disabled="isMutating"
+              aria-label="تغییر وضعیت درخواست"
+              trigger-class="h-8 w-28 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
+              @update:model-value="updateStatus(item.id, $event)"
+            />
+
+            <button
+              type="button"
+              :disabled="isMutating"
+              class="inline-flex h-8 items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 text-xs font-bold text-destructive disabled:opacity-50"
+              @click="deleteInquiry(item.id)"
             >
-              {{ item.sourcePostTitle }}
-            </NuxtLink>
-          </span>
+              <Trash2 class="h-3.5 w-3.5" />
+              <span>حذف</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </article>
     </div>
 
     <UiAppPagination

@@ -46,9 +46,21 @@ export const AdminInquiryDtoSchema = z.object({
   createdAt: z.string(),
 });
 
+export const AdminInquiriesSummaryDtoSchema = z.object({
+  all: z.number().int().nonnegative(),
+  new: z.number().int().nonnegative(),
+  reviewed: z.number().int().nonnegative(),
+  archived: z.number().int().nonnegative(),
+  unrated: z.number().int().nonnegative(),
+  qualified: z.number().int().nonnegative(),
+  converted: z.number().int().nonnegative(),
+});
+export type AdminInquiriesSummaryDto = z.infer<typeof AdminInquiriesSummaryDtoSchema>;
+
 export const AdminInquiriesResponseDtoSchema = z.object({
   inquiries: z.array(AdminInquiryDtoSchema),
   pagination: PaginationMetaSchema,
+  summary: AdminInquiriesSummaryDtoSchema.optional(),
 });
 export type AdminInquiriesResponseDto = z.infer<typeof AdminInquiriesResponseDtoSchema>;
 
