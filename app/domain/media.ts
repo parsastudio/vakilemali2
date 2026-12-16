@@ -16,6 +16,7 @@ export const MediaFileDtoSchema = z.object({
   name: z.string(),
   sizeBytes: z.number().int().nonnegative(),
   createdAt: z.string(),
+  isUsed: z.boolean().optional(),
 });
 export type MediaFileDto = z.infer<typeof MediaFileDtoSchema>;
 

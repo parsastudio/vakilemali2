@@ -12,8 +12,8 @@ export default defineEventHandler(async (event) => {
   const uploadsRoot = resolveUploadsRootDir(event);
   const allFiles = await getCachedMediaFiles(uploadsRoot);
 
-  let pool = allFiles;
-  if (unusedOnly && pool.length > 0) {
+  let isFileUsed: ((file: { url: string; relativePath: string }) => boolean) | null = null;
+  if (allFiles.length > 0) {
     const db = getDb();
     const postRefs = await db
       .select({
@@ -27,13 +27,13 @@ export default defineEventHandler(async (event) => {
     );
     const combinedContents = postRefs.map((p) => p.content).join('\n');
 
-    pool = pool.filter(
-      (f) =>
-        !usedThumbnails.has(f.url) &&
-        !combinedContents.includes(f.url) &&
-        !combinedContents.includes(f.relativePath),
-    );
+    isFileUsed = (f) =>
+      usedThumbnails.has(f.url) ||
+      combinedContents.includes(f.url) ||
+      combinedContents.includes(f.relativePath);
   }
+
+  const pool = unusedOnly && isFileUsed ? allFiles.filter((f) => !isFileUsed(f)) : allFiles;
 
   const queryLower = q.toLowerCase();
   const filtered = queryLower
@@ -47,7 +47,10 @@ export default defineEventHandler(async (event) => {
   const total = filtered.length;
   const totalPages = Math.ceil(total / limit);
   const offset = (page - 1) * limit;
-  const pagedFiles = filtered.slice(offset, offset + limit);
+  const pagedFiles = filtered.slice(offset, offset + limit).map((file) => ({
+    ...file,
+    isUsed: unusedOnly ? false : isFileUsed ? isFileUsed(file) : undefined,
+  }));
 
   return {
     files: pagedFiles,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Library, Loader2, Search, Trash2, UploadCloud } from 'lucide-vue-next';
+import { Library, Loader2, Search, Trash2, UploadCloud, X } from 'lucide-vue-next';
 import type { MediaFileDto } from '~/domain/media';
 
 const props = withDefaults(
@@ -131,14 +131,23 @@ onBeforeUnmount(() => {
         <div v-if="activeTab === 'library'" class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="relative w-full max-w-sm">
-              <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 :value="searchQuery"
                 type="text"
                 placeholder="جستجو در نام فایل..."
-                class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
+                class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-16 text-xs text-foreground outline-none focus:border-primary"
                 @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
               >
+              <button
+                v-if="searchQuery"
+                type="button"
+                aria-label="پاک کردن جستجو"
+                class="absolute top-1/2 left-8 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-destructive"
+                @click="emit('update:searchQuery', '')"
+              >
+                <X class="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
@@ -175,7 +184,20 @@ onBeforeUnmount(() => {
             v-else-if="files.length === 0"
             title="تصویری یافت نشد"
             description="عبارت جستجو را تغییر دهید یا تصویر جدیدی آپلود کنید."
-          />
+          >
+            <template v-if="searchQuery || unusedOnly" #action>
+              <button
+                type="button"
+                class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+                @click="
+                  emit('update:searchQuery', '');
+                  emit('update:unusedOnly', false);
+                "
+              >
+                نمایش همه تصاویر
+              </button>
+            </template>
+          </UiAppEmptyState>
 
           <template v-else>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5">
@@ -199,20 +221,27 @@ onBeforeUnmount(() => {
                   />
                 </button>
 
+                <span
+                  v-if="file.isUsed === false"
+                  class="pointer-events-none absolute top-2 right-2 rounded-md border border-warning-border bg-warning-surface/95 px-1.5 py-0.5 text-[10px] font-bold text-warning shadow-card"
+                >
+                  بلااستفاده
+                </span>
+
                 <button
                   type="button"
                   title="حذف فایل"
                   :disabled="deletingPath === file.relativePath"
-                  class="absolute top-2 left-2 rounded-lg bg-shell-dark/75 p-1.5 text-shell-dark-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive"
+                  class="absolute top-2 left-2 rounded-lg bg-surface/90 p-1.5 text-destructive shadow-card transition-colors hover:bg-destructive hover:text-primary-foreground"
                   @click.stop="emit('deleteFile', file)"
                 >
                   <Loader2 v-if="deletingPath === file.relativePath" class="h-3.5 w-3.5 animate-spin" />
                   <Trash2 v-else class="h-3.5 w-3.5" />
                 </button>
 
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-shell-dark/70 px-2 py-1 text-[10px] text-shell-dark-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                  <p dir="ltr" class="truncate">{{ file.name }}</p>
-                  <p>{{ formatKb(file.sizeBytes) }}</p>
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-shell-dark/80 px-2 py-1 text-[10px] text-shell-dark-foreground">
+                  <span dir="ltr" class="min-w-0 truncate">{{ file.name }}</span>
+                  <span class="shrink-0 tabular-nums opacity-85">{{ formatKb(file.sizeBytes) }}</span>
                 </div>
               </div>
             </div>

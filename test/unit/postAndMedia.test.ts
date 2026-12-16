@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasPostChanged, type ComparablePostState } from '~/core/postDirtyCheck';
+import { MediaFileDtoSchema } from '~/domain/media';
 import path from 'node:path';
 import {
   detectImageFormatFromBuffer,
@@ -100,5 +101,16 @@ describe('server/utils/media magic bytes', () => {
 
     expect(getImageMimeTypeForPath('2026/11/photo.webp')).toBe('image/webp');
     expect(getImageMimeTypeForPath('evil.svg')).toBeNull();
+
+    expect(
+      MediaFileDtoSchema.safeParse({
+        url: '/uploads/2026/11/photo.webp',
+        relativePath: '2026/11/photo.webp',
+        name: 'photo.webp',
+        sizeBytes: 24500,
+        createdAt: '2026-11-01T10:00:00.000Z',
+        isUsed: false,
+      }).success,
+    ).toBe(true);
   });
 });

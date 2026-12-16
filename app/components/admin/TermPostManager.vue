@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Loader2, Plus, Search, Trash2 } from 'lucide-vue-next';
+import { Loader2, Plus, Search, Trash2 } from 'lucide-vue-next';
 import type { SimplePostItemDto } from '~/domain/common';
 
 defineProps<{
@@ -18,20 +18,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="space-y-4 border-t border-border pt-5">
-    <h4 class="flex items-center gap-2 text-sm font-bold text-primary">
-      <FileText class="h-4 w-4 text-accent" />
-      <span>پست‌های متصل</span>
-      <span class="rounded-md bg-accent/15 px-2 py-0.5 text-xs text-accent">
-        {{ toPersianDigits(connectedPosts.length) }}
-      </span>
-    </h4>
-
+  <div class="space-y-4">
     <div class="relative">
       <input
         :value="searchText"
         type="text"
-        placeholder="جستجو جهت اتصال نوشته..."
+        placeholder="جستجو جهت اتصال نوشته جدید..."
         class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
         @input="emit('update:searchText', ($event.target as HTMLInputElement).value)"
       >
@@ -59,19 +51,25 @@ const emit = defineEmits<{
       <div v-for="i in 3" :key="i" class="h-9 animate-pulse rounded-lg bg-muted" />
     </div>
 
-    <div v-else-if="connectedPosts.length === 0" class="rounded-xl border border-dashed border-border py-4 text-center text-xs text-muted-foreground">
-      بدون پست متصل
+    <div v-else-if="connectedPosts.length === 0" class="rounded-xl border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
+      هنوز نوشته‌ای به این دسته‌بندی متصل نشده است.
     </div>
 
-    <div v-else class="max-h-52 space-y-2 overflow-y-auto">
+    <div v-else class="max-h-72 space-y-2 overflow-y-auto">
       <div
         v-for="p in connectedPosts"
         :key="p.id"
         class="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3 py-2 text-xs"
       >
-        <span class="truncate font-medium text-foreground">{{ p.title }}</span>
+        <NuxtLink
+          :to="`/admin/posts/${p.id}`"
+          class="min-w-0 flex-1 truncate font-medium text-foreground hover:text-primary"
+        >
+          {{ p.title }}
+        </NuxtLink>
         <button
           type="button"
+          title="قطع اتصال از این دسته"
           class="rounded-md p-1 text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
           @click="emit('detach', p.id)"
         >

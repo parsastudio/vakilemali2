@@ -202,7 +202,7 @@ async function handleDelete(id: number): Promise<void> {
           @reset="startCreate"
           @submit="handleSubmit"
         >
-          <template v-if="selectedTerm" #footer>
+          <template v-if="selectedTerm" #postsManager>
             <AdminTermPostManager
               :connected-posts="termPosts.connectedPosts.value"
               :is-loading="termPosts.isLoading.value"
@@ -249,7 +249,20 @@ async function handleDelete(id: number): Promise<void> {
           </div>
 
           <div v-else-if="displayedTerms.length === 0" class="p-6">
-            <UiAppEmptyState title="دسته‌بندی‌ای یافت نشد" />
+            <UiAppEmptyState
+              title="دسته‌بندی‌ای یافت نشد"
+              description="عبارت جستجو را تغییر دهید یا فیلتر را پاک کنید."
+            >
+              <template v-if="searchQuery" #action>
+                <button
+                  type="button"
+                  class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+                  @click="searchQuery = ''"
+                >
+                  پاک کردن جستجو
+                </button>
+              </template>
+            </UiAppEmptyState>
           </div>
 
           <div v-else class="overflow-x-auto">
@@ -266,23 +279,36 @@ async function handleDelete(id: number): Promise<void> {
                 <tr
                   v-for="term in displayedTerms"
                   :key="term.id"
-                  class="transition-colors"
+                  class="cursor-pointer transition-colors"
                   :class="
                     editingTermId === term.id
                       ? 'bg-primary/5 border-r-4 border-r-primary'
                       : 'hover:bg-surface-subtle/60'
                   "
+                  @click="startEdit(term)"
                 >
                   <td class="p-4">
                     <div
-                      class="flex items-center gap-2"
-                      :style="{ paddingRight: searchQuery ? '0px' : `${term.depth * 24}px` }"
+                      class="flex flex-wrap items-center gap-2"
+                      :style="{ paddingRight: searchQuery ? '0px' : `${term.depth * 22}px` }"
                     >
+                      <span
+                        v-if="!searchQuery && term.depth > 0"
+                        class="text-xs text-muted-foreground/70"
+                      >
+                        └
+                      </span>
                       <span
                         class="text-sm"
                         :class="term.depth === 0 ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'"
                       >
                         {{ term.name }}
+                      </span>
+                      <span
+                        v-if="term.ctaConfig && Object.keys(term.ctaConfig).length > 0"
+                        class="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[10px] font-bold text-accent-text"
+                      >
+                        CTA سفارشی
                       </span>
                     </div>
                   </td>
@@ -292,13 +318,13 @@ async function handleDelete(id: number): Promise<void> {
                   </td>
 
                   <td class="p-4 text-center">
-                    <span class="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                    <span class="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold tabular-nums text-primary">
                       <FileText class="h-3 w-3" />
-                      {{ toPersianDigits(term.postCount) }}
+                      {{ formatPersianNumber(term.postCount) }}
                     </span>
                   </td>
 
-                  <td class="p-4">
+                  <td class="p-4" @click.stop>
                     <div class="flex items-center justify-center gap-2">
                       <button
                         type="button"

@@ -23,6 +23,15 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
+const activeTab = ref<'details' | 'posts'>('details');
+
+watch(
+  () => props.selectedTerm?.id ?? null,
+  () => {
+    activeTab.value = 'details';
+  },
+);
+
 const parentSelectOptions = computed<ReadonlyArray<{ value: number | ''; label: string }>>(() => [
   { value: '', label: '-- ریشه (بدون والد) --' },
   ...props.parentOptions.map((opt) => ({
@@ -42,7 +51,7 @@ function handleParentChange(val: number | ''): void {
       <h2 class="flex items-center gap-2 text-base font-bold">
         <Edit2 v-if="selectedTerm" class="h-4 w-4 text-accent" />
         <Plus v-else class="h-4 w-4 text-accent" />
-        <span>{{ selectedTerm ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید' }}</span>
+        <span>{{ selectedTerm ? `ویرایش: ${selectedTerm.name}` : 'دسته‌بندی جدید' }}</span>
       </h2>
 
       <button
@@ -56,8 +65,45 @@ function handleParentChange(val: number | ''): void {
       </button>
     </div>
 
-    <div class="space-y-5 p-5">
-      <form class="space-y-4" @submit.prevent="emit('submit')">
+    <div
+      v-if="selectedTerm"
+      class="grid grid-cols-2 gap-1 border-b border-border bg-surface-subtle p-1.5 text-xs font-bold"
+    >
+      <button
+        type="button"
+        class="rounded-xl py-2 transition-colors"
+        :class="
+          activeTab === 'details'
+            ? 'bg-surface text-primary shadow-card'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        @click="activeTab = 'details'"
+      >
+        مشخصات و CTA
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl py-2 transition-colors"
+        :class="
+          activeTab === 'posts'
+            ? 'bg-surface text-primary shadow-card'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        @click="activeTab = 'posts'"
+      >
+        <span>نوشته‌های متصل</span>
+        <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] tabular-nums text-primary">
+          {{ toPersianDigits(selectedTerm.postCount) }}
+        </span>
+      </button>
+    </div>
+
+    <div class="p-5">
+      <form
+        v-if="!selectedTerm || activeTab === 'details'"
+        class="space-y-4"
+        @submit.prevent="emit('submit')"
+      >
         <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-xs font-bold text-foreground">
             <Tag class="h-3.5 w-3.5 text-accent" />
@@ -123,7 +169,7 @@ function handleParentChange(val: number | ''): void {
         </button>
       </form>
 
-      <slot name="footer" />
+      <slot v-else name="postsManager" />
     </div>
   </div>
 </template>

@@ -4,8 +4,8 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Eye,
   RotateCcw,
-  SlidersHorizontal,
   Sparkles,
 } from 'lucide-vue-next';
 import {
@@ -60,10 +60,20 @@ watch([hasCustomFields, () => props.ctaMode], ([custom, mode]) => {
   }
 });
 const activeTab = ref<'visual' | 'json'>('visual');
+const visualStep = ref<'sidebar' | 'inline' | 'bottom'>('sidebar');
+const showResolvedPreview = ref(false);
 const jsonDraft = ref('');
 const jsonError = ref<string | null>(null);
 const copiedKey = ref<'prompt' | 'json' | null>(null);
 const selectedPresetId = ref<string>('');
+
+const hasSidebarOverride = computed(() => Boolean(props.modelValue?.hook));
+const hasInlineOverride = computed(() =>
+  Boolean(props.modelValue?.inlineTitle || props.modelValue?.inlineSub),
+);
+const hasBottomOverride = computed(() =>
+  Boolean(props.modelValue?.title || props.modelValue?.sub || props.modelValue?.whatsappText),
+);
 
 const presetSelectOptions = computed(() => [
   { value: '', label: 'اعمال الگوی آماده سرچ‌کنسول (اختیاری)...' },
@@ -241,43 +251,47 @@ function handleCopyEffectiveJson(): void {
         />
       </div>
 
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors"
+          :class="
+            activeTab === 'json'
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-surface-subtle text-foreground hover:border-primary'
+          "
+          @click="activeTab === 'json' ? (activeTab = 'visual') : openJsonTab()"
+        >
+          <Braces class="h-3.5 w-3.5" />
+          <span>{{ activeTab === 'json' ? 'بازگشت به فرم' : 'ابزار AI / JSON' }}</span>
+        </button>
+
+        <div class="flex items-center gap-1.5">
           <button
+            v-if="activeTab === 'visual'"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors"
-            :class="activeTab === 'visual' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-            @click="activeTab = 'visual'"
+            class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-primary"
+            @click="showResolvedPreview = !showResolvedPreview"
           >
-            <SlidersHorizontal class="h-3.5 w-3.5" />
-            <span>فرم بصری</span>
+            <Eye class="h-3.5 w-3.5" />
+            <span>{{ showResolvedPreview ? 'بستن پیش‌نمایش' : 'پیش‌نمایش نهایی' }}</span>
           </button>
 
           <button
+            v-if="hasCustomFields || (showModeSelector && ctaMode !== 'auto')"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors"
-            :class="activeTab === 'json' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-            @click="openJsonTab"
+            :disabled="disabled"
+            title="بازگشت به پیش‌فرض دسته"
+            class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-destructive disabled:opacity-50"
+            @click="resetOverrides"
           >
-            <Braces class="h-3.5 w-3.5" />
-            <span>JSON (هوش مصنوعی)</span>
+            <RotateCcw class="h-3.5 w-3.5" />
+            <span>بازنشانی</span>
           </button>
         </div>
-
-        <button
-          v-if="hasCustomFields || (showModeSelector && ctaMode !== 'auto')"
-          type="button"
-          :disabled="disabled"
-          title="بازگشت به پیش‌فرض دسته"
-          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-destructive disabled:opacity-50"
-          @click="resetOverrides"
-        >
-          <RotateCcw class="h-3.5 w-3.5" />
-          <span>بازنشانی</span>
-        </button>
       </div>
 
-      <div v-if="aiTargetType === 'post' && showModeSelector" class="space-y-1">
+      <div v-if="aiTargetType === 'post' && showModeSelector && activeTab === 'visual'" class="space-y-1">
         <UiAppSelect
           :model-value="selectedPresetId"
           :options="presetSelectOptions"
@@ -288,8 +302,40 @@ function handleCopyEffectiveJson(): void {
       </div>
 
       <div v-if="activeTab === 'visual'" class="space-y-3">
-        <div class="space-y-1">
-          <label class="block text-[11px] font-bold text-muted-foreground">
+        <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-subtle p-1 text-[11px] font-bold">
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
+            :class="visualStep === 'sidebar' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
+            @click="visualStep = 'sidebar'"
+          >
+            <span v-if="hasSidebarOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>۱. سایدبار</span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
+            :class="visualStep === 'inline' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
+            @click="visualStep = 'inline'"
+          >
+            <span v-if="hasInlineOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>۲. میانه مقاله</span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
+            :class="visualStep === 'bottom' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
+            @click="visualStep = 'bottom'"
+          >
+            <span v-if="hasBottomOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>۳. انتها و واتساپ</span>
+          </button>
+        </div>
+
+        <div v-if="visualStep === 'sidebar'" class="space-y-2 rounded-xl border border-border bg-surface-subtle/50 p-3">
+          <label class="block text-[11px] font-bold text-primary">
             قلاب کوتاه سایدبار و نوار موبایل (۴ تا ۶ کلمه)
           </label>
           <input
@@ -298,12 +344,12 @@ function handleCopyEffectiveJson(): void {
             :placeholder="resolvedPreview.hook"
             :disabled="disabled"
             maxlength="100"
-            class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-xs text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
+            class="w-full rounded-lg border border-input-border bg-input-bg px-3 py-2 text-xs text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
             @input="updateField('hook', ($event.target as HTMLInputElement).value)"
           >
         </div>
 
-        <div class="space-y-2 rounded-xl border border-border bg-surface-subtle/50 p-3">
+        <div v-else-if="visualStep === 'inline'" class="space-y-2 rounded-xl border border-border bg-surface-subtle/50 p-3">
           <p class="text-[11px] font-bold text-primary">باکس میانه مقاله</p>
           <input
             type="text"
@@ -325,8 +371,8 @@ function handleCopyEffectiveJson(): void {
           />
         </div>
 
-        <div class="space-y-2 rounded-xl border border-border bg-surface-subtle/50 p-3">
-          <p class="text-[11px] font-bold text-primary">باکس اصلی انتهای مقاله</p>
+        <div v-else class="space-y-2.5 rounded-xl border border-border bg-surface-subtle/50 p-3">
+          <p class="text-[11px] font-bold text-primary">باکس اصلی انتهای مقاله و پیام واتساپ</p>
           <input
             type="text"
             :value="modelValue?.title ?? ''"
@@ -345,21 +391,38 @@ function handleCopyEffectiveJson(): void {
             class="w-full rounded-lg border border-input-border bg-input-bg px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
             @input="updateField('sub', ($event.target as HTMLTextAreaElement).value)"
           />
+          <div class="space-y-1 border-t border-border/70 pt-2">
+            <label class="block text-[11px] font-bold text-muted-foreground">
+              متن آماده پیام واتساپ (اختیاری)
+            </label>
+            <textarea
+              rows="2"
+              :value="modelValue?.whatsappText ?? ''"
+              :placeholder="resolvedPreview.whatsappText"
+              :disabled="disabled"
+              maxlength="400"
+              class="w-full rounded-lg border border-input-border bg-input-bg px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
+              @input="updateField('whatsappText', ($event.target as HTMLTextAreaElement).value)"
+            />
+          </div>
         </div>
 
-        <div class="space-y-1">
-          <label class="block text-[11px] font-bold text-muted-foreground">
-            متن آماده پیام واتساپ (اختیاری)
-          </label>
-          <textarea
-            rows="2"
-            :value="modelValue?.whatsappText ?? ''"
-            :placeholder="resolvedPreview.whatsappText"
-            :disabled="disabled"
-            maxlength="400"
-            class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 text-xs leading-relaxed text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
-            @input="updateField('whatsappText', ($event.target as HTMLTextAreaElement).value)"
-          />
+        <div
+          v-if="showResolvedPreview"
+          class="space-y-1.5 rounded-xl border border-dashed border-accent/45 bg-accent/5 p-3 text-[11px] leading-6"
+        >
+          <p class="font-bold text-accent-text">خروجی نهایی قابل نمایش به کاربر:</p>
+          <template v-if="visualStep === 'sidebar'">
+            <p class="font-bold text-primary">{{ resolvedPreview.hook }}</p>
+          </template>
+          <template v-else-if="visualStep === 'inline'">
+            <p class="font-bold text-primary">{{ resolvedPreview.inlineTitle }}</p>
+            <p class="text-muted-foreground">{{ resolvedPreview.inlineSub }}</p>
+          </template>
+          <template v-else>
+            <p class="font-bold text-primary">{{ resolvedPreview.title }}</p>
+            <p class="text-muted-foreground">{{ resolvedPreview.sub }}</p>
+          </template>
         </div>
       </div>
 
