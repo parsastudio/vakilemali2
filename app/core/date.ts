@@ -1,12 +1,8 @@
+import { isLeapJalaaliYear, isValidJalaaliDate, toGregorian } from 'jalaali-js';
 import { toEnglishDigits } from '~/core/normalize';
 
 const TEHRAN_TIMEZONE = 'Asia/Tehran';
 export const BAR_ADMISSION_JALALI_YEAR = 1390;
-
-const JALALI_BREAKS = [
-  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
-  2192, 2262, 2324, 2394, 2456, 3178,
-] as const;
 
 export function formatUtcDateKey(utc: Date): string {
   const year = String(utc.getUTCFullYear()).padStart(4, '0');
@@ -108,52 +104,7 @@ export function getJalaliMonthBucket(input: Date | string | number): {
 }
 
 export function isJalaliLeapYear(jy: number): boolean {
-  let jp: number = JALALI_BREAKS[0];
-  let jump = 0;
-
-  for (let i = 1; i < JALALI_BREAKS.length; i++) {
-    const jm = JALALI_BREAKS[i];
-    if (jm === undefined) continue;
-    jump = jm - jp;
-    if (jy < jm) break;
-    jp = jm;
-  }
-
-  let n = jy - jp;
-  if (jump - n < 6) {
-    n = n - jump + Math.floor((jump + 4) / 33) * 33;
-  }
-
-  let leap = (((n + 1) % 33) - 1) % 4;
-  if (leap === -1) leap = 4;
-  return leap === 0;
-}
-
-function resolveJalaliMarchStart(jy: number): { gy: number; march: number } {
-  const gy = jy + 621;
-  let leapJ = -14;
-  let jp: number = JALALI_BREAKS[0];
-
-  for (let i = 1; i < JALALI_BREAKS.length; i++) {
-    const jmBreak = JALALI_BREAKS[i];
-    if (jmBreak === undefined) continue;
-    const jump = jmBreak - jp;
-    if (jy < jmBreak) {
-      const n = jy - jp;
-      leapJ = leapJ + Math.floor(n / 33) * 8 + Math.floor(((n % 33) + 3) / 4);
-      if (jump % 33 === 4 && jump - n === 4) {
-        leapJ += 1;
-      }
-      const leapG =
-        Math.floor(gy / 4) - Math.floor((Math.floor(gy / 100) + 1) * 3 / 4) - 150;
-      const march = 20 + leapJ - leapG;
-      return { gy, march };
-    }
-    leapJ = leapJ + Math.floor(jump / 33) * 8 + Math.floor((jump % 33) / 4);
-    jp = jmBreak;
-  }
-
-  throw new Error('سال شمسی خارج از محدوده مجاز است.');
+  return isLeapJalaaliYear(jy);
 }
 
 export function jalaliToGregorianDateKey(jalaliInput: string): string | null {
@@ -165,13 +116,10 @@ export function jalaliToGregorianDateKey(jalaliInput: string): string | null {
   const jm = Number(match[2]);
   const jd = Number(match[3]);
 
-  if (jy < 1300 || jy > 1500 || jm < 1 || jm > 12 || jd < 1) return null;
+  if (jy < 1300 || jy > 1500 || !isValidJalaaliDate(jy, jm, jd)) {
+    return null;
+  }
 
-  const maxDays = jm <= 6 ? 31 : jm <= 11 ? 30 : isJalaliLeapYear(jy) ? 30 : 29;
-  if (jd > maxDays) return null;
-
-  const { gy, march } = resolveJalaliMarchStart(jy);
-  const dayOffset = (jm - 1) * 31 - Math.floor(jm / 7) * (jm - 7) + (jd - 1);
-  const utc = new Date(Date.UTC(gy, 2, march + dayOffset));
-  return formatUtcDateKey(utc);
+  const { gy, gm, gd } = toGregorian(jy, jm, jd);
+  return `${String(gy).padStart(4, '0')}-${String(gm).padStart(2, '0')}-${String(gd).padStart(2, '0')}`;
 }

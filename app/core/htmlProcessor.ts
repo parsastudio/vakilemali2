@@ -14,46 +14,6 @@ export interface ProcessedArticleHtml {
   toc: TocItem[];
 }
 
-const ALLOWED_TAGS = new Set([
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'p',
-  'span',
-  'strong',
-  'em',
-  'u',
-  's',
-  'ul',
-  'ol',
-  'li',
-  'table',
-  'thead',
-  'tbody',
-  'tr',
-  'th',
-  'td',
-  'a',
-  'img',
-  'blockquote',
-  'pre',
-  'code',
-  'br',
-  'hr',
-  'div',
-]);
-
-const ALLOWED_GLOBAL_ATTRS = new Set(['id', 'class']);
-
-const ALLOWED_TAG_ATTRS: Record<string, Set<string>> = {
-  a: new Set(['href', 'title', 'target', 'rel', 'id']),
-  img: new Set(['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding']),
-  td: new Set(['colspan', 'rowspan']),
-  th: new Set(['colspan', 'rowspan', 'scope']),
-};
-
 const BLOCK_ELEMENT_TAGS = new Set([
   'address',
   'article',
@@ -188,18 +148,6 @@ export function normalizeWordPressHtml(rawHtml: string | null | undefined): stri
   return $.html();
 }
 
-function isUnsafeUri(rawValue: string): boolean {
-  const cleaned = Array.from(rawValue)
-    .filter((ch) => ch.charCodeAt(0) > 0x20)
-    .join('')
-    .toLowerCase();
-  return (
-    cleaned.startsWith('javascript:') ||
-    cleaned.startsWith('data:') ||
-    cleaned.startsWith('vbscript:')
-  );
-}
-
 export function processArticleHtml(rawHtml: string | null | undefined): ProcessedArticleHtml {
   if (!rawHtml || !rawHtml.trim()) {
     return {
@@ -212,61 +160,6 @@ export function processArticleHtml(rawHtml: string | null | undefined): Processe
   }
 
   const $ = load(rawHtml, null, false);
-
-  $('h1').each((_, el) => {
-    if (el.type === 'tag') {
-      el.tagName = 'h2';
-    }
-  });
-
-  $('*').each((_, el) => {
-    if (el.type !== 'tag' && el.type !== 'script' && el.type !== 'style') {
-      return;
-    }
-
-    const tagName = el.name.toLowerCase();
-    if (!ALLOWED_TAGS.has(tagName)) {
-      $(el).remove();
-      return;
-    }
-
-    const attrs = el.attribs || {};
-    for (const attr of Object.keys(attrs)) {
-      const attrLower = attr.toLowerCase();
-      if (attrLower.startsWith('on')) {
-        $(el).removeAttr(attr);
-        continue;
-      }
-
-      if (attrLower === 'href' || attrLower === 'src') {
-        const value = attrs[attr] ?? '';
-        if (isUnsafeUri(value)) {
-          $(el).removeAttr(attr);
-          continue;
-        }
-      }
-
-      const allowedForTag = ALLOWED_TAG_ATTRS[tagName];
-      if (!ALLOWED_GLOBAL_ATTRS.has(attrLower) && !allowedForTag?.has(attrLower)) {
-        $(el).removeAttr(attr);
-      }
-    }
-
-    if (tagName === 'a' && $(el).attr('target') === '_blank') {
-      $(el).attr('rel', 'noopener noreferrer');
-    }
-
-    if (tagName === 'img') {
-      if (!$(el).attr('loading')) {
-        $(el).attr('loading', 'lazy');
-      }
-      if (!$(el).attr('decoding')) {
-        $(el).attr('decoding', 'async');
-      }
-    }
-  });
-
-  normalizeStructureInCheerio($);
 
   $('table').each((_, el) => {
     const table = $(el);

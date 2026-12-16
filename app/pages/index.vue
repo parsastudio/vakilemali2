@@ -7,51 +7,18 @@ import {
   formatPhoneDisplay,
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
-import { buildCanonicalUrl } from '~/core/routeUtils';
-import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
-const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
-const homeCanonical = buildCanonicalUrl(siteUrl, '/');
-const homeTitle = 'وکیل مالی | مشاوره حقوقی تخصصی و وکالت پایه یک دادگستری';
-const homeDescription =
-  'موسسه حقوقی وکیل مالی به سرپرستی مرضیه توانگر؛ وکالت تخصصی در دعاوی ملکی، چک و سفته، قراردادهای تجاری، انحصار وراثت و خانواده.';
-const homeOgImage = `${siteUrl}/lawyer-full.jpg`;
 
-useSeoMeta({
-  title: homeTitle,
-  description: homeDescription,
-  ogTitle: homeTitle,
-  ogDescription: homeDescription,
-  ogUrl: homeCanonical,
-  ogSiteName: config.public.siteName,
-  ogLocale: 'fa_IR',
-  ogType: 'website',
-  ogImage: homeOgImage,
-  twitterCard: 'summary_large_image',
-  twitterTitle: homeTitle,
-  twitterDescription: homeDescription,
-  twitterImage: homeOgImage,
+usePageSeo({
+  title: 'وکیل مالی | مشاوره حقوقی تخصصی و وکالت پایه یک دادگستری',
+  description:
+    'موسسه حقوقی وکیل مالی به سرپرستی مرضیه توانگر؛ وکالت تخصصی در دعاوی ملکی، چک و سفته، قراردادهای تجاری، انحصار وراثت و خانواده.',
+  pathname: '/',
+  includeLegalServiceSchema: true,
 });
-
-useHead(() => ({
-  link: [{ rel: 'canonical', href: homeCanonical }],
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify(
-        buildLegalServiceJsonLd({
-          siteUrl: config.public.siteUrl,
-          siteName: config.public.siteName,
-          lawyerName: config.public.lawyerName,
-          lawyerPhone: config.public.lawyerPhone,
-        }),
-      ),
-    },
-  ],
-}));
 
 const showHeroPhone = ref(false);
 const showBottomPhone = ref(false);

@@ -5,6 +5,7 @@ import {
   processArticleHtml,
   stripHtmlToText,
 } from '~/core/htmlProcessor';
+import { sanitizeArticleHtml } from '#server/utils/htmlSanitizer';
 import {
   buildBlogPostingJsonLd,
   buildBreadcrumbListJsonLd,
@@ -29,11 +30,13 @@ describe('core/htmlProcessor', () => {
       <table><tr><th>ستون</th></tr><tr><td>مقدار</td></tr></table>
     `;
 
-    const result = processArticleHtml(raw);
+    const sanitized = sanitizeArticleHtml(normalizeWordPressHtml(raw));
+    const result = processArticleHtml(sanitized);
     expect(result.html).not.toContain('<script');
     expect(result.html).not.toContain('onclick');
     expect(result.html).not.toContain('javascript:');
     expect(result.html).not.toContain('<h1>');
+    expect(result.html).toContain('rel="noopener noreferrer"');
     expect(result.html).toContain('<div class="table-scroll-wrapper">');
     expect(result.toc).toEqual([
       { id: 'toc-0', text: 'عنوان اشتباه داخل متن', level: 2 },

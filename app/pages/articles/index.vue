@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, Search } from 'lucide-vue-next';
 import { LEGAL_SERVICES } from '~/core/ctaContent';
-import { buildCanonicalUrl } from '~/core/routeUtils';
 import { buildTermTree, flattenTermTree } from '~/core/treeBuilder';
 import type { ArchivePostsDto, PostSort } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
@@ -37,17 +36,6 @@ const activeCategoryTerm = computed(() => {
   );
 });
 
-const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
-const archiveCanonicalUrl = computed(() =>
-  currentSort.value === 'random'
-    ? buildCanonicalUrl(siteUrl, '/articles')
-    : buildCanonicalUrl(siteUrl, '/articles', {
-        category: currentCategory.value,
-        sort: currentSort.value === 'popular' ? 'popular' : '',
-        page: currentPage.value > 1 ? currentPage.value : '',
-      }),
-);
-
 const archiveHeading = computed(() =>
   activeCategoryTerm.value
     ? `مقالات تخصصی ${activeCategoryTerm.value.name}`
@@ -71,28 +59,20 @@ const archiveDescription = computed(() => {
   return `جدیدترین مقالات حقوقی در حوزه چک و سفته، املاک، قراردادها، ارث و میراث، دعاوی کیفری و خانواده به قلم وکلای پایه یک دادگستری${pageSuffix}.`;
 });
 
-const archiveOgImage = `${siteUrl}/lawyer-full.jpg`;
-
-useSeoMeta({
-  title: () => archiveTitle.value,
-  description: () => archiveDescription.value,
+usePageSeo({
+  title: archiveTitle,
+  description: archiveDescription,
+  pathname: '/articles',
+  queryParams: () =>
+    currentSort.value === 'random'
+      ? undefined
+      : {
+          category: currentCategory.value,
+          sort: currentSort.value === 'popular' ? 'popular' : '',
+          page: currentPage.value > 1 ? currentPage.value : '',
+        },
   robots: () => (currentSort.value === 'random' ? 'noindex, follow' : 'index, follow'),
-  ogTitle: () => archiveTitle.value,
-  ogDescription: () => archiveDescription.value,
-  ogUrl: () => archiveCanonicalUrl.value,
-  ogSiteName: config.public.siteName,
-  ogLocale: 'fa_IR',
-  ogType: 'website',
-  ogImage: archiveOgImage,
-  twitterCard: 'summary_large_image',
-  twitterTitle: () => archiveTitle.value,
-  twitterDescription: () => archiveDescription.value,
-  twitterImage: archiveOgImage,
 });
-
-useHead(() => ({
-  link: [{ rel: 'canonical', href: archiveCanonicalUrl.value }],
-}));
 
 const { data: archiveData, status, error, refresh } = await useFetch<ArchivePostsDto>('/api/posts', {
   query: computed(() => ({

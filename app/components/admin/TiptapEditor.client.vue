@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { EditorContent, mergeAttributes, Node, useEditor } from '@tiptap/vue-3';
+import { EditorContent, useEditor } from '@tiptap/vue-3';
+import Image from '@tiptap/extension-image';
 import StarterKit from '@tiptap/starter-kit';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import {
@@ -32,29 +33,6 @@ const emit = defineEmits<{
   requestImage: [];
 }>();
 
-const InlineImageNode = Node.create({
-  name: 'image',
-  group: 'block',
-  draggable: true,
-  atom: true,
-
-  addAttributes() {
-    return {
-      src: { default: null },
-      alt: { default: '' },
-      title: { default: null },
-    };
-  },
-
-  parseHTML() {
-    return [{ tag: 'img[src]' }];
-  },
-
-  renderHTML({ HTMLAttributes }) {
-    return ['img', mergeAttributes(HTMLAttributes)];
-  },
-});
-
 const lastEmittedHtml = ref<string | null>(null);
 
 const editor = useEditor({
@@ -68,7 +46,7 @@ const editor = useEditor({
         openOnClick: false,
       },
     }),
-    InlineImageNode,
+    Image,
     Table.configure({
       resizable: true,
     }),
@@ -109,14 +87,7 @@ function handleSetLink(): void {
 function insertImage(src: string, alt = ''): void {
   const instance = editor.value;
   if (!instance || !src) return;
-  instance
-    .chain()
-    .focus()
-    .insertContent({
-      type: 'image',
-      attrs: { src, alt },
-    })
-    .run();
+  instance.chain().focus().setImage({ src, alt }).run();
 }
 
 defineExpose({

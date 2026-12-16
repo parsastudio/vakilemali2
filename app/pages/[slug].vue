@@ -85,32 +85,9 @@ const formattedDate = computed(() =>
   displayDate.value ? formatJalaliDate(displayDate.value, { format: 'long' }) : '',
 );
 
-const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
-const canonicalUrl = computed(() => `${siteUrl}/${encodeURIComponent(post.value?.slug ?? rawSlug.value)}`);
 const description = computed(
   () => post.value?.excerpt?.trim() || stripHtmlToText(post.value?.content, 155) || post.value?.title || '',
 );
-const ogImage = computed(() => {
-  const thumb = post.value?.thumbnail || '/lawyer-full.jpg';
-  return /^https?:\/\//i.test(thumb) ? thumb : `${siteUrl}${thumb.startsWith('/') ? '' : '/'}${thumb}`;
-});
-
-useSeoMeta({
-  title: () => post.value?.title ?? config.public.siteName,
-  description: () => description.value,
-  robots: () => (isPreviewQuery.value || data.value?.isPreview ? 'noindex, nofollow' : 'index, follow'),
-  ogTitle: () => post.value?.title ?? '',
-  ogDescription: () => description.value,
-  ogUrl: () => canonicalUrl.value,
-  ogSiteName: config.public.siteName,
-  ogLocale: 'fa_IR',
-  ogType: 'article',
-  ogImage: () => ogImage.value,
-  twitterCard: 'summary_large_image',
-  twitterTitle: () => post.value?.title ?? '',
-  twitterDescription: () => description.value,
-  twitterImage: () => ogImage.value,
-});
 
 const siteSchemaConfig = {
   siteUrl: config.public.siteUrl,
@@ -119,30 +96,26 @@ const siteSchemaConfig = {
   lawyerPhone: config.public.lawyerPhone,
 };
 
-useHead(() => ({
-  link: [{ rel: 'canonical', href: canonicalUrl.value }],
-  script: post.value
-    ? [
-        {
-          type: 'application/ld+json',
-          innerHTML: JSON.stringify(
-            buildBlogPostingJsonLd(post.value, terms.value, siteSchemaConfig),
+usePageSeo({
+  title: () => post.value?.title ?? config.public.siteName,
+  description,
+  pathname: () => `/${encodeURIComponent(post.value?.slug ?? rawSlug.value)}`,
+  ogType: 'article',
+  ogImage: () => post.value?.thumbnail,
+  robots: () => (isPreviewQuery.value || data.value?.isPreview ? 'noindex, nofollow' : 'index, follow'),
+  extraJsonLd: () =>
+    post.value
+      ? [
+          buildBlogPostingJsonLd(post.value, terms.value, siteSchemaConfig),
+          buildBreadcrumbListJsonLd(
+            post.value.title,
+            post.value.slug,
+            primaryCategory.value,
+            siteSchemaConfig,
           ),
-        },
-        {
-          type: 'application/ld+json',
-          innerHTML: JSON.stringify(
-            buildBreadcrumbListJsonLd(
-              post.value.title,
-              post.value.slug,
-              primaryCategory.value,
-              siteSchemaConfig,
-            ),
-          ),
-        },
-      ]
-    : [],
-}));
+        ]
+      : [],
+});
 
 const { editPostId, setEditPostId } = useCurrentEditPost();
 const { setActiveArticleCta, clearActiveArticleCta } = useActiveArticleCta();

@@ -1,5 +1,6 @@
 import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
 import { resolveTermCtaSource } from '~/core/ctaContent';
+import { normalizeWordPressHtml } from '~/core/htmlProcessor';
 import { safeDecodeUriComponent } from '~/core/routeUtils';
 import type { PostCardDto, PostPageResponseDto } from '~/domain/post';
 
@@ -141,7 +142,10 @@ export default defineEventHandler(async (event) => {
 
     return {
       redirectTo: null,
-      post: toPostDetailDto(post),
+      post: toPostDetailDto({
+        ...post,
+        content: sanitizeArticleHtml(normalizeWordPressHtml(post.content)),
+      }),
       terms: termRows.map(toTermPublicDto),
       relatedPosts: relatedList,
       ctaCategorySlug,

@@ -16,8 +16,6 @@ import {
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
-import { buildCanonicalUrl } from '~/core/routeUtils';
-import { buildLegalServiceJsonLd } from '~/core/schemaOrg';
 
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
@@ -31,44 +29,12 @@ function revealHeroPhone(): void {
   }
 }
 
-const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
-const aboutCanonical = buildCanonicalUrl(siteUrl, '/about-us');
-const aboutTitle = 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر';
-const aboutDescription = `موسسه حقوقی وکیل مالی با ${toPersianDigits(practiceYears)} سال سابقه وکالت تخصصی مرضیه توانگر در دعاوی ملکی، چک و سفته، قراردادها و انحصار وراثت.`;
-const aboutOgImage = `${siteUrl}/lawyer-full.jpg`;
-
-useSeoMeta({
-  title: aboutTitle,
-  description: aboutDescription,
-  ogTitle: aboutTitle,
-  ogDescription: aboutDescription,
-  ogUrl: aboutCanonical,
-  ogSiteName: config.public.siteName,
-  ogLocale: 'fa_IR',
-  ogType: 'website',
-  ogImage: aboutOgImage,
-  twitterCard: 'summary_large_image',
-  twitterTitle: aboutTitle,
-  twitterDescription: aboutDescription,
-  twitterImage: aboutOgImage,
+usePageSeo({
+  title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
+  description: `موسسه حقوقی وکیل مالی با ${toPersianDigits(practiceYears)} سال سابقه وکالت تخصصی مرضیه توانگر در دعاوی ملکی، چک و سفته، قراردادها و انحصار وراثت.`,
+  pathname: '/about-us',
+  includeLegalServiceSchema: true,
 });
-
-useHead(() => ({
-  link: [{ rel: 'canonical', href: aboutCanonical }],
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify(
-        buildLegalServiceJsonLd({
-          siteUrl: config.public.siteUrl,
-          siteName: config.public.siteName,
-          lawyerName: config.public.lawyerName,
-          lawyerPhone: config.public.lawyerPhone,
-        }),
-      ),
-    },
-  ],
-}));
 
 const specialties = [
   { label: 'دعاوی چک و سفته', slug: 'chek-bargashi', icon: FileText },

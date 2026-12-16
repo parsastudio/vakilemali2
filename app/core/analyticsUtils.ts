@@ -1,3 +1,4 @@
+import { isBot } from 'isbot';
 import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
 import type {
   AnalyticsDevice,
@@ -56,8 +57,6 @@ const SOCIAL_PATTERN =
   /(?:^|\.)(eitaa|t\.me|telegram|instagram|whatsapp|wa\.me|linkedin|twitter|x\.com|facebook|aparat|bale|soroush|rubika|virgool)\b/i;
 const MOBILE_UA_PATTERN =
   /mobile|android|iphone|ipad|ipod|blackberry|iemobile|opera mini|windows phone/i;
-const BOT_UA_PATTERN =
-  /bot|crawler|spider|crawling|slurp|bing|google|baidu|yandex|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora\slink\spreview|showyoubot|outbrain|pinterest\/0\.|zeitgeist|vkShare|W3C_Validator|whatsapp|telegrambot|slackbot|discordbot|applebot|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|oai-searchbot|perplexitybot|ccbot|screaming\s?frog|headlesschrome|playwright|puppeteer|phantomjs|selenium|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|curl|wget|python-requests|python-urllib|httpx|axios|go-http-client|node-fetch|undici/i;
 
 export function classifySourceChannel(
   referrerUrl: string | null | undefined,
@@ -101,7 +100,7 @@ export function detectDeviceType(userAgent: string | null | undefined): Analytic
 export function isKnownBotUserAgent(userAgent: string | null | undefined): boolean {
   const ua = (userAgent ?? '').trim();
   if (!ua) return true;
-  return BOT_UA_PATTERN.test(ua);
+  return isBot(ua);
 }
 
 export function isQualifyingEngagedRead(

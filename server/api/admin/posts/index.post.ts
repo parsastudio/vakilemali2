@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { normalizeWordPressHtml } from '~/core/htmlProcessor';
 import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
@@ -14,6 +15,14 @@ export default defineEventHandler(async (event) => {
     { ...rawBody, slug: rawSlug || normalizeSlug(rawTitle, 60) },
     'اطلاعات نوشته نامعتبر است.',
   );
+
+  const cleanContent = sanitizeArticleHtml(normalizeWordPressHtml(data.content));
+  if (!cleanContent.trim()) {
+    throw createError({
+      statusCode: 400,
+      message: 'محتوای اصلی نوشته نمی‌تواند خالی باشد.',
+    });
+  }
 
   const db = getDb();
   const [duplicate] = await db
@@ -35,7 +44,7 @@ export default defineEventHandler(async (event) => {
       .values({
         title: data.title,
         slug: data.slug,
-        content: data.content,
+        content: cleanContent,
         excerpt: data.excerpt,
         thumbnail: data.thumbnail,
         status: data.status,
