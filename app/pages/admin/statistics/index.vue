@@ -38,7 +38,7 @@ const { data, status, error, refresh } = await useFetch<DashboardOverviewDto>(
   },
 );
 
-const isLoading = computed(() => status.value === 'pending');
+const isLoading = computed(() => status.value === 'pending' && !data.value);
 const updatingCommentId = ref<number | null>(null);
 
 const totalChannelViews = computed(() => {
@@ -125,7 +125,7 @@ async function handlePendingCommentStatus(commentId: number, nextStatus: Comment
           title="بازدید سایت امروز"
           :value="data.kpis.todayViews"
           :delta-percent="data.kpis.viewsDeltaPercent"
-          :subtitle="`${toPersianDigits(data.kpis.todayPostViews)} مقاله • ${toPersianDigits(data.kpis.todayPageViews)} صفحه (کل: ${formatPersianNumber(data.kpis.totalViews)})`"
+          :subtitle="`${toPersianDigits(data.kpis.todayPostViews)} مقاله • ${toPersianDigits(data.kpis.todayPageViews)} صفحه • دیروز: ${formatPersianNumber(data.kpis.yesterdayViews)}`"
           to="/admin/statistics/list"
         >
           <template #icon>

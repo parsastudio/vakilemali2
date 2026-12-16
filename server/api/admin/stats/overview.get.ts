@@ -3,7 +3,7 @@ import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import {
   buildDailyTrafficAndConversionTrend,
-  calculateDeltaPercent,
+  calculateCompletedWeekDeltaPercent,
   shiftTehranDateKey,
 } from '~/core/statsUtils';
 import type { StaticPageKey } from '~/domain/analytics';
@@ -212,18 +212,32 @@ export default defineEventHandler(async (event) => {
     if (row.eventDate === tehranYesterday) yesterdayConversions = row.conversions;
   }
 
+  const trafficTrend = buildDailyTrafficAndConversionTrend(
+    monthStart,
+    tehranToday,
+    monthPostDailyRows,
+    monthPageDailyRows,
+    monthConversionDailyRows,
+  );
+
   return {
     kpis: {
       totalPosts: totalPostsRow?.total ?? 0,
       todayViews,
       yesterdayViews,
-      viewsDeltaPercent: calculateDeltaPercent(todayViews, yesterdayViews),
+      viewsDeltaPercent: calculateCompletedWeekDeltaPercent(
+        trafficTrend.map((p) => ({ dateKey: p.dateKey, value: p.views })),
+        tehranToday,
+      ),
       todayPostViews,
       todayPageViews,
       totalViews: (totalPostViewsRow?.total ?? 0) + (totalPageViewsAllTimeRow?.total ?? 0),
       todayConversions,
       yesterdayConversions,
-      conversionsDeltaPercent: calculateDeltaPercent(todayConversions, yesterdayConversions),
+      conversionsDeltaPercent: calculateCompletedWeekDeltaPercent(
+        trafficTrend.map((p) => ({ dateKey: p.dateKey, value: p.conversions })),
+        tehranToday,
+      ),
       todayIntents: todayIntentsRow?.total ?? 0,
       monthAvgEngagedSeconds:
         monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
@@ -245,13 +259,7 @@ export default defineEventHandler(async (event) => {
       label: STATIC_PAGE_LABELS[key],
       views: monthPageRows.find((r) => r.pageKey === key)?.views ?? 0,
     })),
-    trafficTrend: buildDailyTrafficAndConversionTrend(
-      monthStart,
-      tehranToday,
-      monthPostDailyRows,
-      monthPageDailyRows,
-      monthConversionDailyRows,
-    ),
+    trafficTrend,
     topPosts: {
       day: topDayRows,
       month: topMonthRows,

@@ -52,7 +52,7 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
   },
 );
 
-const isLoading = computed(() => status.value === 'pending');
+const isLoading = computed(() => status.value === 'pending' && !data.value);
 const flatComments = computed(() => data.value?.comments ?? []);
 const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));

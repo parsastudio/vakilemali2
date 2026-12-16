@@ -165,6 +165,28 @@ export function calculateDeltaPercent(current: number, previous: number): number
   return Math.round(((current - previous) / previous) * 100);
 }
 
+export function calculateCompletedWeekDeltaPercent(
+  dailyTotals: ReadonlyArray<{ dateKey: string; value: number }>,
+  tehranToday: string,
+): number | null {
+  const byDate = new Map<string, number>();
+  for (const row of dailyTotals) {
+    byDate.set(row.dateKey, (byDate.get(row.dateKey) ?? 0) + row.value);
+  }
+
+  let recentWeekTotal = 0;
+  for (let i = 1; i <= 7; i++) {
+    recentWeekTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
+  }
+
+  let previousWeekTotal = 0;
+  for (let i = 8; i <= 14; i++) {
+    previousWeekTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
+  }
+
+  return calculateDeltaPercent(recentWeekTotal, previousWeekTotal);
+}
+
 export function buildDailyTrafficAndConversionTrend(
   startDateKey: string,
   endDateKey: string,

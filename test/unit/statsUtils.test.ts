@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
+  calculateCompletedWeekDeltaPercent,
   calculateDeltaPercent,
   calculateRatePercent,
   formatShortJalaliDayMonth,
@@ -63,6 +64,16 @@ describe('core/statsUtils', () => {
     expect(calculateDeltaPercent(120, 100)).toBe(20);
     expect(calculateDeltaPercent(80, 100)).toBe(-20);
     expect(calculateDeltaPercent(10, 0)).toBeNull();
+
+    const weekDelta = calculateCompletedWeekDeltaPercent(
+      [
+        { dateKey: '2026-03-21', value: 1 }, // incomplete today must be ignored
+        { dateKey: '2026-03-20', value: 120 }, // D-1
+        { dateKey: '2026-03-13', value: 100 }, // D-8
+      ],
+      '2026-03-21',
+    );
+    expect(weekDelta).toBe(20);
 
     const dualTrend = buildDailyTrafficAndConversionTrend(
       '2026-03-21',

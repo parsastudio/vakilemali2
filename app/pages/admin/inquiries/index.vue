@@ -77,7 +77,7 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
   },
 );
 
-const isLoading = computed(() => status.value === 'pending');
+const isLoading = computed(() => status.value === 'pending' && !data.value);
 const inquiries = computed(() => data.value?.inquiries ?? []);
 const isMutating = ref(false);
 const copiedInquiryId = ref<number | null>(null);

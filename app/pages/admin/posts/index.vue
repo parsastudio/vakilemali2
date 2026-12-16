@@ -77,7 +77,7 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
   useFetch<{ terms: TermPublicDto[] }>('/api/terms', { key: 'admin-all-terms' }),
 ]);
 
-const isLoading = computed(() => status.value === 'pending');
+const isLoading = computed(() => status.value === 'pending' && !data.value);
 const posts = computed(() => data.value?.posts ?? []);
 const categories = computed(() => termsData.value?.terms ?? []);
 const orderedIds = computed(() => posts.value.map((p) => p.id));

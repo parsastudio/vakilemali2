@@ -12,7 +12,7 @@ const props = withDefaults(
     subtitle: undefined,
     to: undefined,
     deltaPercent: undefined,
-    deltaLabel: 'نسبت به دیروز',
+    deltaLabel: 'روند ۷ روز اخیر',
   },
 );
 
