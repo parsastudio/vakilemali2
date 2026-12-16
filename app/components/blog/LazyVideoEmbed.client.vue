@@ -11,24 +11,14 @@ const fallbackWatchUrl = computed(() =>
   descriptor.value ? extractAparatWatchUrl(descriptor.value.src) : null,
 );
 
-const wrapperRef = ref<HTMLElement | null>(null);
 const scriptHostRef = ref<HTMLElement | null>(null);
-const shouldMountEmbed = ref(false);
 const isEmbedLoaded = ref(false);
 const hasTimedOut = ref(false);
-const scriptMounted = ref(false);
+const mountedScriptSrc = ref<string | null>(null);
 
-let observer: IntersectionObserver | null = null;
-let idleFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let loadTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 
-function clearTimersAndObserver(): void {
-  observer?.disconnect();
-  observer = null;
-  if (idleFallbackTimer) {
-    clearTimeout(idleFallbackTimer);
-    idleFallbackTimer = null;
-  }
+function clearLoadTimeout(): void {
   if (loadTimeoutTimer) {
     clearTimeout(loadTimeoutTimer);
     loadTimeoutTimer = null;
@@ -38,120 +28,81 @@ function clearTimersAndObserver(): void {
 function handleEmbedLoaded(): void {
   isEmbedLoaded.value = true;
   hasTimedOut.value = false;
-  if (loadTimeoutTimer) {
-    clearTimeout(loadTimeoutTimer);
-    loadTimeoutTimer = null;
-  }
+  clearLoadTimeout();
 }
 
-function mountAparatScript(): void {
-  if (scriptMounted.value || !scriptHostRef.value || descriptor.value?.kind !== 'script') {
+function startLoadTimeout(): void {
+  if (!import.meta.client) return;
+  clearLoadTimeout();
+  loadTimeoutTimer = setTimeout(() => {
+    if (!isEmbedLoaded.value) {
+      hasTimedOut.value = true;
+    }
+  }, 8000);
+}
+
+function mountAparatScript(containerId: string, src: string): void {
+  if (!scriptHostRef.value || mountedScriptSrc.value === src) {
     return;
   }
-  scriptMounted.value = true;
+  mountedScriptSrc.value = src;
   const host = scriptHostRef.value;
   host.innerHTML = '';
 
   const targetDiv = document.createElement('div');
-  targetDiv.id = descriptor.value.containerId;
+  targetDiv.id = containerId;
 
   const script = document.createElement('script');
   script.type = 'text/javascript';
-  script.src = descriptor.value.src;
+  script.src = src;
   script.async = true;
   script.onload = () => handleEmbedLoaded();
   script.onerror = () => {
     hasTimedOut.value = true;
+    clearLoadTimeout();
   };
 
   targetDiv.appendChild(script);
   host.appendChild(targetDiv);
 }
 
-async function activateEmbed(): Promise<void> {
-  if (shouldMountEmbed.value || !descriptor.value) return;
-  shouldMountEmbed.value = true;
-
-  observer?.disconnect();
-  observer = null;
-  if (idleFallbackTimer) {
-    clearTimeout(idleFallbackTimer);
-    idleFallbackTimer = null;
-  }
-
-  loadTimeoutTimer = setTimeout(() => {
-    if (!isEmbedLoaded.value) {
-      hasTimedOut.value = true;
-    }
-  }, 10000);
-
-  if (descriptor.value.kind === 'script') {
-    await nextTick();
-    mountAparatScript();
-  }
-}
-
-function isNearViewport(el: HTMLElement): boolean {
-  const rect = el.getBoundingClientRect();
-  return rect.top <= window.innerHeight + 400 && rect.bottom >= -400;
-}
-
-function setupEmbedLoading(): void {
-  clearTimersAndObserver();
-  if (!wrapperRef.value || !descriptor.value) return;
-
-  if (typeof IntersectionObserver === 'undefined' || isNearViewport(wrapperRef.value)) {
-    void activateEmbed();
-    return;
-  }
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        void activateEmbed();
-      }
-    },
-    { rootMargin: '400px 0px', threshold: 0 },
-  );
-  observer.observe(wrapperRef.value);
-
-  idleFallbackTimer = setTimeout(() => {
-    void activateEmbed();
-  }, 1500);
-}
-
 watch(
   descriptor,
-  async () => {
-    shouldMountEmbed.value = false;
+  (next) => {
     isEmbedLoaded.value = false;
     hasTimedOut.value = false;
-    scriptMounted.value = false;
-    await nextTick();
-    setupEmbedLoading();
+    mountedScriptSrc.value = null;
+    clearLoadTimeout();
+    if (next) {
+      startLoadTimeout();
+    }
   },
-  { flush: 'post' },
+  { immediate: true },
 );
 
-onMounted(() => {
-  setupEmbedLoading();
-});
+watch(
+  [descriptor, scriptHostRef],
+  ([desc, host]) => {
+    if (desc?.kind === 'script' && host) {
+      mountAparatScript(desc.containerId, desc.src);
+    }
+  },
+  { immediate: true, flush: 'post' },
+);
 
 onBeforeUnmount(() => {
-  clearTimersAndObserver();
+  clearLoadTimeout();
 });
 </script>
 
 <template>
-  <div v-if="descriptor" ref="wrapperRef" class="my-8 overflow-hidden rounded-2xl border border-border bg-surface-subtle">
+  <div v-if="descriptor" class="my-8 overflow-hidden rounded-2xl border border-border bg-surface-subtle">
     <div v-if="descriptor.kind === 'iframe'" class="relative aspect-video w-full">
       <iframe
-        v-if="shouldMountEmbed"
         :src="descriptor.src"
         title="ویدیوی آموزشی مقاله"
         allow="autoplay; fullscreen; picture-in-picture"
         allowfullscreen
-        referrerpolicy="no-referrer-when-downgrade"
         class="absolute inset-0 h-full w-full border-0"
         @load="handleEmbedLoaded"
       />
