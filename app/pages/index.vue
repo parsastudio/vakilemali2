@@ -56,6 +56,20 @@ useHead(() => ({
 const showHeroPhone = ref(false);
 const showBottomPhone = ref(false);
 
+function revealHeroPhone(): void {
+  if (!showHeroPhone.value) {
+    showHeroPhone.value = true;
+    analytics.trackCtaIntent('phone_reveal', 'home_hero');
+  }
+}
+
+function revealBottomPhone(): void {
+  if (!showBottomPhone.value) {
+    showBottomPhone.value = true;
+    analytics.trackCtaIntent('phone_reveal', 'home_bottom');
+  }
+}
+
 const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/posts/home', {
   key: 'home-posts',
 });
@@ -113,7 +127,7 @@ const practiceYears = getPracticeYears();
                 v-if="!showHeroPhone"
                 type="button"
                 class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                @click="showHeroPhone = true"
+                @click="revealHeroPhone"
               >
                 <Phone class="h-3.5 w-3.5 text-accent" />
                 <span>تماس جهت رزرو وقت مشاوره (ساعات اداری)</span>
@@ -263,7 +277,7 @@ const practiceYears = getPracticeYears();
                 v-if="!showBottomPhone"
                 type="button"
                 class="inline-flex items-center gap-1.5 text-xs font-bold text-primary-foreground/80 hover:text-primary-foreground"
-                @click="showBottomPhone = true"
+                @click="revealBottomPhone"
               >
                 <Phone class="h-3.5 w-3.5 text-accent" />
                 <span>هماهنگی تلفنی وقت مشاوره (نمایش شماره)</span>

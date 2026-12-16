@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CtaChannelSchema,
+  CtaIntentActionSchema,
   CtaPlacementSchema,
   StaticPageKeySchema,
 } from '~/domain/analytics';
@@ -24,6 +25,7 @@ export const DashboardKpisDtoSchema = z.object({
   todayPageViews: z.number().int().nonnegative(),
   totalViews: z.number().int().nonnegative(),
   todayConversions: z.number().int().nonnegative(),
+  todayIntents: z.number().int().nonnegative(),
   monthAvgEngagedSeconds: z.number().int().nonnegative(),
   approvedComments: z.number().int().nonnegative(),
   pendingComments: z.number().int().nonnegative(),
@@ -56,6 +58,19 @@ export const CtaPlacementStatSchema = z.object({
   placement: CtaPlacementSchema,
   label: z.string(),
   clicks: z.number().int().nonnegative(),
+});
+
+export const CtaIntentActionStatSchema = z.object({
+  action: CtaIntentActionSchema,
+  label: z.string(),
+  count: z.number().int().nonnegative(),
+});
+
+export const CtaIntentPlacementStatSchema = z.object({
+  placement: CtaPlacementSchema,
+  label: z.string(),
+  intents: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
 });
 
 export const SearchQueryStatItemSchema = z.object({
@@ -127,6 +142,8 @@ export const DashboardOverviewDtoSchema = z.object({
   pageBreakdown: z.array(PageBreakdownItemSchema),
   ctaByChannel: z.array(CtaChannelStatSchema),
   ctaByPlacement: z.array(CtaPlacementStatSchema),
+  ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
+  ctaIntentsByPlacement: z.array(CtaIntentPlacementStatSchema),
   topConvertingPosts: z.array(TopConvertingPostItemSchema),
   topSearchQueries: z.array(SearchQueryStatItemSchema),
   zeroResultQueries: z.array(SearchQueryStatItemSchema),
@@ -160,6 +177,7 @@ export const PeriodPostStatItemSchema = z.object({
   googleViews: z.number().int().nonnegative(),
   socialViews: z.number().int().nonnegative(),
   conversions: z.number().int().nonnegative(),
+  intents: z.number().int().nonnegative(),
 });
 export type PeriodPostStatItem = z.infer<typeof PeriodPostStatItemSchema>;
 
@@ -170,6 +188,7 @@ export const StatsListDtoSchema = z.object({
   totalSiteViews: z.number().int().nonnegative(),
   totalPageViews: z.number().int().nonnegative(),
   totalConversions: z.number().int().nonnegative(),
+  totalIntents: z.number().int().nonnegative(),
   channelBreakdown: z.object({
     google: z.number().int().nonnegative(),
     social: z.number().int().nonnegative(),

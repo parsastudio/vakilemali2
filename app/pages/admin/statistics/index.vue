@@ -99,7 +99,7 @@ function pct(part: number, total: number): number {
         <AdminStatKpiCard
           title="کلیک تبدیل امروز (CTA)"
           :value="data.kpis.todayConversions"
-          subtitle="تماس، ایتا، واتساپ و فرم مشاوره"
+          :subtitle="`تماس، ایتا، واتساپ و فرم • ${toPersianDigits(data.kpis.todayIntents)} قصد اولیه`"
         >
           <template #icon>
             <MousePointerClick class="h-5 w-5 text-accent" />
@@ -201,13 +201,13 @@ function pct(part: number, total: number): number {
         </h2>
 
         <UiAppEmptyState
-          v-if="data.ctaByChannel.length === 0"
+          v-if="data.ctaByChannel.length === 0 && data.ctaIntentsByAction.length === 0"
           title="هنوز کلیکی ثبت نشده است"
-          description="پس از کلیک کاربران عادی روی دکمه‌های تماس، ایتا، واتساپ یا ثبت فرم، گزارش نمایش داده می‌شود."
+          description="پس از کلیک کاربران عادی روی دکمه‌های تماس، ایتا، واتساپ یا باز کردن فرم/شماره، گزارش نمایش داده می‌شود."
         />
 
         <div v-else class="space-y-4">
-          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div v-if="data.ctaByChannel.length > 0" class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div
               v-for="item in data.ctaByChannel"
               :key="item.channel"
@@ -220,8 +220,8 @@ function pct(part: number, total: number): number {
             </div>
           </div>
 
-          <div class="space-y-2 border-t border-border pt-4">
-            <p class="text-xs font-bold text-muted-foreground">بازدهی جایگاه دکمه‌ها:</p>
+          <div v-if="data.ctaByPlacement.length > 0" class="space-y-2 border-t border-border pt-4">
+            <p class="text-xs font-bold text-muted-foreground">بازدهی جایگاه دکمه‌ها (تبدیل نهایی):</p>
             <div
               v-for="pl in data.ctaByPlacement.slice(0, 8)"
               :key="pl.placement"
@@ -229,6 +229,37 @@ function pct(part: number, total: number): number {
             >
               <span class="text-foreground">{{ pl.label }}</span>
               <span class="tabular-nums text-accent">{{ toPersianDigits(pl.clicks) }} کلیک</span>
+            </div>
+          </div>
+
+          <div v-if="data.ctaIntentsByAction.length > 0" class="space-y-2.5 border-t border-border pt-4">
+            <p class="text-xs font-bold text-muted-foreground">قصد اولیه (باز شدن فرم / نمایش شماره) بدون نیاز به اقدام نهایی:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div
+                v-for="item in data.ctaIntentsByAction"
+                :key="item.action"
+                class="rounded-xl border border-border bg-surface-subtle/75 px-3 py-2 text-center"
+              >
+                <p class="text-[11px] font-bold text-muted-foreground">{{ item.label }}</p>
+                <p class="mt-1 text-base font-bold tabular-nums text-primary">
+                  {{ toPersianDigits(item.count) }}
+                </p>
+              </div>
+            </div>
+
+            <div v-if="data.ctaIntentsByPlacement.length > 0" class="space-y-1.5 pt-1">
+              <div
+                v-for="pl in data.ctaIntentsByPlacement"
+                :key="pl.placement"
+                class="flex items-center justify-between rounded-xl bg-surface-subtle/50 px-3 py-2 text-xs font-bold"
+              >
+                <span class="text-foreground">{{ pl.label }}</span>
+                <span class="tabular-nums text-muted-foreground">
+                  <strong class="text-primary">{{ toPersianDigits(pl.intents) }}</strong> قصد اولیه
+                  •
+                  <strong class="text-accent">{{ toPersianDigits(pl.conversions) }}</strong> تبدیل
+                </span>
+              </div>
             </div>
           </div>
         </div>

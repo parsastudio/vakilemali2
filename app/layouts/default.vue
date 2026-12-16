@@ -38,6 +38,7 @@ function handleOpenHeaderConnect(): void {
     return;
   }
   isHeaderConnectOpen.value = true;
+  analytics.trackCtaIntent('modal_open', 'header');
 }
 
 function handleCloseSearch(): void {
@@ -76,6 +77,7 @@ function handleCloseSearch(): void {
       :lawyer-name="config.public.lawyerName"
       @close="isHeaderConnectOpen = false"
       @track-cta="analytics.trackCta"
+      @track-intent="analytics.trackCtaIntent"
     />
 
     <LayoutMobileDrawer
@@ -83,6 +85,7 @@ function handleCloseSearch(): void {
       :lawyer-phone="config.public.lawyerPhone"
       @close="isMobileMenuOpen = false"
       @track-cta="analytics.trackCta"
+      @track-intent="analytics.trackCtaIntent"
     />
 
     <SearchOverlay

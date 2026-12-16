@@ -7,6 +7,7 @@ import type {
   AnalyticsDevice,
   AnalyticsSource,
   CtaChannel,
+  CtaIntentAction,
   CtaPlacement,
   PageKey,
 } from '~/domain/analytics';
@@ -66,6 +67,7 @@ export function useAnalytics() {
     'analytics-active-article',
     () => null,
   );
+  const trackedIntentsSession = useState<string[]>('analytics-tracked-intents', () => []);
 
   function ensureSessionAttribution(): SessionAttribution {
     const existing = readSessionAttribution();
@@ -125,8 +127,7 @@ export function useAnalytics() {
     };
   }
 
-  function trackCta(channel: CtaChannel, placement: CtaPlacement): void {
-    if (!import.meta.client) return;
+  function resolveCtaContext() {
     const pageKey: PageKey = resolvePublicPageKey(route.path) ?? 'home';
     const currentPostId =
       pageKey === 'post' && activeArticle.value?.path === route.path
@@ -134,14 +135,48 @@ export function useAnalytics() {
         : null;
     const attr = ensureSessionAttribution();
 
-    sendBeaconOrFetch('/api/analytics/cta', {
-      channel,
-      placement,
+    return {
       pageKey,
-      postId: currentPostId,
+      currentPostId,
       attributedPostId: currentPostId ?? attr.lastPostId,
       sourceChannel: attr.sourceChannel,
       deviceType: currentDeviceType(),
+    };
+  }
+
+  function trackCta(channel: CtaChannel, placement: CtaPlacement): void {
+    if (!import.meta.client) return;
+    const ctx = resolveCtaContext();
+
+    sendBeaconOrFetch('/api/analytics/cta', {
+      channel,
+      placement,
+      pageKey: ctx.pageKey,
+      postId: ctx.currentPostId,
+      attributedPostId: ctx.attributedPostId,
+      sourceChannel: ctx.sourceChannel,
+      deviceType: ctx.deviceType,
+    });
+  }
+
+  function trackCtaIntent(action: CtaIntentAction, placement: CtaPlacement): void {
+    if (!import.meta.client) return;
+    const ctx = resolveCtaContext();
+    const sessionDedupKey = `${ctx.pageKey}:${ctx.currentPostId ?? route.path}:${action}:${placement}`;
+    if (trackedIntentsSession.value.includes(sessionDedupKey)) {
+      return;
+    }
+
+    trackedIntentsSession.value = [...trackedIntentsSession.value.slice(-79), sessionDedupKey];
+
+    sendBeaconOrFetch('/api/analytics/intent', {
+      action,
+      placement,
+      pageKey: ctx.pageKey,
+      postId: ctx.currentPostId,
+      attributedPostId: ctx.attributedPostId,
+      sourceChannel: ctx.sourceChannel,
+      deviceType: ctx.deviceType,
     });
   }
 
@@ -313,6 +348,7 @@ export function useAnalytics() {
     setActiveArticle,
     getAttributionForInquiry,
     trackCta,
+    trackCtaIntent,
     startPageTracking,
   };
 }

@@ -3,6 +3,7 @@ import type {
   AnalyticsDevice,
   AnalyticsSource,
   CtaChannel,
+  CtaIntentAction,
   CtaPlacement,
   PageKey,
   StaticPageKey,
@@ -20,6 +21,11 @@ export const CTA_CHANNEL_LABELS: Record<CtaChannel, string> = {
   eitaa: 'پیام‌رسان ایتا',
   whatsapp: 'واتساپ',
   contact_form: 'فرم درخواست مشاوره',
+};
+
+export const CTA_INTENT_ACTION_LABELS: Record<CtaIntentAction, string> = {
+  modal_open: 'باز کردن باکس / فرم ارتباط',
+  phone_reveal: 'مشاهده شماره تماس',
 };
 
 export const CTA_PLACEMENT_LABELS: Record<CtaPlacement, string> = {

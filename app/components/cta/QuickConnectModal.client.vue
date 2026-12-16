@@ -6,7 +6,7 @@ import {
   buildWhatsappHref,
   formatPhoneDisplay,
 } from '~/core/ctaContent';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
@@ -26,9 +26,17 @@ const props = withDefaults(
 const emit = defineEmits<{
   close: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
+  trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
 const showPhoneNumber = ref(false);
+
+function revealPhone(): void {
+  if (!showPhoneNumber.value) {
+    showPhoneNumber.value = true;
+    emit('trackIntent', 'phone_reveal', 'header');
+  }
+}
 
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
 const whatsappHref = computed(() =>
@@ -127,7 +135,7 @@ function handleClose(): void {
           v-if="!showPhoneNumber"
           type="button"
           class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-          @click="showPhoneNumber = true"
+          @click="revealPhone"
         >
           <Phone class="h-3.5 w-3.5 text-accent" />
           <span>شماره هماهنگی دفتر و رزرو وقت (ساعات اداری)</span>

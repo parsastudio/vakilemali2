@@ -15,6 +15,9 @@ export type AnalyticsDevice = z.infer<typeof AnalyticsDeviceSchema>;
 export const CtaChannelSchema = z.enum(['phone', 'eitaa', 'whatsapp', 'contact_form']);
 export type CtaChannel = z.infer<typeof CtaChannelSchema>;
 
+export const CtaIntentActionSchema = z.enum(['modal_open', 'phone_reveal']);
+export type CtaIntentAction = z.infer<typeof CtaIntentActionSchema>;
+
 export const CtaPlacementSchema = z.enum([
   'header',
   'footer',
@@ -50,6 +53,16 @@ export const TrackEngageInputSchema = z.object({
 
 export const TrackCtaInputSchema = z.object({
   channel: CtaChannelSchema,
+  placement: CtaPlacementSchema,
+  pageKey: PageKeySchema,
+  postId: z.coerce.number().int().positive().nullable().default(null),
+  attributedPostId: z.coerce.number().int().positive().nullable().default(null),
+  sourceChannel: AnalyticsSourceSchema.default('direct'),
+  deviceType: AnalyticsDeviceSchema.default('desktop'),
+});
+
+export const TrackCtaIntentInputSchema = z.object({
+  action: CtaIntentActionSchema,
   placement: CtaPlacementSchema,
   pageKey: PageKeySchema,
   postId: z.coerce.number().int().positive().nullable().default(null),

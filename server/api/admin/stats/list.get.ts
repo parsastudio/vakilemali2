@@ -25,7 +25,9 @@ export default defineEventHandler(async (event) => {
     [pageTotalRow],
     pageBreakdownRows,
     [totalConversionRow],
+    [totalIntentRow],
     ctaPerPostRows,
+    intentPerPostRows,
     postRows,
     postTrendRows,
     pageTrendRows,
@@ -64,6 +66,12 @@ export default defineEventHandler(async (event) => {
       .where(and(gte(schema.ctaEvents.eventDate, startDate), lte(schema.ctaEvents.eventDate, endDate))),
     db
       .select({
+        total: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(and(gte(schema.ctaIntents.eventDate, startDate), lte(schema.ctaIntents.eventDate, endDate))),
+    db
+      .select({
         targetPostId: sql<number>`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})::int`,
         conversions: sql<number>`COUNT(*)::int`,
       })
@@ -76,6 +84,20 @@ export default defineEventHandler(async (event) => {
         ),
       )
       .groupBy(sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})`),
+    db
+      .select({
+        targetPostId: sql<number>`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId})::int`,
+        intents: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(
+        and(
+          gte(schema.ctaIntents.eventDate, startDate),
+          lte(schema.ctaIntents.eventDate, endDate),
+          sql`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId}) IS NOT NULL`,
+        ),
+      )
+      .groupBy(sql`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId})`),
     db
       .select({
         id: schema.posts.id,
@@ -113,6 +135,7 @@ export default defineEventHandler(async (event) => {
   ]);
 
   const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.conversions]));
+  const intentMap = new Map(intentPerPostRows.map((i) => [i.targetPostId, i.intents]));
 
   const formattedPosts = postRows.map((row) => ({
     id: row.id,
@@ -125,6 +148,7 @@ export default defineEventHandler(async (event) => {
     googleViews: row.googleViews,
     socialViews: row.socialViews,
     conversions: conversionMap.get(row.id) ?? 0,
+    intents: intentMap.get(row.id) ?? 0,
   }));
 
   const totalPostViews = postTotalRow?.totalViews ?? 0;
@@ -137,6 +161,7 @@ export default defineEventHandler(async (event) => {
     totalSiteViews: totalPostViews + totalPageViews,
     totalPageViews,
     totalConversions: totalConversionRow?.total ?? 0,
+    totalIntents: totalIntentRow?.total ?? 0,
     channelBreakdown: {
       google: (postTotalRow?.google ?? 0) + (pageTotalRow?.google ?? 0),
       social: (postTotalRow?.social ?? 0) + (pageTotalRow?.social ?? 0),

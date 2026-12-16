@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import type { z } from 'zod';
 import { isKnownBotUserAgent } from '~/core/analyticsUtils';
@@ -9,6 +9,7 @@ import type {
   AnalyticsDevice,
   AnalyticsSource,
   CtaChannel,
+  CtaIntentAction,
   CtaPlacement,
   PageKey,
 } from '~/domain/analytics';
@@ -120,6 +121,39 @@ export async function checkAndMarkServerDedup(
   return false;
 }
 
+export async function resolveValidAnalyticsPostIds(
+  postId: number | null,
+  attributedPostId: number | null,
+): Promise<{ validPostId: number | null; validAttributedId: number | null }> {
+  const db = getDb();
+  let validPostId: number | null = null;
+  let validAttributedId: number | null = null;
+
+  if (postId !== null) {
+    const [found] = await db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, postId))
+      .limit(1);
+    validPostId = found?.id ?? null;
+  }
+
+  if (attributedPostId !== null) {
+    if (attributedPostId === validPostId) {
+      validAttributedId = validPostId;
+    } else {
+      const [foundAttr] = await db
+        .select({ id: schema.posts.id })
+        .from(schema.posts)
+        .where(eq(schema.posts.id, attributedPostId))
+        .limit(1);
+      validAttributedId = foundAttr?.id ?? null;
+    }
+  }
+
+  return { validPostId, validAttributedId };
+}
+
 export async function recordCtaConversion(params: {
   eventDate: string;
   channel: CtaChannel;
@@ -134,6 +168,29 @@ export async function recordCtaConversion(params: {
   await db.insert(schema.ctaEvents).values({
     eventDate: params.eventDate,
     channel: params.channel,
+    placement: params.placement,
+    pageKey: params.pageKey,
+    postId: params.postId,
+    attributedPostId: params.attributedPostId,
+    sourceChannel: params.sourceChannel,
+    deviceType: params.deviceType,
+  });
+}
+
+export async function recordCtaIntent(params: {
+  eventDate: string;
+  action: CtaIntentAction;
+  placement: CtaPlacement;
+  pageKey: PageKey;
+  postId: number | null;
+  attributedPostId: number | null;
+  sourceChannel: AnalyticsSource;
+  deviceType: AnalyticsDevice;
+}): Promise<void> {
+  const db = getDb();
+  await db.insert(schema.ctaIntents).values({
+    eventDate: params.eventDate,
+    action: params.action,
     placement: params.placement,
     pageKey: params.pageKey,
     postId: params.postId,

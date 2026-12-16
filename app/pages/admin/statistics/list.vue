@@ -165,7 +165,7 @@ async function fetchPostChart(postId: number): Promise<void> {
           {{ formatPersianNumber(data?.totalSiteViews ?? 0) }}
         </p>
         <p v-if="data" class="mt-3 text-xs text-primary-foreground/80 tabular-nums">
-          {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل
+          {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل • {{ toPersianDigits(data.totalIntents) }} قصد اولیه
         </p>
       </div>
     </div>
@@ -238,7 +238,7 @@ async function fetchPostChart(postId: number): Promise<void> {
               <th class="w-24 p-4 text-center">بازدید</th>
               <th class="w-40 p-4 text-center">مطالعه واقعی / زمان</th>
               <th class="w-32 p-4 text-center">گوگل / اجتماعی</th>
-              <th class="w-24 p-4 text-center">تبدیل CTA</th>
+              <th class="w-28 p-4 text-center">تبدیل / قصد CTA</th>
               <th class="w-40 p-4 text-center">عملیات</th>
             </tr>
           </thead>
@@ -272,12 +272,17 @@ async function fetchPostChart(postId: number): Promise<void> {
                 <span class="text-accent">{{ toPersianDigits(post.socialViews) }}</span>
               </td>
               <td class="p-4 text-center">
-                <span
-                  class="inline-block rounded-md px-2.5 py-1 text-xs font-bold tabular-nums"
-                  :class="post.conversions > 0 ? 'bg-accent/15 text-accent' : 'bg-surface-subtle text-muted-foreground'"
-                >
-                  {{ toPersianDigits(post.conversions) }}
-                </span>
+                <div class="flex flex-col items-center gap-0.5 tabular-nums">
+                  <span
+                    class="inline-block rounded-md px-2.5 py-0.5 text-xs font-bold"
+                    :class="post.conversions > 0 ? 'bg-accent/15 text-accent' : 'bg-surface-subtle text-muted-foreground'"
+                  >
+                    {{ toPersianDigits(post.conversions) }} تبدیل
+                  </span>
+                  <span v-if="post.intents > 0" class="text-[11px] text-muted-foreground">
+                    {{ toPersianDigits(post.intents) }} قصد اولیه
+                  </span>
+                </div>
               </td>
               <td class="p-4 text-center">
                 <button

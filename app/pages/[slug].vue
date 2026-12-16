@@ -162,6 +162,7 @@ function openTriageModal(placement: CtaPlacement): void {
   triagePlacement.value = placement;
   inquiry.reset();
   isTriageOpen.value = true;
+  analytics.trackCtaIntent('modal_open', placement);
 }
 
 async function handleTriageSubmit(payload: {
@@ -356,6 +357,7 @@ onBeforeUnmount(() => {
                 placement="article_cta"
                 @open-triage="openTriageModal('article_cta')"
                 @track-cta="analytics.trackCta"
+                @track-intent="analytics.trackCtaIntent"
               />
             </div>
 
@@ -398,6 +400,7 @@ onBeforeUnmount(() => {
               :category-slug="resolvedCtaCategorySlug"
               @open-triage="openTriageModal('article_sidebar')"
               @track-cta="analytics.trackCta"
+              @track-intent="analytics.trackCtaIntent"
             />
           </div>
         </div>
@@ -432,6 +435,7 @@ onBeforeUnmount(() => {
         @submit="handleTriageSubmit"
         @reset-form="inquiry.reset"
         @track-cta="analytics.trackCta"
+        @track-intent="analytics.trackCtaIntent"
       />
     </div>
   </UiPageErrorBoundary>

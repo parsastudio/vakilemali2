@@ -39,6 +39,10 @@ export const ctaChannelEnum = pgEnum('cta_channel', [
   'whatsapp',
   'contact_form',
 ]);
+export const ctaIntentActionEnum = pgEnum('cta_intent_action', [
+  'modal_open',
+  'phone_reveal',
+]);
 export const ctaPlacementEnum = pgEnum('cta_placement', [
   'header',
   'footer',
@@ -192,6 +196,29 @@ export const ctaEvents = pgTable(
     index('idx_cta_events_date').on(table.eventDate),
     index('idx_cta_events_post').on(table.postId),
     index('idx_cta_events_attributed').on(table.attributedPostId),
+  ],
+);
+
+export const ctaIntents = pgTable(
+  'cta_intents',
+  {
+    id: serial('id').primaryKey(),
+    eventDate: date('event_date', { mode: 'string' }).notNull(),
+    action: ctaIntentActionEnum('action').notNull(),
+    placement: ctaPlacementEnum('placement').notNull(),
+    pageKey: varchar('page_key', { length: 32 }).notNull(),
+    postId: integer('post_id').references(() => posts.id, { onDelete: 'set null' }),
+    attributedPostId: integer('attributed_post_id').references(() => posts.id, {
+      onDelete: 'set null',
+    }),
+    sourceChannel: analyticsSourceEnum('source_channel').notNull().default('direct'),
+    deviceType: analyticsDeviceEnum('device_type').notNull().default('desktop'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_cta_intents_date').on(table.eventDate),
+    index('idx_cta_intents_post').on(table.postId),
+    index('idx_cta_intents_attributed').on(table.attributedPostId),
   ],
 );
 

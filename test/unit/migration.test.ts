@@ -185,6 +185,7 @@ describe('core/migrationSanitizer', () => {
     expect(sql).toContain('ALTER TABLE posts DROP COLUMN IF EXISTS approved;');
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS page_views');
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS cta_events');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS cta_intents');
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS search_queries');
     expect(sql).toContain("''تست''");
     expect(sql).toContain("pg_get_serial_sequence('posts', 'id')");

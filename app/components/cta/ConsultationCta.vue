@@ -8,7 +8,7 @@ import {
   getCategoryCtaCopy,
 } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
@@ -32,9 +32,17 @@ const props = withDefaults(
 const emit = defineEmits<{
   openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
+  trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
 const showPhoneNumber = ref(false);
+
+function revealPhone(): void {
+  if (!showPhoneNumber.value) {
+    showPhoneNumber.value = true;
+    emit('trackIntent', 'phone_reveal', props.placement);
+  }
+}
 const practiceYears = getPracticeYears();
 const resolvedLawyerTitle = computed(
   () =>
@@ -129,7 +137,7 @@ const whatsappHref = computed(() =>
             v-if="!showPhoneNumber"
             type="button"
             class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            @click="showPhoneNumber = true"
+            @click="revealPhone"
           >
             <Phone class="h-3.5 w-3.5 text-accent" />
             <span>تماس جهت رزرو وقت مشاوره</span>

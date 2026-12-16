@@ -24,6 +24,13 @@ const analytics = useAnalytics();
 const practiceYears = getPracticeYears();
 const showHeroPhone = ref(false);
 
+function revealHeroPhone(): void {
+  if (!showHeroPhone.value) {
+    showHeroPhone.value = true;
+    analytics.trackCtaIntent('phone_reveal', 'about_hero');
+  }
+}
+
 const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
 const aboutCanonical = buildCanonicalUrl(siteUrl, '/about-us');
 const aboutTitle = 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر';
@@ -117,7 +124,7 @@ const specialties = [
                 v-if="!showHeroPhone"
                 type="button"
                 class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                @click="showHeroPhone = true"
+                @click="revealHeroPhone"
               >
                 <Phone class="h-3.5 w-3.5 text-accent" />
                 <span>هماهنگی تلفنی وقت مشاوره (ساعات اداری)</span>

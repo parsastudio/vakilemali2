@@ -7,7 +7,12 @@ import {
   resolvePublicPageKey,
 } from '~/core/analyticsUtils';
 import { formatDurationSecondsFa, mergeDailyTrafficTrends } from '~/core/statsUtils';
-import { TrackCtaInputSchema, TrackEngageInputSchema, TrackViewInputSchema } from '~/domain/analytics';
+import {
+  TrackCtaInputSchema,
+  TrackCtaIntentInputSchema,
+  TrackEngageInputSchema,
+  TrackViewInputSchema,
+} from '~/domain/analytics';
 
 describe('core/analyticsUtils', () => {
   it('classifies search engines, social apps, referrals, and direct traffic accurately', () => {
@@ -98,5 +103,32 @@ describe('domain/analytics validation', () => {
         attributedPostId: 12,
       }).success,
     ).toBe(true);
+
+    expect(
+      TrackCtaIntentInputSchema.safeParse({
+        action: 'modal_open',
+        placement: 'header',
+        pageKey: 'post',
+        postId: 12,
+        attributedPostId: 12,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackCtaIntentInputSchema.safeParse({
+        action: 'phone_reveal',
+        placement: 'article_sidebar',
+        pageKey: 'post',
+        postId: 12,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackCtaIntentInputSchema.safeParse({
+        action: 'invalid_action',
+        placement: 'header',
+        pageKey: 'home',
+      }).success,
+    ).toBe(false);
   });
 });

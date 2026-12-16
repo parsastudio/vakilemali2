@@ -13,7 +13,7 @@ import {
   buildWhatsappHref,
   formatPhoneDisplay,
 } from '~/core/ctaContent';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
@@ -37,6 +37,7 @@ const emit = defineEmits<{
   submit: [payload: { name: string; phone: string; subject: ContactSubject; message: string }];
   resetForm: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
+  trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
 const name = ref('');
@@ -55,6 +56,13 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
 const whatsappHref = computed(() =>
   buildWhatsappHref(props.phoneNumber, props.ctaCopy.whatsappText),
 );
+
+function revealPhone(): void {
+  if (!showPhoneNumber.value) {
+    showPhoneNumber.value = true;
+    emit('trackIntent', 'phone_reveal', props.placement);
+  }
+}
 
 function handleClose(): void {
   showPhoneNumber.value = false;
@@ -273,7 +281,7 @@ watch(
           v-if="!showPhoneNumber"
           type="button"
           class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-          @click="showPhoneNumber = true"
+          @click="revealPhone"
         >
           <Phone class="h-3.5 w-3.5 text-accent" />
           <span>هماهنگی تلفنی وقت مشاوره (ساعات اداری)</span>

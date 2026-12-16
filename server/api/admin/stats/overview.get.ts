@@ -1,12 +1,18 @@
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import {
   CTA_CHANNEL_LABELS,
+  CTA_INTENT_ACTION_LABELS,
   CTA_PLACEMENT_LABELS,
   STATIC_PAGE_LABELS,
 } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { aggregateJalaliContentTrend, shiftTehranDateKey } from '~/core/statsUtils';
-import type { CtaChannel, CtaPlacement, StaticPageKey } from '~/domain/analytics';
+import type {
+  CtaChannel,
+  CtaIntentAction,
+  CtaPlacement,
+  StaticPageKey,
+} from '~/domain/analytics';
 import type { DashboardOverviewDto } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -24,11 +30,14 @@ export default defineEventHandler(async (event) => {
     [todayPostViewsRow],
     [todayPageViewsRow],
     [todayConversionsRow],
+    [todayIntentsRow],
     [monthPostAggregateRow],
     [monthPageAggregateRow],
     monthPageRows,
     ctaByChannelRows,
     ctaByPlacementRows,
+    ctaIntentsByActionRows,
+    ctaIntentsByPlacementRows,
     topConvertingRawRows,
     topSearchRows,
     zeroSearchRows,
@@ -66,6 +75,10 @@ export default defineEventHandler(async (event) => {
       .select({ total: sql<number>`COUNT(*)::int` })
       .from(schema.ctaEvents)
       .where(eq(schema.ctaEvents.eventDate, tehranToday)),
+    db
+      .select({ total: sql<number>`COUNT(*)::int` })
+      .from(schema.ctaIntents)
+      .where(eq(schema.ctaIntents.eventDate, tehranToday)),
     db
       .select({
         engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
@@ -113,6 +126,24 @@ export default defineEventHandler(async (event) => {
       .from(schema.ctaEvents)
       .where(gte(schema.ctaEvents.eventDate, monthStart))
       .groupBy(schema.ctaEvents.placement)
+      .orderBy(desc(sql`COUNT(*)`)),
+    db
+      .select({
+        action: schema.ctaIntents.action,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(gte(schema.ctaIntents.eventDate, monthStart))
+      .groupBy(schema.ctaIntents.action)
+      .orderBy(desc(sql`COUNT(*)`)),
+    db
+      .select({
+        placement: schema.ctaIntents.placement,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(gte(schema.ctaIntents.eventDate, monthStart))
+      .groupBy(schema.ctaIntents.placement)
       .orderBy(desc(sql`COUNT(*)`)),
     db
       .select({
@@ -306,6 +337,10 @@ export default defineEventHandler(async (event) => {
   const convertedCount = qualityCountMap.get('converted') ?? 0;
   const lowQualityCount = qualityCountMap.get('low_quality') ?? 0;
 
+  const conversionsByPlacementMap = new Map(
+    ctaByPlacementRows.map((row) => [row.placement as CtaPlacement, row.clicks]),
+  );
+
   const todayPostViews = todayPostViewsRow?.total ?? 0;
   const todayPageViews = todayPageViewsRow?.total ?? 0;
   const monthEngagedReads = monthPostAggregateRow?.engagedReads ?? 0;
@@ -319,6 +354,7 @@ export default defineEventHandler(async (event) => {
       todayPageViews,
       totalViews: (totalPostViewsRow?.total ?? 0) + (totalPageViewsAllTimeRow?.total ?? 0),
       todayConversions: todayConversionsRow?.total ?? 0,
+      todayIntents: todayIntentsRow?.total ?? 0,
       monthAvgEngagedSeconds:
         monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
       approvedComments: approvedCommentsRow?.total ?? 0,
@@ -348,6 +384,20 @@ export default defineEventHandler(async (event) => {
       label: CTA_PLACEMENT_LABELS[row.placement as CtaPlacement],
       clicks: row.clicks,
     })),
+    ctaIntentsByAction: ctaIntentsByActionRows.map((row) => ({
+      action: row.action as CtaIntentAction,
+      label: CTA_INTENT_ACTION_LABELS[row.action as CtaIntentAction],
+      count: row.count,
+    })),
+    ctaIntentsByPlacement: ctaIntentsByPlacementRows.map((row) => {
+      const placement = row.placement as CtaPlacement;
+      return {
+        placement,
+        label: CTA_PLACEMENT_LABELS[placement],
+        intents: row.count,
+        conversions: conversionsByPlacementMap.get(placement) ?? 0,
+      };
+    }),
     topConvertingPosts: topConvertingRawRows
       .map((row) => {
         const meta = convertingPostDetailsMap.get(row.targetPostId);

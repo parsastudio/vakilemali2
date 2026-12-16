@@ -8,7 +8,7 @@ import {
   getCategoryCtaCopy,
 } from '~/core/ctaContent';
 import type { TocItem } from '~/core/htmlProcessor';
-import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
+import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
 const props = withDefaults(
@@ -29,9 +29,17 @@ const props = withDefaults(
 const emit = defineEmits<{
   openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
+  trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
 const showPhoneNumber = ref(false);
+
+function revealPhone(): void {
+  if (!showPhoneNumber.value) {
+    showPhoneNumber.value = true;
+    emit('trackIntent', 'phone_reveal', 'article_sidebar');
+  }
+}
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
@@ -111,7 +119,7 @@ const whatsappHref = computed(() =>
           v-if="!showPhoneNumber"
           type="button"
           class="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:text-primary"
-          @click="showPhoneNumber = true"
+          @click="revealPhone"
         >
           <Phone class="h-3 w-3 text-accent" />
           <span>شماره رزرو وقت دفتر (ساعات اداری)</span>
