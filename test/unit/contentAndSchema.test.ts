@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   estimateReadingTimeMinutes,
-  normalizeLegacyWordPressHtml,
   normalizeWordPressHtml,
   processArticleHtml,
   stripHtmlToText,
@@ -62,16 +61,6 @@ describe('core/htmlProcessor', () => {
     expect(normalized).toContain('<h3>۱. آیا هزینه دارد؟</h3>\n<p>بله، هزینه دارد.</p>');
     expect(normalized).toContain('<td>کیفری: بدون مهلت<br>حقوقی: ۲۰ روز</td>');
     expect(normalizeWordPressHtml('<p>یک</p><p>دو</p>')).toBe('<p>یک</p>\n<p>دو</p>');
-  });
-
-  it('strips legacy WordPress classes and inline styles during migration normalization', () => {
-    const dirty = '<h1 style="color:red" data-start="0">تیتر</h1>\n<p class="aligncenter wp-image-12">&nbsp;</p>\nمتن <strong style="font-size:14px">تست</strong>';
-    const cleaned = normalizeLegacyWordPressHtml(dirty);
-    expect(cleaned).toContain('<h2>تیتر</h2>');
-    expect(cleaned).not.toContain('style=');
-    expect(cleaned).not.toContain('wp-image-12');
-    expect(cleaned).not.toContain('data-start');
-    expect(cleaned).toContain('<p>متن <strong>تست</strong></p>');
   });
 
   it('splits long articles with 3+ h2 sections cleanly for inline CTA without splitting short ones', () => {

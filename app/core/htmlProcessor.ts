@@ -89,9 +89,6 @@ const BLOCK_ELEMENT_TAGS = new Set([
   'ul',
 ]);
 
-const LEGACY_ATTRS_TO_STRIP = ['style', 'data-start', 'data-end', 'data-is-only-node'];
-const LEGACY_WP_CLASS_REGEX = /^(?:wp-|align(?:left|right|center|none)|size-)/i;
-
 type CheerioDoc = ReturnType<typeof load>;
 type CheerioNodes = ReturnType<ReturnType<CheerioDoc['root']>['contents']>;
 
@@ -181,62 +178,14 @@ function normalizeStructureInCheerio($: CheerioDoc): void {
   });
 }
 
-function normalizeCheerioDocument(
-  rawHtml: string | null | undefined,
-  transform?: ($: CheerioDoc) => void,
-): string {
+export function normalizeWordPressHtml(rawHtml: string | null | undefined): string {
   if (!rawHtml || !rawHtml.trim()) {
     return '';
   }
 
   const $ = load(rawHtml.replace(/\r\n?/g, '\n'), null, false);
-  transform?.($);
   normalizeStructureInCheerio($);
   return $.html();
-}
-
-export function normalizeWordPressHtml(rawHtml: string | null | undefined): string {
-  return normalizeCheerioDocument(rawHtml);
-}
-
-export function normalizeLegacyWordPressHtml(rawHtml: string | null | undefined): string {
-  return normalizeCheerioDocument(rawHtml, ($) => {
-    $('h1').each((_, el) => {
-      if (el.type === 'tag') {
-        el.tagName = 'h2';
-      }
-    });
-
-    $('*').each((_, el) => {
-      if (el.type !== 'tag') return;
-      const node = $(el);
-
-      for (const attr of LEGACY_ATTRS_TO_STRIP) {
-        node.removeAttr(attr);
-      }
-
-      const rawClass = node.attr('class');
-      if (rawClass) {
-        const kept = rawClass
-          .split(/\s+/)
-          .map((c) => c.trim())
-          .filter((c) => c.length > 0 && !LEGACY_WP_CLASS_REGEX.test(c));
-        if (kept.length > 0) {
-          node.attr('class', kept.join(' '));
-        } else {
-          node.removeAttr('class');
-        }
-      }
-    });
-
-    $('li').each((_, el) => {
-      if (el.type !== 'tag') return;
-      const firstChild = el.children[0];
-      if (firstChild && firstChild.type === 'text') {
-        firstChild.data = firstChild.data.replace(/^[ \t]+/, '');
-      }
-    });
-  });
 }
 
 function isUnsafeUri(rawValue: string): boolean {
