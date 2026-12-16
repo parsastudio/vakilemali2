@@ -48,7 +48,7 @@ describe('core/ctaContent', () => {
     for (const service of LEGAL_SERVICES) {
       const copy = getCategoryCtaCopy(service.slug);
       expect(copy.title.length).toBeGreaterThan(5);
-      expect(copy.floatingHook.length).toBeGreaterThan(5);
+      expect(copy.hook.length).toBeGreaterThan(5);
       expect(service.immediateAction.length).toBeGreaterThan(10);
       expect(service.requiredDocs.length).toBeGreaterThanOrEqual(3);
     }

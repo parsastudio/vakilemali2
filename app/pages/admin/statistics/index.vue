@@ -77,11 +77,6 @@ const totalPageViewsMonth = computed(
   () => data.value?.pageBreakdown.reduce((sum, p) => sum + p.views, 0) ?? 0,
 );
 
-function pct(part: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.round((part / total) * 100);
-}
-
 function formatDeltaMeta(delta: number | null): {
   text: string;
   pillClass: string;
@@ -556,14 +551,14 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
               <div class="flex items-center justify-between text-xs font-bold">
                 <span class="text-foreground">{{ ch.label }}</span>
                 <span class="tabular-nums text-muted-foreground">
-                  {{ formatPersianNumber(ch.val) }} ({{ toPersianDigits(pct(ch.val, totalChannelViews)) }}٪)
+                  {{ formatPersianNumber(ch.val) }} ({{ toPersianDigits(calculateRatePercent(ch.val, totalChannelViews, 0)) }}٪)
                 </span>
               </div>
               <div class="h-2 overflow-hidden rounded-full bg-surface-subtle">
                 <div
                   class="h-full rounded-full transition-all"
                   :class="ch.bar"
-                  :style="{ width: `${pct(ch.val, totalChannelViews)}%` }"
+                  :style="{ width: `${calculateRatePercent(ch.val, totalChannelViews, 0)}%` }"
                 />
               </div>
             </div>
@@ -576,14 +571,14 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                 <span>موبایل</span>
               </span>
               <span class="tabular-nums text-primary">
-                {{ toPersianDigits(pct(data.deviceBreakdown.mobile, totalDeviceViews)) }}٪
+                {{ toPersianDigits(calculateRatePercent(data.deviceBreakdown.mobile, totalDeviceViews, 0)) }}٪
               </span>
             </div>
 
             <div class="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2.5 font-bold">
               <span class="text-foreground">دسکتاپ</span>
               <span class="tabular-nums text-primary">
-                {{ toPersianDigits(pct(data.deviceBreakdown.desktop, totalDeviceViews)) }}٪
+                {{ toPersianDigits(calculateRatePercent(data.deviceBreakdown.desktop, totalDeviceViews, 0)) }}٪
               </span>
             </div>
           </div>
@@ -601,7 +596,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                 {{ formatPersianNumber(pg.views) }}
               </span>
               <span class="text-[11px] font-bold tabular-nums text-accent-text">
-                {{ toPersianDigits(pct(pg.views, totalPageViewsMonth)) }}٪
+                {{ toPersianDigits(calculateRatePercent(pg.views, totalPageViewsMonth, 0)) }}٪
               </span>
             </div>
           </div>

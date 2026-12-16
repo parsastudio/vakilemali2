@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
-import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
-import { mergeDailyTrafficTrends, resolveStatsDateRange } from '~/core/statsUtils';
-import type { StaticPageKey } from '~/domain/analytics';
+import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import {
+  buildStaticPageBreakdown,
+  mergeDailyTrafficTrends,
+  resolveStatsDateRange,
+} from '~/core/statsUtils';
 import { type StatsListDto, StatsListQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -52,14 +54,7 @@ export default defineEventHandler(async (event) => {
       })
       .from(schema.pageViews)
       .where(and(gte(schema.pageViews.viewDate, startDate), lte(schema.pageViews.viewDate, endDate))),
-    db
-      .select({
-        pageKey: schema.pageViews.pageKey,
-        views: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(and(gte(schema.pageViews.viewDate, startDate), lte(schema.pageViews.viewDate, endDate)))
-      .groupBy(schema.pageViews.pageKey),
+    queryPageViewsBreakdown(startDate, endDate),
     db
       .select({
         total: sql<number>`COUNT(*)::int`,
@@ -116,26 +111,8 @@ export default defineEventHandler(async (event) => {
       .where(and(gte(schema.postViews.viewDate, startDate), lte(schema.postViews.viewDate, endDate)))
       .groupBy(schema.posts.id)
       .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`)),
-    db
-      .select({
-        viewDate: schema.postViews.viewDate,
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(and(gte(schema.postViews.viewDate, chartStartDate), lte(schema.postViews.viewDate, endDate)))
-      .groupBy(schema.postViews.viewDate)
-      .orderBy(asc(schema.postViews.viewDate)),
-    db
-      .select({
-        viewDate: schema.pageViews.viewDate,
-        views: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(and(gte(schema.pageViews.viewDate, chartStartDate), lte(schema.pageViews.viewDate, endDate)))
-      .groupBy(schema.pageViews.viewDate)
-      .orderBy(asc(schema.pageViews.viewDate)),
+    queryDailyPostViews(chartStartDate, endDate),
+    queryDailyPageViews(chartStartDate, endDate),
   ]);
 
   const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.conversions]));
@@ -179,11 +156,7 @@ export default defineEventHandler(async (event) => {
     deviceBreakdown: {
       mobile: (postTotalRow?.mobile ?? 0) + (pageTotalRow?.mobile ?? 0),
     },
-    pageBreakdown: (Object.keys(STATIC_PAGE_LABELS) as StaticPageKey[]).map((key) => ({
-      pageKey: key,
-      label: STATIC_PAGE_LABELS[key],
-      views: pageBreakdownRows.find((r) => r.pageKey === key)?.views ?? 0,
-    })),
+    pageBreakdown: buildStaticPageBreakdown(pageBreakdownRows),
     posts: formattedPosts,
     overallTrend: mergeDailyTrafficTrends(postTrendRows, pageTrendRows),
   } satisfies StatsListDto;

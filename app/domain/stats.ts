@@ -33,16 +33,12 @@ export const AdminBadgesDtoSchema = z.object({
 export type AdminBadgesDto = z.infer<typeof AdminBadgesDtoSchema>;
 
 export const DashboardKpisDtoSchema = z.object({
-  totalPosts: z.number().int().nonnegative(),
   todayViews: z.number().int().nonnegative(),
-  yesterdayViews: z.number().int().nonnegative(),
   viewsDeltaPercent: z.number().nullable(),
   viewsMonthDeltaPercent: z.number().nullable().default(null),
   todayPostViews: z.number().int().nonnegative(),
   todayPageViews: z.number().int().nonnegative(),
-  totalViews: z.number().int().nonnegative(),
   todayConversions: z.number().int().nonnegative(),
-  yesterdayConversions: z.number().int().nonnegative(),
   conversionsDeltaPercent: z.number().nullable(),
   conversionsMonthDeltaPercent: z.number().nullable().default(null),
   todayIntents: z.number().int().nonnegative(),
@@ -71,12 +67,6 @@ export const PageBreakdownItemSchema = z.object({
 
 export const CtaChannelStatSchema = z.object({
   channel: CtaChannelSchema,
-  label: z.string(),
-  clicks: z.number().int().nonnegative(),
-});
-
-export const CtaPlacementStatSchema = z.object({
-  placement: CtaPlacementSchema,
   label: z.string(),
   clicks: z.number().int().nonnegative(),
 });
@@ -202,9 +192,7 @@ export type DashboardOverviewDto = z.infer<typeof DashboardOverviewDtoSchema>;
 export const FunnelStatsDtoSchema = z.object({
   days: z.number().int().positive().default(30),
   ctaByChannel: z.array(CtaChannelStatSchema),
-  ctaByPlacement: z.array(CtaPlacementStatSchema),
   ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
-  ctaIntentsByPlacement: z.array(CtaIntentPlacementStatSchema),
   placementFunnel: z.array(CtaIntentPlacementStatSchema).default([]),
   topConvertingPosts: z.array(TopConvertingPostItemSchema),
   inquiryQuality: InquiryQualitySummarySchema,

@@ -1,13 +1,13 @@
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
-import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import {
   aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
+  buildStaticPageBreakdown,
   calculateCompletedPeriodDeltaPercent,
   shiftTehranDateKey,
+  summarizeMonthlyTrafficBreakdowns,
 } from '~/core/statsUtils';
-import type { StaticPageKey } from '~/domain/analytics';
 import type { DashboardOverviewDto } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -15,14 +15,10 @@ export default defineEventHandler(async (event) => {
 
   const db = getDb();
   const tehranToday = getTehranDateKey(new Date());
-  const tehranYesterday = shiftTehranDateKey(tehranToday, -1);
   const monthStart = shiftTehranDateKey(tehranToday, -29);
   const twoMonthsStart = shiftTehranDateKey(tehranToday, -60);
 
   const [
-    [totalPostsRow],
-    [totalPostViewsRow],
-    [totalPageViewsAllTimeRow],
     monthPostDailyRows,
     monthPageDailyRows,
     monthPageRows,
@@ -38,55 +34,9 @@ export default defineEventHandler(async (event) => {
     newInquiryRows,
     publishedDateRows,
   ] = await Promise.all([
-    db
-      .select({ total: sql<number>`COUNT(*)::int` })
-      .from(schema.posts)
-      .where(publishedMainPostWhere()),
-    db
-      .select({ total: sql<number>`COALESCE(SUM(${schema.posts.viewCount}), 0)::int` })
-      .from(schema.posts)
-      .where(eq(schema.posts.status, 'published')),
-    db
-      .select({ total: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int` })
-      .from(schema.pageViews),
-    db
-      .select({
-        viewDate: schema.postViews.viewDate,
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
-        google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
-        social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
-        direct: sql<number>`COALESCE(SUM(${schema.postViews.directViews}), 0)::int`,
-        mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
-        desktop: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(gte(schema.postViews.viewDate, twoMonthsStart))
-      .groupBy(schema.postViews.viewDate)
-      .orderBy(asc(schema.postViews.viewDate)),
-    db
-      .select({
-        viewDate: schema.pageViews.viewDate,
-        views: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
-        google: sql<number>`COALESCE(SUM(${schema.pageViews.googleViews}), 0)::int`,
-        social: sql<number>`COALESCE(SUM(${schema.pageViews.socialViews}), 0)::int`,
-        direct: sql<number>`COALESCE(SUM(${schema.pageViews.directViews}), 0)::int`,
-        mobile: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
-        desktop: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(gte(schema.pageViews.viewDate, twoMonthsStart))
-      .groupBy(schema.pageViews.viewDate)
-      .orderBy(asc(schema.pageViews.viewDate)),
-    db
-      .select({
-        pageKey: schema.pageViews.pageKey,
-        views: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(gte(schema.pageViews.viewDate, monthStart))
-      .groupBy(schema.pageViews.pageKey),
+    queryDailyPostViews(twoMonthsStart),
+    queryDailyPageViews(twoMonthsStart),
+    queryPageViewsBreakdown(monthStart),
     db
       .select({
         eventDate: schema.ctaEvents.eventDate,
@@ -187,59 +137,15 @@ export default defineEventHandler(async (event) => {
       .where(publishedMainPostWhere()),
   ]);
 
-  let todayPostViews = 0;
-  let yesterdayPostViews = 0;
-  let monthEngagedReads = 0;
-  let monthTotalSeconds = 0;
-  let postGoogle = 0;
-  let postSocial = 0;
-  let postDirect = 0;
-  let postMobile = 0;
-  let postDesktop = 0;
+  const summary = summarizeMonthlyTrafficBreakdowns({
+    postDailyRows: monthPostDailyRows,
+    pageDailyRows: monthPageDailyRows,
+    monthStart,
+    tehranToday,
+  });
 
-  for (const row of monthPostDailyRows) {
-    if (row.viewDate === tehranToday) todayPostViews = row.views;
-    if (row.viewDate === tehranYesterday) yesterdayPostViews = row.views;
-    if (row.viewDate >= monthStart) {
-      monthEngagedReads += row.engagedReads;
-      monthTotalSeconds += row.totalEngagedSeconds;
-      postGoogle += row.google;
-      postSocial += row.social;
-      postDirect += row.direct;
-      postMobile += row.mobile;
-      postDesktop += row.desktop;
-    }
-  }
-
-  let todayPageViews = 0;
-  let yesterdayPageViews = 0;
-  let pageGoogle = 0;
-  let pageSocial = 0;
-  let pageDirect = 0;
-  let pageMobile = 0;
-  let pageDesktop = 0;
-
-  for (const row of monthPageDailyRows) {
-    if (row.viewDate === tehranToday) todayPageViews = row.views;
-    if (row.viewDate === tehranYesterday) yesterdayPageViews = row.views;
-    if (row.viewDate >= monthStart) {
-      pageGoogle += row.google;
-      pageSocial += row.social;
-      pageDirect += row.direct;
-      pageMobile += row.mobile;
-      pageDesktop += row.desktop;
-    }
-  }
-
-  const todayViews = todayPostViews + todayPageViews;
-  const yesterdayViews = yesterdayPostViews + yesterdayPageViews;
-
-  let todayConversions = 0;
-  let yesterdayConversions = 0;
-  for (const row of monthConversionDailyRows) {
-    if (row.eventDate === tehranToday) todayConversions = row.conversions;
-    if (row.eventDate === tehranYesterday) yesterdayConversions = row.conversions;
-  }
+  const todayConversions =
+    monthConversionDailyRows.find((row) => row.eventDate === tehranToday)?.conversions ?? 0;
 
   const twoMonthsDailyViews = [
     ...monthPostDailyRows.map((r) => ({ dateKey: r.viewDate, value: r.views })),
@@ -260,20 +166,16 @@ export default defineEventHandler(async (event) => {
 
   return {
     kpis: {
-      totalPosts: totalPostsRow?.total ?? 0,
-      todayViews,
-      yesterdayViews,
+      todayViews: summary.todayViews,
       viewsDeltaPercent: calculateCompletedPeriodDeltaPercent(twoMonthsDailyViews, tehranToday, 7),
       viewsMonthDeltaPercent: calculateCompletedPeriodDeltaPercent(
         twoMonthsDailyViews,
         tehranToday,
         30,
       ),
-      todayPostViews,
-      todayPageViews,
-      totalViews: (totalPostViewsRow?.total ?? 0) + (totalPageViewsAllTimeRow?.total ?? 0),
+      todayPostViews: summary.todayPostViews,
+      todayPageViews: summary.todayPageViews,
       todayConversions,
-      yesterdayConversions,
       conversionsDeltaPercent: calculateCompletedPeriodDeltaPercent(
         twoMonthsDailyConversions,
         tehranToday,
@@ -285,26 +187,14 @@ export default defineEventHandler(async (event) => {
         30,
       ),
       todayIntents: todayIntentsRow?.total ?? 0,
-      monthAvgEngagedSeconds:
-        monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
+      monthAvgEngagedSeconds: summary.monthAvgEngagedSeconds,
       approvedComments: approvedCommentsRow?.total ?? 0,
       pendingComments: pendingCommentsRow?.total ?? 0,
       newInquiries: newInquiriesRow?.total ?? 0,
     },
-    channelBreakdown: {
-      google: postGoogle + pageGoogle,
-      social: postSocial + pageSocial,
-      direct: postDirect + pageDirect,
-    },
-    deviceBreakdown: {
-      mobile: postMobile + pageMobile,
-      desktop: postDesktop + pageDesktop,
-    },
-    pageBreakdown: (Object.keys(STATIC_PAGE_LABELS) as StaticPageKey[]).map((key) => ({
-      pageKey: key,
-      label: STATIC_PAGE_LABELS[key],
-      views: monthPageRows.find((r) => r.pageKey === key)?.views ?? 0,
-    })),
+    channelBreakdown: summary.channelBreakdown,
+    deviceBreakdown: summary.deviceBreakdown,
+    pageBreakdown: buildStaticPageBreakdown(monthPageRows),
     trafficTrend,
     contentTrend: aggregateJalaliContentTrend(publishedDateRows.map((p) => p.createdAt)),
     topPosts: {

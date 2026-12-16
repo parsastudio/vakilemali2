@@ -2,10 +2,6 @@ import type { ContactSubject } from '~/domain/contact';
 import type { CtaConfig, CtaMode, ResolvedCtaCopy } from '~/domain/cta';
 import type { TermPublicDto } from '~/domain/term';
 
-export interface CategoryCtaCopy extends ResolvedCtaCopy {
-  floatingHook: string;
-}
-
 export const DEFAULT_CTA_SCOPE_NOTE =
   'پاسخگویی اولیه برای تشخیص مسیر قانونی پرونده است؛ مشاوره تخصصی کامل و مطالعه اسناد با تعیین وقت قبلی انجام می‌شود.';
 
@@ -261,15 +257,14 @@ export const OFFICE_FAQS: readonly OfficeFaqItem[] = [
 
 function createCopyEntry(
   entry: Omit<ResolvedCtaCopy, 'scopeNote'> & { scopeNote?: string },
-): CategoryCtaCopy {
+): ResolvedCtaCopy {
   return {
     ...entry,
-    floatingHook: entry.hook,
     scopeNote: entry.scopeNote ?? DEFAULT_CTA_SCOPE_NOTE,
   };
 }
 
-const CTA_COPY_MAP: Record<string, CategoryCtaCopy> = {
+const CTA_COPY_MAP: Record<string, ResolvedCtaCopy> = {
   'chek-bargashi': createCopyEntry({
     hook: 'ارسال تصویر چک یا سفته',
     inlineTitle: 'چک برگشتی یا چک تضمینی دارید؟ پیش از انتقال اموال اقدام کنید',
@@ -352,7 +347,7 @@ const CTA_COPY_MAP: Record<string, CategoryCtaCopy> = {
   }),
 };
 
-export const EARLY_STAGE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
+export const EARLY_STAGE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
   hook: 'بررسی اختلاف یا تقسیم ارث',
   inlineTitle: 'محاسبه را دیدید؛ آیا در تقسیم یا فروش اموال اختلاف دارید؟',
   inlineSub:
@@ -361,7 +356,7 @@ export const EARLY_STAGE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
   sub: 'بسیاری از پرونده‌های ارث به‌خاطر قولنامه اشتباه یا اختلاف وراث سال‌ها متوقف می‌شوند. تصویر اسناد یا شرح کوتاه وضعیت وراث و اموال را بفرستید تا مسیر قانونی روشن شود.',
 });
 
-export const GENERAL_OFFICE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
+export const GENERAL_OFFICE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
   hook: 'بررسی پرونده مالی، ملکی و ارث',
   inlineTitle: 'درگیر پرونده مالی، چک، قرارداد، ملک یا ارث هستید؟',
   inlineSub:
@@ -370,7 +365,7 @@ export const GENERAL_OFFICE_CTA_DEFAULTS: CategoryCtaCopy = createCopyEntry({
   sub: 'موسسه حقوقی وکیل مالی به سرپرستی مرضیه توانگر به‌صورت تخصصی در دعاوی مالی، ملکی، چک و سفته، قراردادها و ارث فعالیت می‌کند. برای بررسی اولیه، تصویر مدارک یا شرح کوتاه موضوع را بفرستید.',
 });
 
-export function getCategoryCtaCopy(categorySlug: string | null | undefined): CategoryCtaCopy {
+export function getCategoryCtaCopy(categorySlug: string | null | undefined): ResolvedCtaCopy {
   if (categorySlug && CTA_COPY_MAP[categorySlug]) {
     return CTA_COPY_MAP[categorySlug];
   }
@@ -425,7 +420,7 @@ export function resolveTermCtaSource(
   };
 }
 
-function mergeCtaConfig(base: CategoryCtaCopy, override: CtaConfig | null | undefined): CtaConfig {
+function mergeCtaConfig(base: ResolvedCtaCopy, override: CtaConfig | null | undefined): CtaConfig {
   if (!override) return { ...base };
   return {
     hook: override.hook || base.hook,
@@ -446,7 +441,7 @@ export function resolveArticleCtaCopy(params: {
   const mode = params.ctaMode ?? 'auto';
   const categoryBase = getCategoryCtaCopy(params.categorySlug);
 
-  let modeBase: CategoryCtaCopy;
+  let modeBase: ResolvedCtaCopy;
   if (mode === 'general') {
     modeBase = GENERAL_OFFICE_CTA_DEFAULTS;
   } else if (mode === 'early_stage') {

@@ -54,11 +54,6 @@ const highQualityInquiriesCount = computed(() => {
   const q = data.value?.inquiryQuality;
   return q ? q.qualified + q.converted : 0;
 });
-
-function pct(part: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.round((part / total) * 100);
-}
 </script>
 
 <template>
@@ -320,7 +315,7 @@ function pct(part: number, total: number): number {
           <div v-if="ratedInquiriesCount > 0" class="mt-3 rounded-xl bg-surface-subtle px-3.5 py-2 text-xs font-bold text-foreground">
             نرخ کیفیت لیدهای ارزیابی‌شده:
             <span class="tabular-nums text-primary">
-              {{ toPersianDigits(pct(highQualityInquiriesCount, ratedInquiriesCount)) }}٪
+              {{ toPersianDigits(calculateRatePercent(highQualityInquiriesCount, ratedInquiriesCount, 0)) }}٪
             </span>
           </div>
         </div>

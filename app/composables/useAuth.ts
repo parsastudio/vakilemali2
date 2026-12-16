@@ -97,6 +97,11 @@ export function useAuth() {
     }
   }
 
+  function markGuest(): void {
+    session.value = { authenticated: false, role: null };
+    isHydrated.value = true;
+  }
+
   function clearError(): void {
     authError.value = null;
   }
@@ -109,6 +114,7 @@ export function useAuth() {
     authError: readonly(authError),
     fetchSession,
     ensureSessionHydrated,
+    markGuest,
     login,
     logout,
     handleUnauthorized,

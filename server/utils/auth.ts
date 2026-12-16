@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3';
 import { SignJWT, jwtVerify } from 'jose';
-import type { SessionDto } from '~/domain/auth';
+import { ADMIN_HINT_COOKIE_NAME, type SessionDto } from '~/domain/auth';
 import { toSessionDto } from '#server/utils/dto';
 
 export const AUTH_COOKIE_NAME = 'vakilemali_admin_token';
@@ -40,14 +40,22 @@ export async function signAdminToken(event: H3Event, rememberMe: boolean): Promi
     .sign(secret);
 }
 
-function getAdminCookieOptions(maxAge?: number) {
+function getAdminCookieOptions(httpOnly: boolean, maxAge?: number) {
   return {
-    httpOnly: true,
+    httpOnly,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
     ...(maxAge !== undefined ? { maxAge } : {}),
   };
+}
+
+export function setAdminHintCookie(event: H3Event, maxAge?: number): void {
+  setCookie(event, ADMIN_HINT_COOKIE_NAME, '1', getAdminCookieOptions(false, maxAge));
+}
+
+export function clearAdminHintCookie(event: H3Event): void {
+  deleteCookie(event, ADMIN_HINT_COOKIE_NAME, getAdminCookieOptions(false));
 }
 
 export async function setAdminAuthCookie(
@@ -56,11 +64,13 @@ export async function setAdminAuthCookie(
   rememberMe: boolean,
 ): Promise<void> {
   const maxAge = rememberMe ? 30 * 24 * 60 * 60 : 2 * 60 * 60;
-  setCookie(event, AUTH_COOKIE_NAME, token, getAdminCookieOptions(maxAge));
+  setCookie(event, AUTH_COOKIE_NAME, token, getAdminCookieOptions(true, maxAge));
+  setAdminHintCookie(event, maxAge);
 }
 
 export function clearAdminAuthCookie(event: H3Event): void {
-  deleteCookie(event, AUTH_COOKIE_NAME, getAdminCookieOptions());
+  deleteCookie(event, AUTH_COOKIE_NAME, getAdminCookieOptions(true));
+  clearAdminHintCookie(event);
 }
 
 export async function getAdminSession(event: H3Event): Promise<SessionDto> {

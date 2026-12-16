@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { normalizedInputSchema } from '~/domain/common';
 
+export const ADMIN_HINT_COOKIE_NAME = 'vakilemali_admin_hint';
+
 export const LoginInputSchema = z.object({
   password: normalizedInputSchema(
     z

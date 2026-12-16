@@ -1,3 +1,4 @@
+import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import {
   formatJalaliDate,
   formatUtcDateKey,
@@ -6,12 +7,28 @@ import {
   jalaliToGregorianDateKey,
 } from '~/core/date';
 import { toPersianDigits } from '~/core/normalize';
+import type { StaticPageKey } from '~/domain/analytics';
 import type {
   ContentTrendPoint,
   StatsPeriod,
   TrafficConversionPoint,
   TrafficTrendPoint,
 } from '~/domain/stats';
+
+export interface DailyTrafficBreakdownRow {
+  viewDate: string;
+  views: number;
+  google: number;
+  social: number;
+  direct: number;
+  mobile: number;
+  desktop: number;
+}
+
+export interface DailyPostTrafficBreakdownRow extends DailyTrafficBreakdownRow {
+  engagedReads: number;
+  totalEngagedSeconds: number;
+}
 
 export interface ResolvedStatsRange {
   startDate: string;
@@ -214,11 +231,70 @@ export function calculateCompletedPeriodDeltaPercent(
   return calculateDeltaPercent(recentTotal, previousTotal);
 }
 
-export function calculateCompletedWeekDeltaPercent(
-  dailyTotals: ReadonlyArray<{ dateKey: string; value: number }>,
-  tehranToday: string,
-): number | null {
-  return calculateCompletedPeriodDeltaPercent(dailyTotals, tehranToday, 7);
+export function buildStaticPageBreakdown(
+  rows: ReadonlyArray<{ pageKey: StaticPageKey; views: number }>,
+): Array<{ pageKey: StaticPageKey; label: string; views: number }> {
+  const viewsByKey = new Map(rows.map((r) => [r.pageKey, r.views]));
+  return (Object.keys(STATIC_PAGE_LABELS) as StaticPageKey[]).map((key) => ({
+    pageKey: key,
+    label: STATIC_PAGE_LABELS[key],
+    views: viewsByKey.get(key) ?? 0,
+  }));
+}
+
+export function summarizeMonthlyTrafficBreakdowns(params: {
+  postDailyRows: readonly DailyPostTrafficBreakdownRow[];
+  pageDailyRows: readonly DailyTrafficBreakdownRow[];
+  monthStart: string;
+  tehranToday: string;
+}) {
+  let todayPostViews = 0;
+  let todayPageViews = 0;
+  let monthEngagedReads = 0;
+  let monthTotalSeconds = 0;
+  let google = 0;
+  let social = 0;
+  let direct = 0;
+  let mobile = 0;
+  let desktop = 0;
+
+  for (const row of params.postDailyRows) {
+    if (row.viewDate === params.tehranToday) {
+      todayPostViews = row.views;
+    }
+    if (row.viewDate >= params.monthStart) {
+      monthEngagedReads += row.engagedReads;
+      monthTotalSeconds += row.totalEngagedSeconds;
+      google += row.google;
+      social += row.social;
+      direct += row.direct;
+      mobile += row.mobile;
+      desktop += row.desktop;
+    }
+  }
+
+  for (const row of params.pageDailyRows) {
+    if (row.viewDate === params.tehranToday) {
+      todayPageViews = row.views;
+    }
+    if (row.viewDate >= params.monthStart) {
+      google += row.google;
+      social += row.social;
+      direct += row.direct;
+      mobile += row.mobile;
+      desktop += row.desktop;
+    }
+  }
+
+  return {
+    todayPostViews,
+    todayPageViews,
+    todayViews: todayPostViews + todayPageViews,
+    monthAvgEngagedSeconds:
+      monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
+    channelBreakdown: { google, social, direct },
+    deviceBreakdown: { mobile, desktop },
+  };
 }
 
 export function buildDailyTrafficAndConversionTrend(

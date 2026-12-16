@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
+  buildStaticPageBreakdown,
   calculateCompletedPeriodDeltaPercent,
-  calculateCompletedWeekDeltaPercent,
   calculateDeltaPercent,
   calculateRatePercent,
   formatShortJalaliDayMonth,
   resolveStatsDateRange,
   shiftTehranDateKey,
+  summarizeMonthlyTrafficBreakdowns,
 } from '~/core/statsUtils';
 import {
   AdminBadgesDtoSchema,
@@ -66,15 +67,72 @@ describe('core/statsUtils', () => {
     expect(calculateDeltaPercent(80, 100)).toBe(-20);
     expect(calculateDeltaPercent(10, 0)).toBeNull();
 
-    const weekDelta = calculateCompletedWeekDeltaPercent(
+    const weekDelta = calculateCompletedPeriodDeltaPercent(
       [
         { dateKey: '2026-03-21', value: 1 }, // incomplete today must be ignored
         { dateKey: '2026-03-20', value: 120 }, // D-1
         { dateKey: '2026-03-13', value: 100 }, // D-8
       ],
       '2026-03-21',
+      7,
     );
     expect(weekDelta).toBe(20);
+
+    const staticBreakdown = buildStaticPageBreakdown([
+      { pageKey: 'home', views: 50 },
+      { pageKey: 'contact', views: 12 },
+    ]);
+    expect(staticBreakdown).toHaveLength(4);
+    expect(staticBreakdown.find((p) => p.pageKey === 'home')?.views).toBe(50);
+    expect(staticBreakdown.find((p) => p.pageKey === 'articles')?.views).toBe(0);
+
+    const trafficSummary = summarizeMonthlyTrafficBreakdowns({
+      postDailyRows: [
+        {
+          viewDate: '2026-03-20',
+          views: 20,
+          engagedReads: 4,
+          totalEngagedSeconds: 200,
+          google: 12,
+          social: 5,
+          direct: 3,
+          mobile: 15,
+          desktop: 5,
+        },
+        {
+          viewDate: '2026-03-21',
+          views: 30,
+          engagedReads: 6,
+          totalEngagedSeconds: 400,
+          google: 20,
+          social: 5,
+          direct: 5,
+          mobile: 20,
+          desktop: 10,
+        },
+      ],
+      pageDailyRows: [
+        {
+          viewDate: '2026-03-21',
+          views: 15,
+          google: 5,
+          social: 5,
+          direct: 5,
+          mobile: 10,
+          desktop: 5,
+        },
+      ],
+      monthStart: '2026-02-20',
+      tehranToday: '2026-03-21',
+    });
+    expect(trafficSummary).toEqual({
+      todayPostViews: 30,
+      todayPageViews: 15,
+      todayViews: 45,
+      monthAvgEngagedSeconds: 60,
+      channelBreakdown: { google: 37, social: 15, direct: 13 },
+      deviceBreakdown: { mobile: 45, desktop: 20 },
+    });
 
     const monthDelta = calculateCompletedPeriodDeltaPercent(
       [
@@ -102,16 +160,12 @@ describe('core/statsUtils', () => {
     expect(
       DashboardOverviewDtoSchema.safeParse({
         kpis: {
-          totalPosts: 12,
           todayViews: 45,
-          yesterdayViews: 40,
           viewsDeltaPercent: 13,
           viewsMonthDeltaPercent: 25,
           todayPostViews: 30,
           todayPageViews: 15,
-          totalViews: 1200,
           todayConversions: 4,
-          yesterdayConversions: 5,
           conversionsDeltaPercent: -20,
           conversionsMonthDeltaPercent: 10,
           todayIntents: 6,
@@ -157,9 +211,7 @@ describe('core/statsUtils', () => {
       FunnelStatsDtoSchema.safeParse({
         days: 30,
         ctaByChannel: [{ channel: 'eitaa', label: 'پیام‌رسان ایتا', clicks: 5 }],
-        ctaByPlacement: [],
         ctaIntentsByAction: [],
-        ctaIntentsByPlacement: [],
         placementFunnel: [
           {
             placement: 'article_cta',

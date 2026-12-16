@@ -263,25 +263,11 @@ export default defineEventHandler(async (event) => {
       label: CTA_CHANNEL_LABELS[row.channel as CtaChannel],
       clicks: row.clicks,
     })),
-    ctaByPlacement: ctaByPlacementRows.map((row) => ({
-      placement: row.placement as CtaPlacement,
-      label: CTA_PLACEMENT_LABELS[row.placement as CtaPlacement],
-      clicks: row.clicks,
-    })),
     ctaIntentsByAction: ctaIntentsByActionRows.map((row) => ({
       action: row.action as CtaIntentAction,
       label: CTA_INTENT_ACTION_LABELS[row.action as CtaIntentAction],
       count: row.count,
     })),
-    ctaIntentsByPlacement: ctaIntentsByPlacementRows.map((row) => {
-      const placement = row.placement as CtaPlacement;
-      return {
-        placement,
-        label: CTA_PLACEMENT_LABELS[placement],
-        intents: row.count,
-        conversions: conversionsByPlacementMap.get(placement) ?? 0,
-      };
-    }),
     placementFunnel,
     topConvertingPosts: topConvertingRawRows
       .map((row) => {

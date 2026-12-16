@@ -1,6 +1,15 @@
+import { ADMIN_HINT_COOKIE_NAME } from '~/domain/auth';
+
 export default defineNuxtPlugin(async () => {
-  const { isHydrated, fetchSession } = useAuth();
-  if (!isHydrated.value) {
+  const { isHydrated, fetchSession, markGuest } = useAuth();
+  if (isHydrated.value) {
+    return;
+  }
+
+  const adminHintCookie = useCookie<string | null>(ADMIN_HINT_COOKIE_NAME);
+  if (adminHintCookie.value === '1') {
     await fetchSession();
+  } else {
+    markGuest();
   }
 });
