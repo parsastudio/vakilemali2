@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { QuickEditPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -11,17 +11,9 @@ export default defineEventHandler(async (event) => {
     'اطلاعات ویرایش سریع نامعتبر است.',
   );
 
+  await ensureUniqueEntitySlug('post', data.slug, postId, 'نامک انتخاب‌شده تکراری است.');
+
   const db = getDb();
-
-  const [duplicate] = await db
-    .select({ id: schema.posts.id })
-    .from(schema.posts)
-    .where(and(eq(schema.posts.slug, data.slug), ne(schema.posts.id, postId)))
-    .limit(1);
-
-  if (duplicate) {
-    throw createError({ statusCode: 409, message: 'نامک انتخاب‌شده تکراری است.' });
-  }
 
   const mutationInfo = await db.transaction(async (tx) => {
     const [existing] = await tx

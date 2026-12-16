@@ -200,6 +200,52 @@ export async function recordCtaIntent(params: {
   });
 }
 
+export async function handlePostAttributedAnalyticsEvent<
+  TSchema extends z.ZodType<{ postId: number | null; attributedPostId: number | null }>,
+>(
+  event: H3Event,
+  inputSchema: TSchema,
+  options: {
+    buildDedupKey: (
+      data: z.infer<TSchema>,
+      tehranToday: string,
+      fingerprint: string,
+    ) => string;
+    ttlSeconds: number;
+    record: (
+      data: z.infer<TSchema>,
+      context: { eventDate: string; validPostId: number | null; validAttributedId: number | null },
+    ) => Promise<void>;
+  },
+): Promise<{ recorded: boolean }> {
+  const prepared = await preparePublicAnalyticsPayload(event, inputSchema);
+  if (!prepared.ok) {
+    return prepared.response;
+  }
+
+  const data = prepared.data;
+  const tehranToday = getTehranDateKey(new Date());
+  const fingerprint = buildViewerFingerprint(event);
+  const dedupKey = options.buildDedupKey(data, tehranToday, fingerprint);
+  const isDuplicate = await checkAndMarkServerDedup(dedupKey, options.ttlSeconds);
+  if (isDuplicate) {
+    return { recorded: false };
+  }
+
+  const { validPostId, validAttributedId } = await resolveValidAnalyticsPostIds(
+    data.postId,
+    data.attributedPostId,
+  );
+
+  await options.record(data, {
+    eventDate: tehranToday,
+    validPostId,
+    validAttributedId,
+  });
+
+  return { recorded: true };
+}
+
 export async function recordSearchQueryLog(
   event: H3Event,
   rawQuery: string,

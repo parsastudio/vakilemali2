@@ -32,17 +32,6 @@ const selected = computed(() => props.isSelectedFn(props.comment.id));
 const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
 const isTextExpanded = ref(false);
 const isLongComment = computed(() => props.comment.content.length > 170);
-
-function handleCheckboxClick(e: MouseEvent): void {
-  if (e.shiftKey && typeof window !== 'undefined') {
-    window.getSelection()?.removeAllRanges();
-  }
-  const target = e.currentTarget as HTMLInputElement;
-  emit('toggleSelect', props.comment.id, e.shiftKey);
-  void nextTick(() => {
-    target.checked = selected.value;
-  });
-}
 </script>
 
 <template>
@@ -51,13 +40,11 @@ function handleCheckboxClick(e: MouseEvent): void {
     :class="selected ? 'bg-primary/5' : 'hover:bg-surface-subtle/60'"
   >
     <td class="w-12 select-none p-4 text-center align-top">
-      <input
-        type="checkbox"
+      <AdminSelectionCheckbox
         :checked="selected"
         :aria-label="`انتخاب دیدگاه ${comment.authorName}`"
-        class="h-4 w-4 cursor-pointer accent-primary"
-        @click="handleCheckboxClick"
-      >
+        @toggle="emit('toggleSelect', comment.id, $event)"
+      />
     </td>
 
     <td class="w-52 p-4 align-top">

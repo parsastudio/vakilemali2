@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import type { z } from 'zod';
 import { getDb, schema } from '#server/db';
+import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { PositiveIdSchema } from '~/domain/common';
 
 export async function readJsonBody(event: H3Event): Promise<Record<string, unknown>> {
@@ -58,6 +59,53 @@ export async function getPostSlugById(postId: number): Promise<string | null> {
   return row?.slug ?? null;
 }
 
+export function resolveBodyWithFallbackSlug(
+  rawBody: Record<string, unknown>,
+  sourceField: 'title' | 'name',
+  maxSlugLength: number,
+): Record<string, unknown> {
+  const sourceValue = rawBody[sourceField];
+  const sourceText = typeof sourceValue === 'string' ? normalizeText(sourceValue) : '';
+  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
+  return {
+    ...rawBody,
+    slug: rawSlug || normalizeSlug(sourceText, maxSlugLength),
+  };
+}
+
+export async function ensureUniqueEntitySlug(
+  entity: 'post' | 'term',
+  slug: string,
+  excludeId?: number,
+  conflictMessage = 'این نامک (Slug) قبلاً ثبت شده است.',
+): Promise<void> {
+  const db = getDb();
+  const [duplicate] =
+    entity === 'post'
+      ? await db
+          .select({ id: schema.posts.id })
+          .from(schema.posts)
+          .where(
+            excludeId !== undefined
+              ? and(eq(schema.posts.slug, slug), ne(schema.posts.id, excludeId))
+              : eq(schema.posts.slug, slug),
+          )
+          .limit(1)
+      : await db
+          .select({ id: schema.terms.id })
+          .from(schema.terms)
+          .where(
+            excludeId !== undefined
+              ? and(eq(schema.terms.slug, slug), ne(schema.terms.id, excludeId))
+              : eq(schema.terms.slug, slug),
+          )
+          .limit(1);
+
+  if (duplicate) {
+    throw createError({ statusCode: 409, message: conflictMessage });
+  }
+}
+
 export function normalizeRedirectTarget(rawTarget: string): string {
   const trimmed = rawTarget.trim();
   if (
@@ -68,4 +116,13 @@ export function normalizeRedirectTarget(rawTarget: string): string {
     return trimmed;
   }
   return `/${trimmed}`;
+}
+
+export function encodeRedirectTarget(rawTarget: string): string {
+  const normalized = normalizeRedirectTarget(rawTarget);
+  try {
+    return encodeURI(decodeURI(normalized));
+  } catch {
+    return encodeURI(normalized);
+  }
 }

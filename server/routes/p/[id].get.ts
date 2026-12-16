@@ -5,14 +5,6 @@ interface CachedShortlinkTarget {
   target: string | null;
 }
 
-function safeEncodeRedirectLocation(rawTarget: string): string {
-  try {
-    return encodeURI(decodeURI(rawTarget));
-  } catch {
-    return encodeURI(rawTarget);
-  }
-}
-
 export default defineEventHandler(async (event) => {
   const idParsed = PositiveIdSchema.safeParse(getRouterParam(event, 'id'));
   if (!idParsed.success) {
@@ -53,5 +45,5 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'X-Robots-Tag', 'noindex, follow');
   setResponseHeader(event, 'Cache-Control', 'public, max-age=300, must-revalidate');
 
-  return sendRedirect(event, safeEncodeRedirectLocation(cached.target), 301);
+  return sendRedirect(event, encodeRedirectTarget(cached.target), 301);
 });

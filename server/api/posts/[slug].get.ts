@@ -42,16 +42,8 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!allowUnpublished && post.redirectUrl && post.redirectUrl.trim() !== '') {
-      const normalized = normalizeRedirectTarget(post.redirectUrl);
-      let redirectTo: string;
-      try {
-        redirectTo = encodeURI(decodeURI(normalized));
-      } catch {
-        redirectTo = encodeURI(normalized);
-      }
-
       return {
-        redirectTo,
+        redirectTo: encodeRedirectTarget(post.redirectUrl),
         post: null,
         terms: [],
         relatedPosts: [],

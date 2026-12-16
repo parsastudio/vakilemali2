@@ -28,12 +28,6 @@ function getBadgeCount(href: string): number {
   return 0;
 }
 
-function isRouteActive(href: string): boolean {
-  if (href === '/admin/statistics') {
-    return props.currentPath === '/admin/statistics';
-  }
-  return props.currentPath === href || props.currentPath.startsWith(`${href}/`);
-}
 </script>
 
 <template>
@@ -74,7 +68,7 @@ function isRouteActive(href: string): boolean {
           :title="item.label"
           class="relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-9"
           :class="
-            isRouteActive(item.href)
+            isAdminRouteActive(currentPath, item.href)
               ? 'bg-accent text-accent-foreground shadow-card'
               : 'text-shell-dark-muted hover:bg-shell-dark-elevated hover:text-shell-dark-foreground'
           "

@@ -41,3 +41,10 @@ export const ADMIN_NAV_ITEMS = [
   ...ADMIN_NAV_GROUPS[1].items,
   ...ADMIN_NAV_GROUPS[2].items,
 ] as const;
+
+export function isAdminRouteActive(currentPath: string, href: string): boolean {
+  if (href === '/admin/statistics') {
+    return currentPath === '/admin/statistics';
+  }
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+}

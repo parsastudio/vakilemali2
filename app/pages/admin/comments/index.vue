@@ -3,7 +3,6 @@ import {
   CheckCircle,
   Clock,
   LayoutList,
-  Search,
   ShieldAlert,
   Trash2,
   X,
@@ -206,6 +205,16 @@ function handleSingleDelete(commentId: number): void {
   const removedComment = data.value.comments[index];
   if (!removedComment) return;
 
+  const restoreRemovedComment = (): void => {
+    if (!data.value || data.value.comments.some((c) => c.id === commentId)) return;
+    const restoreIdx = Math.min(index, data.value.comments.length);
+    data.value.comments.splice(restoreIdx, 0, removedComment);
+    adjustSummaryCount(data.value.summary, removedComment.status, 1);
+    if (data.value.summary) {
+      data.value.summary.all += 1;
+    }
+  };
+
   data.value.comments.splice(index, 1);
   adjustSummaryCount(data.value.summary, removedComment.status, -1);
   if (data.value.summary) {
@@ -224,14 +233,7 @@ function handleSingleDelete(commentId: number): void {
       });
       void badges.refresh();
     } catch (err: unknown) {
-      if (data.value && !data.value.comments.some((c) => c.id === commentId)) {
-        const restoreIdx = Math.min(index, data.value.comments.length);
-        data.value.comments.splice(restoreIdx, 0, removedComment);
-        adjustSummaryCount(data.value.summary, removedComment.status, 1);
-        if (data.value.summary) {
-          data.value.summary.all += 1;
-        }
-      }
+      restoreRemovedComment();
       toast.error(extractApiErrorMessage(err, 'خطا در حذف دیدگاه.'));
     }
   };
@@ -251,15 +253,7 @@ function handleSingleDelete(commentId: number): void {
         if (!entry) return;
         clearTimeout(entry.timer);
         pendingDeletes.delete(commentId);
-
-        if (data.value && !data.value.comments.some((c) => c.id === commentId)) {
-          const restoreIdx = Math.min(index, data.value.comments.length);
-          data.value.comments.splice(restoreIdx, 0, removedComment);
-          adjustSummaryCount(data.value.summary, removedComment.status, 1);
-          if (data.value.summary) {
-            data.value.summary.all += 1;
-          }
-        }
+        restoreRemovedComment();
       },
     },
   });
@@ -382,21 +376,11 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <form class="relative" @submit.prevent="applySearch">
-          <input
-            v-model="searchInput"
-            type="text"
-            placeholder="جستجو کاربر، متن یا مقاله..."
-            class="h-10 w-56 rounded-xl border border-border bg-surface pr-3 pl-9 text-xs text-foreground shadow-card outline-none focus:border-primary"
-          >
-          <button
-            type="submit"
-            aria-label="جستجو"
-            class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground hover:text-primary"
-          >
-            <Search class="h-4 w-4" />
-          </button>
-        </form>
+        <AdminSearchInputForm
+          v-model="searchInput"
+          placeholder="جستجو کاربر، متن یا مقاله..."
+          @submit="applySearch"
+        />
 
         <button
           v-if="currentQ"
@@ -410,33 +394,11 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
       </div>
     </header>
 
-    <div class="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-card">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.id"
-        type="button"
-        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
-        :class="
-          currentStatus === tab.id
-            ? 'bg-primary text-primary-foreground shadow-card'
-            : 'text-muted-foreground hover:text-foreground'
-        "
-        @click="setFilterStatus(tab.id)"
-      >
-        <span>{{ tab.label }}</span>
-        <span
-          v-if="tab.count !== undefined"
-          class="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
-          :class="
-            currentStatus === tab.id
-              ? 'bg-accent text-accent-foreground'
-              : 'bg-surface-subtle text-foreground'
-          "
-        >
-          {{ toPersianDigits(tab.count) }}
-        </span>
-      </button>
-    </div>
+    <AdminStatusFilterTabs
+      :model-value="currentStatus"
+      :tabs="statusTabs"
+      @update:model-value="setFilterStatus"
+    />
 
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
       <div

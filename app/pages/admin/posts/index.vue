@@ -171,17 +171,6 @@ function goToPage(page: number): void {
   });
 }
 
-function handlePostCheckboxClick(postId: number, e: MouseEvent): void {
-  if (e.shiftKey && typeof window !== 'undefined') {
-    window.getSelection()?.removeAllRanges();
-  }
-  const target = e.currentTarget as HTMLInputElement;
-  shiftSelect.handleSelect(postId, e.shiftKey);
-  void nextTick(() => {
-    target.checked = shiftSelect.isSelected(postId);
-  });
-}
-
 async function runBulkAction(
   action: 'published' | 'draft' | 'archived' | 'delete',
   ids: readonly number[] = shiftSelect.selectedIds.value,
@@ -484,13 +473,11 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 :class="shiftSelect.isSelected(post.id) ? 'bg-primary/5' : ''"
               >
                 <td class="select-none p-4 text-center">
-                  <input
-                    type="checkbox"
+                  <AdminSelectionCheckbox
                     :checked="shiftSelect.isSelected(post.id)"
                     :aria-label="`انتخاب نوشته ${post.title}`"
-                    class="h-4 w-4 cursor-pointer accent-primary"
-                    @click="handlePostCheckboxClick(post.id, $event)"
-                  >
+                    @toggle="shiftSelect.handleSelect(post.id, $event)"
+                  />
                 </td>
 
                 <td class="p-4">

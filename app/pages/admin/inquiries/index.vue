@@ -8,7 +8,6 @@ import {
   Copy,
   MailQuestion,
   Phone,
-  Search,
   SlidersHorizontal,
   Trash2,
   X,
@@ -285,21 +284,12 @@ function copyPhone(inquiryId: number, phone: string): void {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <form class="relative" @submit.prevent="applySearch">
-          <input
-            v-model="searchInput"
-            type="text"
-            placeholder="جستجو نام، شماره یا متن..."
-            class="h-10 w-52 rounded-xl border border-border bg-surface pr-3 pl-9 text-xs text-foreground shadow-card outline-none focus:border-primary"
-          >
-          <button
-            type="submit"
-            aria-label="جستجو"
-            class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground hover:text-primary"
-          >
-            <Search class="h-4 w-4" />
-          </button>
-        </form>
+        <AdminSearchInputForm
+          v-model="searchInput"
+          placeholder="جستجو نام، شماره یا متن..."
+          width-class="w-52"
+          @submit="applySearch"
+        />
 
         <button
           type="button"
@@ -352,33 +342,11 @@ function copyPhone(inquiryId: number, phone: string): void {
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-card">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.id"
-        type="button"
-        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
-        :class="
-          currentStatus === tab.id
-            ? 'bg-primary text-primary-foreground shadow-card'
-            : 'text-muted-foreground hover:text-foreground'
-        "
-        @click="setStatusFilter(tab.id)"
-      >
-        <span>{{ tab.label }}</span>
-        <span
-          v-if="tab.count !== undefined"
-          class="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
-          :class="
-            currentStatus === tab.id
-              ? 'bg-accent text-accent-foreground'
-              : 'bg-surface-subtle text-foreground'
-          "
-        >
-          {{ toPersianDigits(tab.count) }}
-        </span>
-      </button>
-    </div>
+    <AdminStatusFilterTabs
+      :model-value="currentStatus"
+      :tabs="statusTabs"
+      @update:model-value="setStatusFilter"
+    />
 
     <div v-if="isLoading" class="space-y-3">
       <div v-for="i in 5" :key="i" class="h-28 animate-pulse rounded-2xl bg-muted" />

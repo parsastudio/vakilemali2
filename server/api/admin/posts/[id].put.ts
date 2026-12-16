@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { normalizeWordPressHtml } from '~/core/htmlProcessor';
 import { hasPostChanged } from '~/core/postDirtyCheck';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
@@ -22,20 +22,14 @@ export default defineEventHandler(async (event) => {
   }
   const normalizedData = { ...data, content: cleanContent };
 
+  await ensureUniqueEntitySlug(
+    'post',
+    data.slug,
+    postId,
+    'این نامک (Slug) قبلاً برای نوشته دیگری استفاده شده است.',
+  );
+
   const db = getDb();
-
-  const [duplicate] = await db
-    .select({ id: schema.posts.id })
-    .from(schema.posts)
-    .where(and(eq(schema.posts.slug, data.slug), ne(schema.posts.id, postId)))
-    .limit(1);
-
-  if (duplicate) {
-    throw createError({
-      statusCode: 409,
-      message: 'این نامک (Slug) قبلاً برای نوشته دیگری استفاده شده است.',
-    });
-  }
 
   const result = await db.transaction(async (tx) => {
     const [current] = await tx

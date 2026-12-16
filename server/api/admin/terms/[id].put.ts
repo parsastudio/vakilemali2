@@ -1,5 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm';
-import { normalizeSlug, normalizeText } from '~/core/normalize';
+import { eq } from 'drizzle-orm';
 import { wouldCreateTermCycle } from '~/core/treeBuilder';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
@@ -8,26 +7,15 @@ export default defineEventHandler(async (event) => {
 
   const termId = readPositiveIdParam(event, 'id', 'شناسه دسته‌بندی نامعتبر است.');
   const rawBody = await readJsonBody(event);
-  const name = typeof rawBody.name === 'string' ? normalizeText(rawBody.name) : '';
-  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
-
   const data = validateWithSchema(
     UpsertTermInputSchema,
-    { ...rawBody, slug: rawSlug || normalizeSlug(name, 80) },
+    resolveBodyWithFallbackSlug(rawBody, 'name', 80),
     'اطلاعات دسته‌بندی نامعتبر است.',
   );
 
+  await ensureUniqueEntitySlug('term', data.slug, termId, 'این نامک (Slug) تکراری است.');
+
   const db = getDb();
-
-  const [duplicate] = await db
-    .select({ id: schema.terms.id })
-    .from(schema.terms)
-    .where(and(eq(schema.terms.slug, data.slug), ne(schema.terms.id, termId)))
-    .limit(1);
-
-  if (duplicate) {
-    throw createError({ statusCode: 409, message: 'این نامک (Slug) تکراری است.' });
-  }
 
   const allTerms = await db
     .select({ id: schema.terms.id, parentId: schema.terms.parentId })

@@ -1,30 +1,19 @@
 import { eq } from 'drizzle-orm';
-import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
   const rawBody = await readJsonBody(event);
-  const name = typeof rawBody.name === 'string' ? normalizeText(rawBody.name) : '';
-  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
-
   const data = validateWithSchema(
     UpsertTermInputSchema,
-    { ...rawBody, slug: rawSlug || normalizeSlug(name, 80) },
+    resolveBodyWithFallbackSlug(rawBody, 'name', 80),
     'اطلاعات دسته‌بندی نامعتبر است.',
   );
 
-  const db = getDb();
-  const [duplicate] = await db
-    .select({ id: schema.terms.id })
-    .from(schema.terms)
-    .where(eq(schema.terms.slug, data.slug))
-    .limit(1);
+  await ensureUniqueEntitySlug('term', data.slug, undefined, 'این نامک (Slug) قبلاً ثبت شده است.');
 
-  if (duplicate) {
-    throw createError({ statusCode: 409, message: 'این نامک (Slug) قبلاً ثبت شده است.' });
-  }
+  const db = getDb();
 
   if (data.parentId !== null) {
     const [parent] = await db

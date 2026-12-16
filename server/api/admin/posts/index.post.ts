@@ -1,18 +1,13 @@
-import { eq } from 'drizzle-orm';
 import { normalizeWordPressHtml } from '~/core/htmlProcessor';
-import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
   const rawBody = await readJsonBody(event);
-  const rawTitle = typeof rawBody.title === 'string' ? normalizeText(rawBody.title) : '';
-  const rawSlug = typeof rawBody.slug === 'string' ? rawBody.slug.trim() : '';
-
   const data = validateWithSchema(
     UpsertPostInputSchema,
-    { ...rawBody, slug: rawSlug || normalizeSlug(rawTitle, 60) },
+    resolveBodyWithFallbackSlug(rawBody, 'title', 60),
     'اطلاعات نوشته نامعتبر است.',
   );
 
@@ -24,19 +19,14 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const db = getDb();
-  const [duplicate] = await db
-    .select({ id: schema.posts.id })
-    .from(schema.posts)
-    .where(eq(schema.posts.slug, data.slug))
-    .limit(1);
+  await ensureUniqueEntitySlug(
+    'post',
+    data.slug,
+    undefined,
+    'این نامک (Slug) قبلاً برای نوشته دیگری ثبت شده است.',
+  );
 
-  if (duplicate) {
-    throw createError({
-      statusCode: 409,
-      message: 'این نامک (Slug) قبلاً برای نوشته دیگری ثبت شده است.',
-    });
-  }
+  const db = getDb();
 
   const createdId = await db.transaction(async (tx) => {
     const [inserted] = await tx

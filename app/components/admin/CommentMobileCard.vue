@@ -16,30 +16,17 @@ const emit = defineEmits<{
 }>();
 
 const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
-
-function handleCheckboxClick(e: MouseEvent): void {
-  if (e.shiftKey && typeof window !== 'undefined') {
-    window.getSelection()?.removeAllRanges();
-  }
-  const target = e.currentTarget as HTMLInputElement;
-  emit('toggleSelect', props.comment.id, e.shiftKey);
-  void nextTick(() => {
-    target.checked = props.selected;
-  });
-}
 </script>
 
 <template>
   <div class="space-y-3 p-4" :class="selected ? 'bg-primary/5' : ''">
     <div class="flex items-start justify-between gap-2">
       <div class="flex items-center gap-2.5 select-none">
-        <input
-          type="checkbox"
+        <AdminSelectionCheckbox
           :checked="selected"
           :aria-label="`انتخاب دیدگاه ${comment.authorName}`"
-          class="h-4 w-4 cursor-pointer accent-primary"
-          @click="handleCheckboxClick"
-        >
+          @toggle="emit('toggleSelect', comment.id, $event)"
+        />
         <div>
           <p class="text-sm font-bold text-foreground">{{ comment.authorName }}</p>
           <p class="text-[11px] text-muted-foreground">
