@@ -42,7 +42,7 @@ const isLongComment = computed(() => props.comment.content.length > 170);
     <td class="w-12 select-none p-4 text-center align-top">
       <AdminSelectionCheckbox
         :checked="selected"
-        :aria-label="`انتخاب دیدگاه ${comment.authorName}`"
+        :label="`انتخاب دیدگاه ${comment.authorName}`"
         @toggle="emit('toggleSelect', comment.id, $event)"
       />
     </td>

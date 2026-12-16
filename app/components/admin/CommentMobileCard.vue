@@ -24,7 +24,7 @@ const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
       <div class="flex items-center gap-2.5 select-none">
         <AdminSelectionCheckbox
           :checked="selected"
-          :aria-label="`انتخاب دیدگاه ${comment.authorName}`"
+          :label="`انتخاب دیدگاه ${comment.authorName}`"
           @toggle="emit('toggleSelect', comment.id, $event)"
         />
         <div>

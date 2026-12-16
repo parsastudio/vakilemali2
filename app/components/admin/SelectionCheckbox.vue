@@ -2,7 +2,7 @@
 const props = withDefaults(
   defineProps<{
     checked: boolean;
-    ariaLabel: string;
+    label: string;
     inputClass?: string;
   }>(),
   {
@@ -30,7 +30,7 @@ function handleClick(e: MouseEvent): void {
   <input
     type="checkbox"
     :checked="checked"
-    :aria-label="ariaLabel"
+    :aria-label="label"
     :class="inputClass"
     @click="handleClick"
   >

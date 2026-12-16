@@ -201,19 +201,20 @@ export async function recordCtaIntent(params: {
 }
 
 export async function handlePostAttributedAnalyticsEvent<
-  TSchema extends z.ZodType<{ postId: number | null; attributedPostId: number | null }>,
+  TOutput extends { postId: number | null; attributedPostId: number | null },
+  TInput = TOutput,
 >(
   event: H3Event,
-  inputSchema: TSchema,
+  inputSchema: z.ZodType<TOutput, z.ZodTypeDef, TInput>,
   options: {
     buildDedupKey: (
-      data: z.infer<TSchema>,
+      data: TOutput,
       tehranToday: string,
       fingerprint: string,
     ) => string;
     ttlSeconds: number;
     record: (
-      data: z.infer<TSchema>,
+      data: TOutput,
       context: { eventDate: string; validPostId: number | null; validAttributedId: number | null },
     ) => Promise<void>;
   },
@@ -223,7 +224,7 @@ export async function handlePostAttributedAnalyticsEvent<
     return prepared.response;
   }
 
-  const data = prepared.data;
+  const data = prepared.data as TOutput;
   const tehranToday = getTehranDateKey(new Date());
   const fingerprint = buildViewerFingerprint(event);
   const dedupKey = options.buildDedupKey(data, tehranToday, fingerprint);

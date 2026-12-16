@@ -3,7 +3,7 @@ import { ArrowLeft, FileText, X } from 'lucide-vue-next';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     isOpen: boolean;
     ctaCopy: ResolvedCtaCopy;

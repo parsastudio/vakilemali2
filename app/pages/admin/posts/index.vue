@@ -475,7 +475,7 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 <td class="select-none p-4 text-center">
                   <AdminSelectionCheckbox
                     :checked="shiftSelect.isSelected(post.id)"
-                    :aria-label="`انتخاب نوشته ${post.title}`"
+                    :label="`انتخاب نوشته ${post.title}`"
                     @toggle="shiftSelect.handleSelect(post.id, $event)"
                   />
                 </td>
