@@ -9,7 +9,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     environment:
       NUXT_DATABASE_URL: ${NUXT_DATABASE_URL:?لطفاً NUXT_DATABASE_URL را در فایل .env وارد کنید}
       NUXT_ADMIN_AUTH_SECRET: ${NUXT_ADMIN_AUTH_SECRET:?لطفاً NUXT_ADMIN_AUTH_SECRET را در فایل .env وارد کنید}
