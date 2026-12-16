@@ -31,6 +31,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
+const badges = useAdminBadges();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
@@ -117,7 +118,7 @@ async function runBulkAction(
     });
     toast.success(res.message);
     shiftSelect.clearSelection();
-    await refresh();
+    await Promise.all([refresh(), badges.refresh()]);
   } catch (err: unknown) {
     toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات روی دیدگاه‌ها.'));
   } finally {
@@ -153,7 +154,7 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
     });
     toast.success(res.message);
     replyTarget.value = null;
-    await refresh();
+    await Promise.all([refresh(), badges.refresh()]);
   } catch (err: unknown) {
     toast.error(extractApiErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
@@ -170,7 +171,7 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
       body: { status: nextStatus },
     });
     toast.success(res.message);
-    await refresh();
+    await Promise.all([refresh(), badges.refresh()]);
   } catch (err: unknown) {
     toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت دیدگاه.'));
   } finally {

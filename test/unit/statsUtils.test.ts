@@ -5,6 +5,11 @@ import {
   resolveStatsDateRange,
   shiftTehranDateKey,
 } from '~/core/statsUtils';
+import {
+  AdminBadgesDtoSchema,
+  DashboardOverviewDtoSchema,
+  FunnelStatsDtoSchema,
+} from '~/domain/stats';
 
 describe('core/statsUtils', () => {
   it('shifts Tehran date keys cleanly across month and year boundaries', () => {
@@ -40,5 +45,63 @@ describe('core/statsUtils', () => {
     expect(points[1]?.key).toBe('1405-02');
     expect(points[1]?.count).toBe(1);
     expect(formatShortJalaliDayMonth('2026-03-21')).toBe('۰۱/۰۱');
+  });
+
+  it('validates split overview, funnel, and admin badges DTO schemas cleanly', () => {
+    expect(
+      AdminBadgesDtoSchema.safeParse({
+        pendingComments: 3,
+        newInquiries: 2,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      DashboardOverviewDtoSchema.safeParse({
+        kpis: {
+          totalPosts: 12,
+          todayViews: 45,
+          todayPostViews: 30,
+          todayPageViews: 15,
+          totalViews: 1200,
+          todayConversions: 4,
+          todayIntents: 6,
+          monthAvgEngagedSeconds: 75,
+          approvedComments: 20,
+          pendingComments: 2,
+          newInquiries: 1,
+        },
+        channelBreakdown: { google: 100, social: 20, direct: 30 },
+        deviceBreakdown: { mobile: 110, desktop: 40 },
+        pageBreakdown: [{ pageKey: 'home', label: 'صفحه اصلی', views: 50 }],
+        contentTrend: [{ key: '1405-01', label: 'فروردین ۱۴۰۵', count: 3 }],
+        topPosts: { day: [], month: [], allTime: [] },
+        pendingCommentsList: [
+          {
+            id: 5,
+            postId: 10,
+            authorName: 'کاربر',
+            contentSnippet: 'متن دیدگاه',
+            postTitle: 'چک برگشتی',
+            postSlug: 'check-bounce',
+            createdAt: '2026-03-21T10:00:00.000Z',
+          },
+        ],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      FunnelStatsDtoSchema.safeParse({
+        ctaByChannel: [{ channel: 'eitaa', label: 'پیام‌رسان ایتا', clicks: 5 }],
+        ctaByPlacement: [],
+        ctaIntentsByAction: [],
+        ctaIntentsByPlacement: [],
+        topConvertingPosts: [],
+        inquiryQuality: { total: 4, unrated: 1, qualified: 2, converted: 1, lowQuality: 0 },
+        topInquiryPosts: [],
+        categoryPerformance: [],
+        topSearchQueries: [],
+        zeroResultQueries: [],
+      }).success,
+    ).toBe(true);
   });
 });

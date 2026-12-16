@@ -208,6 +208,9 @@ export async function recordSearchQueryLog(
   const session = await getAdminSession(event);
   if (session.authenticated) return;
 
+  const userAgent = getHeader(event, 'user-agent') || '';
+  if (isKnownBotUserAgent(userAgent)) return;
+
   const cleanQuery = normalizeText(rawQuery).toLowerCase().slice(0, 120);
   if (cleanQuery.length < 2) return;
 

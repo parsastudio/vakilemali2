@@ -26,6 +26,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
+const badges = useAdminBadges();
 const config = useRuntimeConfig();
 const { adminRequest } = useAdminApi();
 const media = useAdminMedia();
@@ -295,6 +296,7 @@ async function handleCommentStatus(commentId: number, nextStatus: CommentStatus)
       };
     }
     toast.success('وضعیت دیدگاه تغییر کرد.');
+    void badges.refresh();
   } catch {
     toast.error('خطا در تغییر وضعیت دیدگاه.');
   }

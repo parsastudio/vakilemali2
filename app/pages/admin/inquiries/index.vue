@@ -24,6 +24,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
+const badges = useAdminBadges();
 const { adminRequest, onAdminResponseError } = useAdminApi();
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
@@ -136,7 +137,7 @@ async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void
       body: { status: nextStatus },
     });
     toast.success(res.message);
-    await refresh();
+    await Promise.all([refresh(), badges.refresh()]);
   } catch {
     toast.error('خطا در تغییر وضعیت درخواست.');
   } finally {
@@ -177,7 +178,7 @@ async function deleteInquiry(id: number): Promise<void> {
       method: 'DELETE',
     });
     toast.success(res.message);
-    await refresh();
+    await Promise.all([refresh(), badges.refresh()]);
   } catch {
     toast.error('خطا در حذف درخواست.');
   } finally {

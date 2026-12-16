@@ -4,7 +4,19 @@ import { ExternalLink, LogOut, Menu, ShieldCheck, X } from 'lucide-vue-next';
 const route = useRoute();
 const { logout, isSubmitting } = useAuth();
 const confirmDialog = useAdminConfirm();
+const { badges, fetchBadges } = useAdminBadges();
 const isMobileNavOpen = ref(false);
+
+await useAsyncData('admin-badges-init', async () => {
+  await fetchBadges(true);
+  return true;
+});
+
+function getNavBadgeCount(href: string): number {
+  if (href === '/admin/comments') return badges.value.pendingComments;
+  if (href === '/admin/inquiries') return badges.value.newInquiries;
+  return 0;
+}
 
 function isRouteActive(href: string): boolean {
   if (href === '/admin/statistics') {
@@ -39,15 +51,28 @@ watch(
           v-for="item in ADMIN_NAV_ITEMS"
           :key="item.href"
           :to="item.href"
-          class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors"
+          class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors"
           :class="
             isRouteActive(item.href)
               ? 'bg-accent text-accent-foreground shadow-card'
               : 'text-shell-dark-muted hover:bg-shell-dark-elevated hover:text-shell-dark-foreground'
           "
         >
-          <component :is="item.icon" class="h-4 w-4 shrink-0" />
-          <span>{{ item.label }}</span>
+          <span class="flex min-w-0 items-center gap-3">
+            <component :is="item.icon" class="h-4 w-4 shrink-0" />
+            <span class="truncate">{{ item.label }}</span>
+          </span>
+          <span
+            v-if="getNavBadgeCount(item.href) > 0"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+            :class="
+              isRouteActive(item.href)
+                ? 'bg-shell-dark text-shell-dark-foreground'
+                : 'bg-accent/20 text-accent'
+            "
+          >
+            {{ toPersianDigits(getNavBadgeCount(item.href)) }}
+          </span>
         </NuxtLink>
       </nav>
 
@@ -108,15 +133,28 @@ watch(
               v-for="item in ADMIN_NAV_ITEMS"
               :key="item.href"
               :to="item.href"
-              class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold"
+              class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold"
               :class="
                 isRouteActive(item.href)
                   ? 'bg-accent text-accent-foreground'
                   : 'text-shell-dark-muted hover:bg-shell-dark-elevated'
               "
             >
-              <component :is="item.icon" class="h-4 w-4" />
-              <span>{{ item.label }}</span>
+              <span class="flex min-w-0 items-center gap-3">
+                <component :is="item.icon" class="h-4 w-4" />
+                <span class="truncate">{{ item.label }}</span>
+              </span>
+              <span
+                v-if="getNavBadgeCount(item.href) > 0"
+                class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                :class="
+                  isRouteActive(item.href)
+                    ? 'bg-shell-dark text-shell-dark-foreground'
+                    : 'bg-accent/20 text-accent'
+                "
+              >
+                {{ toPersianDigits(getNavBadgeCount(item.href)) }}
+              </span>
             </NuxtLink>
           </nav>
 

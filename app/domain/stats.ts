@@ -18,6 +18,12 @@ export const StatsListQuerySchema = z.object({
   endDate: normalizedInputSchema(z.string().max(16).default('')),
 });
 
+export const AdminBadgesDtoSchema = z.object({
+  pendingComments: z.number().int().nonnegative(),
+  newInquiries: z.number().int().nonnegative(),
+});
+export type AdminBadgesDto = z.infer<typeof AdminBadgesDtoSchema>;
+
 export const DashboardKpisDtoSchema = z.object({
   totalPosts: z.number().int().nonnegative(),
   todayViews: z.number().int().nonnegative(),
@@ -29,6 +35,7 @@ export const DashboardKpisDtoSchema = z.object({
   monthAvgEngagedSeconds: z.number().int().nonnegative(),
   approvedComments: z.number().int().nonnegative(),
   pendingComments: z.number().int().nonnegative(),
+  newInquiries: z.number().int().nonnegative(),
 });
 
 export const ChannelBreakdownDtoSchema = z.object({
@@ -127,38 +134,45 @@ export const TopInquiryPostItemSchema = z.object({
   lowQualityInquiries: z.number().int().nonnegative(),
 });
 
-export const RecentCommentStatItemSchema = z.object({
+export const PendingCommentStatItemSchema = z.object({
   id: z.number().int().positive(),
+  postId: z.number().int().positive(),
   authorName: z.string(),
   contentSnippet: z.string(),
   postTitle: z.string(),
   postSlug: z.string(),
+  createdAt: z.string(),
 });
+export type PendingCommentStatItem = z.infer<typeof PendingCommentStatItemSchema>;
 
 export const DashboardOverviewDtoSchema = z.object({
   kpis: DashboardKpisDtoSchema,
   channelBreakdown: ChannelBreakdownDtoSchema,
   deviceBreakdown: DeviceBreakdownDtoSchema,
   pageBreakdown: z.array(PageBreakdownItemSchema),
-  ctaByChannel: z.array(CtaChannelStatSchema),
-  ctaByPlacement: z.array(CtaPlacementStatSchema),
-  ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
-  ctaIntentsByPlacement: z.array(CtaIntentPlacementStatSchema),
-  topConvertingPosts: z.array(TopConvertingPostItemSchema),
-  topSearchQueries: z.array(SearchQueryStatItemSchema),
-  zeroResultQueries: z.array(SearchQueryStatItemSchema),
   contentTrend: z.array(ContentTrendPointSchema),
-  categoryPerformance: z.array(CategoryPerformanceItemSchema),
-  inquiryQuality: InquiryQualitySummarySchema,
-  topInquiryPosts: z.array(TopInquiryPostItemSchema),
   topPosts: z.object({
     day: z.array(TopPostStatItemSchema),
     month: z.array(TopPostStatItemSchema),
     allTime: z.array(TopPostStatItemSchema),
   }),
-  recentComments: z.array(RecentCommentStatItemSchema),
+  pendingCommentsList: z.array(PendingCommentStatItemSchema),
 });
 export type DashboardOverviewDto = z.infer<typeof DashboardOverviewDtoSchema>;
+
+export const FunnelStatsDtoSchema = z.object({
+  ctaByChannel: z.array(CtaChannelStatSchema),
+  ctaByPlacement: z.array(CtaPlacementStatSchema),
+  ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
+  ctaIntentsByPlacement: z.array(CtaIntentPlacementStatSchema),
+  topConvertingPosts: z.array(TopConvertingPostItemSchema),
+  inquiryQuality: InquiryQualitySummarySchema,
+  topInquiryPosts: z.array(TopInquiryPostItemSchema),
+  categoryPerformance: z.array(CategoryPerformanceItemSchema),
+  topSearchQueries: z.array(SearchQueryStatItemSchema),
+  zeroResultQueries: z.array(SearchQueryStatItemSchema),
+});
+export type FunnelStatsDto = z.infer<typeof FunnelStatsDtoSchema>;
 
 export const TrafficTrendPointSchema = z.object({
   dateKey: z.string(),
