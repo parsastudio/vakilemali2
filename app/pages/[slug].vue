@@ -8,6 +8,7 @@ import {
 } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
 import { buildCommentTree } from '~/core/treeBuilder';
+import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 import type { CtaPlacement } from '~/domain/analytics';
 import type { CommentListResponseDto } from '~/domain/comment';
 import type { ContactSubject } from '~/domain/contact';
@@ -73,6 +74,9 @@ const defaultContactSubject = computed<ContactSubject>(() => {
 });
 const processed = computed(() => processArticleHtml(post.value?.content));
 const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
+const hasValidVideoEmbed = computed(
+  () => parseVideoEmbedDescriptor(post.value?.videoLink) !== null,
+);
 const isUpdated = computed(
   () => Boolean(post.value?.updatedAt && post.value.updatedAt !== post.value.createdAt),
 );
@@ -144,6 +148,7 @@ const { editPostId, setEditPostId } = useCurrentEditPost();
 const { setActiveArticleCta, clearActiveArticleCta } = useActiveArticleCta();
 const analytics = useAnalytics();
 const inquiry = useContactInquiry();
+useArticleScrollRestore(computed(() => (post.value ? route.path : null)));
 const postIdRef = computed(() => post.value?.id ?? null);
 let mountedArticlePath: string | null = null;
 let mountedPostId: number | null = null;
@@ -324,7 +329,12 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
-              <BlogLazyVideoEmbed v-if="post.videoLink" :embed-html="post.videoLink" />
+              <ClientOnly v-if="hasValidVideoEmbed">
+                <BlogLazyVideoEmbed :embed-html="post.videoLink" />
+                <template #fallback>
+                  <div class="my-8 aspect-video w-full animate-pulse rounded-2xl border border-border bg-muted" />
+                </template>
+              </ClientOnly>
 
               <div class="lg:hidden">
                 <BlogTableOfContents :items="processed.toc" variant="inline" />
