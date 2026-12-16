@@ -253,7 +253,6 @@ export const contactInquiries = pgTable(
     placement: ctaPlacementEnum('placement'),
     status: inquiryStatusEnum('status').notNull().default('new'),
     leadQuality: leadQualityEnum('lead_quality').notNull().default('unrated'),
-    adminNote: text('admin_note'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

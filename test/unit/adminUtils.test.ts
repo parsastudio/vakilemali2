@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeShiftRangeSelection } from '~/core/shiftSelect';
 import { EditCommentInputSchema, ReplyCommentInputSchema } from '~/domain/commentAdmin';
-import { AdminInquiriesQuerySchema, UpdateInquiryNoteInputSchema } from '~/domain/contactAdmin';
+import { AdminInquiriesQuerySchema } from '~/domain/contactAdmin';
 import { AdminPostsQuerySchema } from '~/domain/postAdmin';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
@@ -67,10 +67,5 @@ describe('domain/commentAdmin & termAdmin', () => {
     });
     expect(inquiryQuery.subject).toBe('check');
     expect(inquiryQuery.q).toBe('0912');
-
-    expect(UpdateInquiryNoteInputSchema.parse({ adminNote: '  ' }).adminNote).toBeNull();
-    expect(UpdateInquiryNoteInputSchema.parse({ adminNote: 'تماس گرفته شد' }).adminNote).toBe(
-      'تماس گرفته شد',
-    );
   });
 });

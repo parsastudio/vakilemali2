@@ -2,9 +2,7 @@
 import {
   Check,
   Copy,
-  Loader2,
   MailQuestion,
-  MessageSquarePlus,
   Phone,
   Search,
   Trash2,
@@ -83,9 +81,6 @@ const isLoading = computed(() => status.value === 'pending');
 const inquiries = computed(() => data.value?.inquiries ?? []);
 const isMutating = ref(false);
 const copiedInquiryId = ref<number | null>(null);
-const editingNoteId = ref<number | null>(null);
-const noteDraft = ref('');
-const savingNoteId = ref<number | null>(null);
 
 const inquiryStatusOptions: ReadonlyArray<{ value: InquiryStatus; label: string }> = [
   { value: 'new', label: 'جدید' },
@@ -248,29 +243,6 @@ async function copyPhone(inquiryId: number, phone: string): Promise<void> {
     }
   }, 1800);
 }
-
-function startEditNote(inquiryId: number, currentNote: string | null): void {
-  editingNoteId.value = inquiryId;
-  noteDraft.value = currentNote ?? '';
-}
-
-async function saveNote(inquiryId: number): Promise<void> {
-  if (savingNoteId.value !== null) return;
-  savingNoteId.value = inquiryId;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${inquiryId}/note`, {
-      method: 'PATCH',
-      body: { adminNote: noteDraft.value || null },
-    });
-    toast.success(res.message);
-    editingNoteId.value = null;
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره یادداشت.'));
-  } finally {
-    savingNoteId.value = null;
-  }
-}
 </script>
 
 <template>
@@ -427,56 +399,6 @@ async function saveNote(inquiryId: number): Promise<void> {
         </div>
 
         <p class="text-sm leading-7 text-foreground/90">{{ item.message }}</p>
-
-        <div class="mt-3 rounded-xl border border-border/80 bg-surface-subtle/60 p-3 text-xs">
-          <form
-            v-if="editingNoteId === item.id"
-            class="space-y-2"
-            @submit.prevent="saveNote(item.id)"
-          >
-            <textarea
-              v-model="noteDraft"
-              rows="2"
-              maxlength="2000"
-              :disabled="savingNoteId === item.id"
-              placeholder="یادداشت پیگیری (مثلاً: تماس گرفته شد، منتظر ارسال تصویر چک)..."
-              class="w-full rounded-lg border border-input-border bg-input-bg p-2 text-xs text-foreground outline-none focus:border-primary"
-            />
-            <div class="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                :disabled="savingNoteId === item.id"
-                class="rounded-lg border border-border bg-surface px-3 py-1 text-[11px] font-bold text-muted-foreground"
-                @click="editingNoteId = null"
-              >
-                انصراف
-              </button>
-              <button
-                type="submit"
-                :disabled="savingNoteId === item.id"
-                class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground disabled:opacity-60"
-              >
-                <Loader2 v-if="savingNoteId === item.id" class="h-3 w-3 animate-spin" />
-                <span>ذخیره یادداشت</span>
-              </button>
-            </div>
-          </form>
-
-          <div v-else class="flex items-start justify-between gap-3">
-            <p v-if="item.adminNote" class="leading-6 text-foreground">
-              <strong class="text-primary">یادداشت پیگیری:</strong> {{ item.adminNote }}
-            </p>
-            <p v-else class="text-muted-foreground">بدون یادداشت پیگیری</p>
-            <button
-              type="button"
-              class="inline-flex shrink-0 items-center gap-1 font-bold text-accent-text hover:text-primary"
-              @click="startEditNote(item.id, item.adminNote)"
-            >
-              <MessageSquarePlus class="h-3.5 w-3.5" />
-              <span>{{ item.adminNote ? 'ویرایش' : 'افزودن یادداشت' }}</span>
-            </button>
-          </div>
-        </div>
 
         <div
           v-if="item.sourcePostTitle || item.sourceChannel || item.placement"

@@ -29,7 +29,6 @@ export default defineEventHandler(async (event) => {
         ilike(schema.contactInquiries.name, pattern),
         ilike(schema.contactInquiries.phone, pattern),
         ilike(schema.contactInquiries.message, pattern),
-        ilike(schema.contactInquiries.adminNote, pattern),
       )!,
     );
   }
@@ -45,7 +44,6 @@ export default defineEventHandler(async (event) => {
         message: schema.contactInquiries.message,
         status: schema.contactInquiries.status,
         leadQuality: schema.contactInquiries.leadQuality,
-        adminNote: schema.contactInquiries.adminNote,
         placement: schema.contactInquiries.placement,
         sourcePostId: schema.contactInquiries.sourcePostId,
         sourcePostTitle: schema.posts.title,
@@ -76,7 +74,6 @@ export default defineEventHandler(async (event) => {
       message: r.message,
       status: r.status,
       leadQuality: r.leadQuality,
-      adminNote: r.adminNote ?? null,
       placement: r.placement ?? null,
       sourcePostId: r.sourcePostId ?? null,
       sourcePostTitle: r.sourcePostTitle ?? null,

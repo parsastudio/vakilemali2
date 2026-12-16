@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { AnalyticsSourceSchema, CtaPlacementSchema } from '~/domain/analytics';
-import {
-  normalizedInputSchema,
-  optionalTrimmedSchema,
-  PaginationMetaSchema,
-} from '~/domain/common';
+import { normalizedInputSchema, PaginationMetaSchema } from '~/domain/common';
 
 export const InquiryStatusSchema = z.enum(['new', 'reviewed', 'archived']);
 export type InquiryStatus = z.infer<typeof InquiryStatusSchema>;
@@ -42,7 +38,6 @@ export const AdminInquiryDtoSchema = z.object({
   message: z.string(),
   status: InquiryStatusSchema,
   leadQuality: LeadQualitySchema,
-  adminNote: z.string().nullable().default(null),
   placement: CtaPlacementSchema.nullable(),
   sourcePostId: z.number().int().positive().nullable(),
   sourcePostTitle: z.string().nullable(),
@@ -63,8 +58,4 @@ export const UpdateInquiryStatusInputSchema = z.object({
 
 export const UpdateInquiryQualityInputSchema = z.object({
   leadQuality: LeadQualitySchema,
-});
-
-export const UpdateInquiryNoteInputSchema = z.object({
-  adminNote: optionalTrimmedSchema(2000, 'یادداشت نباید بیشتر از ۲۰۰۰ کاراکتر باشد.', true),
 });
