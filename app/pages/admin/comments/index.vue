@@ -8,14 +8,13 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
+import type { CommentReplyModalSubmitPayload } from '~/components/admin/CommentReplyModal.vue';
 import { buildAdminCommentTree, flattenAdminCommentTreeIds } from '~/core/treeBuilder';
 import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,
   AdminCommentStatusFilter,
   CommentStatus,
-  EditCommentInput,
-  ReplyCommentInput,
 } from '~/domain/commentAdmin';
 
 definePageMeta({
@@ -66,10 +65,32 @@ const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));
 const shiftSelect = useShiftSelect(orderedIds);
 
-const editTarget = ref<AdminCommentItemDto | null>(null);
 const replyTarget = ref<AdminCommentItemDto | null>(null);
 const isMutating = ref(false);
-const updatingCommentId = ref<number | null>(null);
+
+interface PendingDeleteEntry {
+  timer: ReturnType<typeof setTimeout>;
+  commit: () => Promise<void>;
+}
+const pendingDeletes = new Map<number, PendingDeleteEntry>();
+
+function cloneCommentsSnapshot(snapshot: AdminCommentsResponseDto): AdminCommentsResponseDto {
+  return {
+    ...snapshot,
+    comments: snapshot.comments.map((c) => ({ ...c })),
+    pagination: { ...snapshot.pagination },
+    ...(snapshot.summary ? { summary: { ...snapshot.summary } } : {}),
+  };
+}
+
+function adjustSummaryCount(
+  summaryObj: AdminCommentsResponseDto['summary'],
+  statusKey: CommentStatus,
+  delta: number,
+): void {
+  if (!summaryObj) return;
+  summaryObj[statusKey] = Math.max(0, summaryObj[statusKey] + delta);
+}
 
 const statusTabs = computed(() => [
   { id: 'pending' as const, label: 'در انتظار تایید', count: summary.value?.pending },
@@ -122,16 +143,41 @@ async function runBulkAction(
   if (isMutating.value || ids.length === 0) return;
   if (action === 'delete') {
     const confirmed = await confirmDialog.ask({
-      title: 'حذف دیدگاه',
-      message:
-        ids.length === 1
-          ? 'آیا از حذف این دیدگاه اطمینان دارید؟ این عملیات قابل بازگشت نیست.'
-          : `آیا از حذف ${toPersianDigits(ids.length)} دیدگاه انتخاب‌شده اطمینان دارید؟ این عملیات قابل بازگشت نیست.`,
-      confirmLabel: 'حذف شود',
+      title: 'حذف گروهی دیدگاه‌ها',
+      message: `آیا از حذف ${toPersianDigits(ids.length)} دیدگاه انتخاب‌شده اطمینان دارید؟ این عملیات قابل بازگشت نیست.`,
+      confirmLabel: 'حذف شوند',
       tone: 'danger',
     });
     if (!confirmed) return;
   }
+
+  const targetIds = new Set(ids);
+  const previousSnapshot = data.value ? cloneCommentsSnapshot(data.value) : null;
+
+  if (data.value) {
+    const affected = data.value.comments.filter((c) => targetIds.has(c.id));
+    if (action === 'delete') {
+      for (const item of affected) {
+        adjustSummaryCount(data.value.summary, item.status, -1);
+        if (data.value.summary) {
+          data.value.summary.all = Math.max(0, data.value.summary.all - 1);
+        }
+      }
+      data.value.comments = data.value.comments.filter((c) => !targetIds.has(c.id));
+    } else {
+      for (const item of affected) {
+        if (item.status !== action) {
+          adjustSummaryCount(data.value.summary, item.status, -1);
+          adjustSummaryCount(data.value.summary, action, 1);
+          item.status = action;
+        }
+      }
+      if (currentStatus.value !== 'all' && action !== currentStatus.value) {
+        data.value.comments = data.value.comments.filter((c) => !targetIds.has(c.id));
+      }
+    }
+  }
+  shiftSelect.clearSelection();
 
   isMutating.value = true;
   try {
@@ -140,83 +186,191 @@ async function runBulkAction(
       body: { action, commentIds: [...ids] },
     });
     toast.success(res.message);
-    shiftSelect.clearSelection();
-    await Promise.all([refresh(), badges.refresh()]);
+    void badges.refresh();
   } catch (err: unknown) {
+    if (previousSnapshot) {
+      data.value = previousSnapshot;
+    }
     toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات روی دیدگاه‌ها.'));
   } finally {
     isMutating.value = false;
   }
 }
 
-async function handleEditSave(id: number, payload: EditCommentInput): Promise<void> {
-  if (isMutating.value) return;
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/comments/${id}`, {
-      method: 'PATCH',
-      body: { ...payload },
-    });
-    toast.success(res.message);
-    editTarget.value = null;
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ویرایش دیدگاه.'));
-  } finally {
-    isMutating.value = false;
+function handleSingleDelete(commentId: number): void {
+  if (!data.value || pendingDeletes.has(commentId)) return;
+
+  const index = data.value.comments.findIndex((c) => c.id === commentId);
+  if (index === -1) return;
+
+  const removedComment = data.value.comments[index];
+  if (!removedComment) return;
+
+  data.value.comments.splice(index, 1);
+  adjustSummaryCount(data.value.summary, removedComment.status, -1);
+  if (data.value.summary) {
+    data.value.summary.all = Math.max(0, data.value.summary.all - 1);
+  }
+  if (shiftSelect.isSelected(commentId)) {
+    shiftSelect.handleSelect(commentId, false);
+  }
+
+  const commit = async (): Promise<void> => {
+    pendingDeletes.delete(commentId);
+    try {
+      await adminRequest<{ message: string }>('/api/admin/comments/bulk', {
+        method: 'POST',
+        body: { action: 'delete', commentIds: [commentId] },
+      });
+      void badges.refresh();
+    } catch (err: unknown) {
+      if (data.value && !data.value.comments.some((c) => c.id === commentId)) {
+        const restoreIdx = Math.min(index, data.value.comments.length);
+        data.value.comments.splice(restoreIdx, 0, removedComment);
+        adjustSummaryCount(data.value.summary, removedComment.status, 1);
+        if (data.value.summary) {
+          data.value.summary.all += 1;
+        }
+      }
+      toast.error(extractApiErrorMessage(err, 'خطا در حذف دیدگاه.'));
+    }
+  };
+
+  const timer = setTimeout(() => {
+    void commit();
+  }, 4500);
+
+  pendingDeletes.set(commentId, { timer, commit });
+
+  toast.success('دیدگاه حذف شد.', {
+    durationMs: 4500,
+    action: {
+      label: 'بازگردانی',
+      onClick: () => {
+        const entry = pendingDeletes.get(commentId);
+        if (!entry) return;
+        clearTimeout(entry.timer);
+        pendingDeletes.delete(commentId);
+
+        if (data.value && !data.value.comments.some((c) => c.id === commentId)) {
+          const restoreIdx = Math.min(index, data.value.comments.length);
+          data.value.comments.splice(restoreIdx, 0, removedComment);
+          adjustSummaryCount(data.value.summary, removedComment.status, 1);
+          if (data.value.summary) {
+            data.value.summary.all += 1;
+          }
+        }
+      },
+    },
+  });
+}
+
+function flushPendingDeletesWithKeepalive(): void {
+  if (pendingDeletes.size === 0) return;
+  const ids = Array.from(pendingDeletes.keys());
+  for (const entry of pendingDeletes.values()) {
+    clearTimeout(entry.timer);
+  }
+  pendingDeletes.clear();
+
+  if (import.meta.client && typeof fetch === 'function') {
+    void fetch('/api/admin/comments/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', commentIds: ids }),
+      keepalive: true,
+    }).catch(() => undefined);
   }
 }
 
-async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
+onBeforeUnmount(() => {
+  flushPendingDeletesWithKeepalive();
+});
+
+async function handleReplyOrEditSubmit(payload: CommentReplyModalSubmitPayload): Promise<void> {
   if (isMutating.value) return;
   isMutating.value = true;
+
   try {
-    const res = await adminRequest<{ message: string }>('/api/admin/comments/reply', {
-      method: 'POST',
-      body: { ...payload },
-    });
-    toast.success(res.message);
+    let message = '';
+
+    if (payload.edit) {
+      const editRes = await adminRequest<{ message: string }>(
+        `/api/admin/comments/${payload.edit.id}`,
+        {
+          method: 'PATCH',
+          body: { ...payload.edit.payload },
+        },
+      );
+      message = editRes.message;
+
+      if (data.value) {
+        const target = data.value.comments.find((c) => c.id === payload.edit?.id);
+        if (target) {
+          target.authorName = payload.edit.payload.authorName;
+          target.authorEmail = payload.edit.payload.authorEmail;
+          target.content = payload.edit.payload.content;
+        }
+      }
+    }
+
+    if (payload.reply) {
+      const replyRes = await adminRequest<{ message: string }>('/api/admin/comments/reply', {
+        method: 'POST',
+        body: { ...payload.reply },
+      });
+      message = payload.edit ? 'تغییرات دیدگاه و پاسخ شما با موفقیت ثبت شد.' : replyRes.message;
+    }
+
+    toast.success(message || 'تغییرات با موفقیت ذخیره شد.');
     replyTarget.value = null;
-    await Promise.all([refresh(), badges.refresh()]);
+
+    if (payload.reply) {
+      await Promise.all([refresh(), badges.refresh()]);
+    }
   } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ثبت پاسخ.'));
+    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره تغییرات دیدگاه.'));
   } finally {
     isMutating.value = false;
   }
 }
 
 async function handleQuickStatusChange(commentId: number, nextStatus: CommentStatus): Promise<void> {
-  if (isMutating.value || updatingCommentId.value !== null) return;
-  updatingCommentId.value = commentId;
+  if (!data.value) return;
+  const target = data.value.comments.find((c) => c.id === commentId);
+  if (!target || target.status === nextStatus) return;
+
+  const previousSnapshot = cloneCommentsSnapshot(data.value);
+  const oldStatus = target.status;
+
+  adjustSummaryCount(data.value.summary, oldStatus, -1);
+  adjustSummaryCount(data.value.summary, nextStatus, 1);
+  target.status = nextStatus;
+
+  if (currentStatus.value !== 'all' && nextStatus !== currentStatus.value) {
+    data.value.comments = data.value.comments.filter((c) => c.id !== commentId);
+  }
+
   try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/comments/${commentId}/status`, {
+    await adminRequest<{ message: string }>(`/api/admin/comments/${commentId}/status`, {
       method: 'PATCH',
       body: { status: nextStatus },
     });
-    toast.success(res.message);
-    await Promise.all([refresh(), badges.refresh()]);
+    void badges.refresh();
   } catch (err: unknown) {
+    data.value = previousSnapshot;
     toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت دیدگاه.'));
-  } finally {
-    updatingCommentId.value = null;
   }
 }
 </script>
 
 <template>
   <div class="mx-auto max-w-7xl space-y-6">
-    <AdminCommentEditModal
-      :comment="editTarget"
-      :is-submitting="isMutating"
-      @close="editTarget = null"
-      @save="handleEditSave"
-    />
-
     <AdminCommentReplyModal
       :parent-comment="replyTarget"
       :is-submitting="isMutating"
       @close="replyTarget = null"
-      @submit="handleReplySubmit"
+      @submit="handleReplyOrEditSubmit"
     />
 
     <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -403,7 +557,7 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
                 <th class="p-4">متن دیدگاه</th>
                 <th class="p-4">مطلب</th>
                 <th class="p-4">وضعیت</th>
-                <th class="w-56 p-4">عملیات</th>
+                <th class="w-60 p-4">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -412,11 +566,9 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
                 :key="item.id"
                 :comment="item"
                 :is-selected-fn="shiftSelect.isSelected"
-                :updating-comment-id="updatingCommentId"
                 @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
-                @edit="editTarget = $event"
                 @reply="replyTarget = $event"
-                @delete="runBulkAction('delete', [$event])"
+                @delete="handleSingleDelete"
                 @change-status="handleQuickStatusChange"
               />
             </tbody>
@@ -429,14 +581,11 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
             :key="c.id"
             :comment="c"
             :selected="shiftSelect.isSelected(c.id)"
-            :is-updating="updatingCommentId === c.id"
             @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
             @reply="replyTarget = $event"
-            @edit="editTarget = $event"
-            @delete="runBulkAction('delete', [$event])"
+            @delete="handleSingleDelete"
             @change-status="handleQuickStatusChange"
-          />
-        </div>
+          />        </div>
       </template>
     </div>
 

@@ -1,23 +1,16 @@
 <script setup lang="ts">
-import { CheckCircle, Clock, Loader2, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
+import { CheckCircle, Clock, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META } from '~/core/adminMeta';
 import type { AdminCommentItemDto, CommentStatus } from '~/domain/commentAdmin';
 
-const props = withDefaults(
-  defineProps<{
-    comment: AdminCommentItemDto;
-    selected: boolean;
-    isUpdating?: boolean;
-  }>(),
-  {
-    isUpdating: false,
-  },
-);
+const props = defineProps<{
+  comment: AdminCommentItemDto;
+  selected: boolean;
+}>();
 
 const emit = defineEmits<{
   toggleSelect: [id: number, shiftKey: boolean];
   reply: [comment: AdminCommentItemDto];
-  edit: [comment: AdminCommentItemDto];
   delete: [id: number];
   changeStatus: [id: number, status: CommentStatus];
 }>();
@@ -56,13 +49,21 @@ function handleCheckboxClick(e: MouseEvent): void {
       </div>
 
       <div class="flex items-center gap-1">
-        <button type="button" class="rounded-lg p-1.5 text-primary" @click="emit('reply', comment)">
-          <Reply class="h-4 w-4" />
+        <button
+          type="button"
+          title="پاسخ و ویرایش"
+          class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs font-bold text-primary"
+          @click="emit('reply', comment)"
+        >
+          <Reply class="h-3.5 w-3.5" />
+          <span>پاسخ</span>
         </button>
-        <button type="button" class="rounded-lg p-1.5 text-warning" @click="emit('edit', comment)">
-          <Pencil class="h-4 w-4" />
-        </button>
-        <button type="button" class="rounded-lg p-1.5 text-destructive" @click="emit('delete', comment.id)">
+        <button
+          type="button"
+          title="حذف"
+          class="rounded-lg p-1.5 text-destructive"
+          @click="emit('delete', comment.id)"
+        >
           <Trash2 class="h-4 w-4" />
         </button>
       </div>
@@ -86,7 +87,6 @@ function handleCheckboxClick(e: MouseEvent): void {
         class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
         :class="statusMeta.classes"
       >
-        <Loader2 v-if="isUpdating" class="h-3 w-3 animate-spin" />
         <span>{{ statusMeta.label }}</span>
       </span>
     </div>
@@ -95,8 +95,7 @@ function handleCheckboxClick(e: MouseEvent): void {
       <button
         v-if="comment.status !== 'approved'"
         type="button"
-        :disabled="isUpdating"
-        class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1 font-bold text-success disabled:opacity-50"
+        class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1 font-bold text-success"
         @click="emit('changeStatus', comment.id, 'approved')"
       >
         <CheckCircle class="h-3.5 w-3.5" />
@@ -106,8 +105,7 @@ function handleCheckboxClick(e: MouseEvent): void {
       <button
         v-if="comment.status !== 'pending'"
         type="button"
-        :disabled="isUpdating"
-        class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1 font-bold text-warning disabled:opacity-50"
+        class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1 font-bold text-warning"
         @click="emit('changeStatus', comment.id, 'pending')"
       >
         <Clock class="h-3.5 w-3.5" />
@@ -117,8 +115,7 @@ function handleCheckboxClick(e: MouseEvent): void {
       <button
         v-if="comment.status !== 'spam'"
         type="button"
-        :disabled="isUpdating"
-        class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-1 font-bold text-destructive disabled:opacity-50"
+        class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-1 font-bold text-destructive"
         @click="emit('changeStatus', comment.id, 'spam')"
       >
         <ShieldAlert class="h-3.5 w-3.5" />

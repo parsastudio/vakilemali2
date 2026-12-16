@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { CheckCircle2, ShieldAlert, X } from 'lucide-vue-next';
+import type { AdminToastItem } from '~/composables/useAdminToast';
 
 const { toasts, dismiss } = useAdminToast();
+
+function handleAction(item: AdminToastItem): void {
+  item.action?.onClick();
+  dismiss(item.id);
+}
 </script>
 
 <template>
@@ -22,6 +28,15 @@ const { toasts, dismiss } = useAdminToast();
         <ShieldAlert v-else class="mt-0.5 h-5 w-5 shrink-0" />
 
         <p class="flex-1 text-sm font-bold leading-relaxed">{{ item.message }}</p>
+
+        <button
+          v-if="item.action"
+          type="button"
+          class="shrink-0 rounded-lg border border-current/25 bg-surface px-2.5 py-1 text-xs font-bold shadow-card transition-opacity hover:opacity-90"
+          @click="handleAction(item)"
+        >
+          {{ item.action.label }}
+        </button>
 
         <button
           type="button"

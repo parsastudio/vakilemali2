@@ -3,9 +3,6 @@ import {
   CheckCircle,
   Clock,
   CornerDownLeft,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
   Reply,
   ShieldAlert,
   Trash2,
@@ -18,17 +15,14 @@ const props = withDefaults(
     comment: AdminCommentTreeNode;
     level?: number;
     isSelectedFn: (id: number) => boolean;
-    updatingCommentId?: number | null;
   }>(),
   {
     level: 0,
-    updatingCommentId: null,
   },
 );
 
 const emit = defineEmits<{
   toggleSelect: [id: number, shiftKey: boolean];
-  edit: [comment: AdminCommentItemDto];
   reply: [comment: AdminCommentItemDto];
   delete: [id: number];
   changeStatus: [id: number, status: CommentStatus];
@@ -36,9 +30,7 @@ const emit = defineEmits<{
 
 const selected = computed(() => props.isSelectedFn(props.comment.id));
 const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
-const isUpdating = computed(() => props.updatingCommentId === props.comment.id);
 const isTextExpanded = ref(false);
-const showMoreActions = ref(false);
 const isLongComment = computed(() => props.comment.content.length > 170);
 
 function handleCheckboxClick(e: MouseEvent): void {
@@ -127,22 +119,20 @@ function handleCheckboxClick(e: MouseEvent): void {
         class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold"
         :class="statusMeta.classes"
       >
-        <Loader2 v-if="isUpdating" class="h-3 w-3 animate-spin" />
-        <CheckCircle v-else-if="comment.status === 'approved'" class="h-3 w-3" />
+        <CheckCircle v-if="comment.status === 'approved'" class="h-3 w-3" />
         <ShieldAlert v-else-if="comment.status === 'spam'" class="h-3 w-3" />
         <Clock v-else class="h-3 w-3" />
         <span>{{ statusMeta.label }}</span>
       </span>
     </td>
 
-    <td class="w-56 p-4 align-top">
+    <td class="w-60 p-4 align-top">
       <div class="flex flex-wrap items-center gap-1.5">
         <button
           v-if="comment.status !== 'approved'"
           type="button"
-          :disabled="isUpdating"
           title="تایید دیدگاه"
-          class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1.5 text-xs font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground disabled:opacity-50"
+          class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1.5 text-xs font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground"
           @click="emit('changeStatus', comment.id, 'approved')"
         >
           <CheckCircle class="h-3.5 w-3.5" />
@@ -151,7 +141,7 @@ function handleCheckboxClick(e: MouseEvent): void {
 
         <button
           type="button"
-          title="پاسخ"
+          title="پاسخ و ویرایش دیدگاه"
           class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-bold text-primary transition-colors hover:border-primary"
           @click="emit('reply', comment)"
         >
@@ -160,11 +150,20 @@ function handleCheckboxClick(e: MouseEvent): void {
         </button>
 
         <button
+          v-if="comment.status !== 'pending'"
+          type="button"
+          title="انتقال به در انتظار"
+          class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface p-1.5 text-warning transition-colors hover:bg-warning hover:text-primary-foreground"
+          @click="emit('changeStatus', comment.id, 'pending')"
+        >
+          <Clock class="h-3.5 w-3.5" />
+        </button>
+
+        <button
           v-if="comment.status !== 'spam'"
           type="button"
-          :disabled="isUpdating"
-          title="اسپم"
-          class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2 py-1.5 text-xs font-bold text-destructive transition-colors hover:bg-destructive hover:text-primary-foreground disabled:opacity-50"
+          title="علامت‌گذاری به عنوان اسپم"
+          class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface p-1.5 text-destructive transition-colors hover:bg-destructive hover:text-primary-foreground"
           @click="emit('changeStatus', comment.id, 'spam')"
         >
           <ShieldAlert class="h-3.5 w-3.5" />
@@ -172,46 +171,11 @@ function handleCheckboxClick(e: MouseEvent): void {
 
         <button
           type="button"
-          title="عملیات بیشتر"
-          :aria-expanded="showMoreActions"
-          class="rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-          @click="showMoreActions = !showMoreActions"
-        >
-          <MoreHorizontal class="h-4 w-4" />
-        </button>
-      </div>
-
-      <div
-        v-if="showMoreActions"
-        class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2"
-      >
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] font-bold text-warning"
-          @click="emit('edit', comment)"
-        >
-          <Pencil class="h-3 w-3" />
-          <span>ویرایش</span>
-        </button>
-
-        <button
-          v-if="comment.status !== 'pending'"
-          type="button"
-          :disabled="isUpdating"
-          class="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2 py-1 text-[11px] font-bold text-foreground disabled:opacity-50"
-          @click="emit('changeStatus', comment.id, 'pending')"
-        >
-          <Clock class="h-3 w-3" />
-          <span>در انتظار</span>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded-md border border-destructive-border bg-destructive-surface px-2 py-1 text-[11px] font-bold text-destructive"
+          title="حذف دیدگاه"
+          class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:border-destructive-border hover:bg-destructive-surface hover:text-destructive"
           @click="emit('delete', comment.id)"
         >
-          <Trash2 class="h-3 w-3" />
-          <span>حذف</span>
+          <Trash2 class="h-3.5 w-3.5" />
         </button>
       </div>
     </td>
@@ -223,9 +187,7 @@ function handleCheckboxClick(e: MouseEvent): void {
     :comment="child"
     :level="level + 1"
     :is-selected-fn="isSelectedFn"
-    :updating-comment-id="updatingCommentId"
     @toggle-select="(id, shift) => emit('toggleSelect', id, shift)"
-    @edit="emit('edit', $event)"
     @reply="emit('reply', $event)"
     @delete="emit('delete', $event)"
     @change-status="(id, status) => emit('changeStatus', id, status)"
