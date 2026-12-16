@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   normalizedInputSchema,
   normalizedTextSchema,
+  NullablePositiveIdSchema,
   optionalTrimmedSchema,
   PaginationMetaSchema,
 } from '~/domain/common';
@@ -14,11 +15,18 @@ export type AdminPostStatus = z.infer<typeof AdminPostStatusSchema>;
 export const AdminPostStatusFilterSchema = z.enum(['all', 'published', 'draft', 'archived']).default('all');
 export type AdminPostStatusFilter = z.infer<typeof AdminPostStatusFilterSchema>;
 
+export const AdminPostSortSchema = z
+  .enum(['newest', 'views_desc', 'views_asc', 'updated'])
+  .default('newest');
+export type AdminPostSort = z.infer<typeof AdminPostSortSchema>;
+
 export const AdminPostsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(15),
   q: normalizedInputSchema(z.string().max(120).default('')),
   status: AdminPostStatusFilterSchema,
+  categoryId: NullablePositiveIdSchema,
+  sort: AdminPostSortSchema,
 });
 
 export const AdminPostListItemDtoSchema = z.object({
@@ -30,6 +38,8 @@ export const AdminPostListItemDtoSchema = z.object({
   createdAt: z.string(),
   categoryNames: z.array(z.string()),
   categoryIds: z.array(z.number().int().positive()),
+  ctaMode: CtaModeSchema.optional(),
+  hasCustomCta: z.boolean().optional(),
 });
 export type AdminPostListItemDto = z.infer<typeof AdminPostListItemDtoSchema>;
 

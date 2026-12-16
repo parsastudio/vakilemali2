@@ -78,5 +78,6 @@ export const PostPageResponseDtoSchema = z.object({
   relatedPosts: z.array(PostCardDtoSchema),
   ctaCategorySlug: z.string().nullable().default(null),
   categoryCtaConfig: CtaConfigSchema.nullable().default(null),
+  isPreview: z.boolean().optional(),
 });
 export type PostPageResponseDto = z.infer<typeof PostPageResponseDtoSchema>;

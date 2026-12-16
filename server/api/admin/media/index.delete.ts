@@ -35,6 +35,7 @@ export default defineEventHandler(async (event) => {
       message: 'فایل مورد نظر یافت نشد یا قابل حذف نیست.',
     });
   }
+  await invalidateMediaIndexCache();
 
   return {
     success: true,

@@ -10,9 +10,11 @@ export default defineEventHandler(async (event) => {
   }
 
   const decodedSlug = safeDecodeUriComponent(rawSlug);
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  const previewRequested = getQuery(event).preview === 'true';
+  const session = previewRequested ? await getAdminSession(event) : null;
+  const isAdminPreview = Boolean(previewRequested && session?.authenticated);
 
-  return getTimelessCached(buildPostDataIsrKey(decodedSlug), async () => {
+  async function loadPostData(allowUnpublished: boolean): Promise<PostPageResponseDto> {
     const db = getDb();
     const [post] = await db
       .select({
@@ -38,7 +40,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, message: 'مقاله مورد نظر یافت نشد.' });
     }
 
-    if (post.redirectUrl && post.redirectUrl.trim() !== '') {
+    if (!allowUnpublished && post.redirectUrl && post.redirectUrl.trim() !== '') {
       const normalized = normalizeRedirectTarget(post.redirectUrl);
       let redirectTo: string;
       try {
@@ -57,7 +59,7 @@ export default defineEventHandler(async (event) => {
       } satisfies PostPageResponseDto;
     }
 
-    if (post.status !== 'published') {
+    if (!allowUnpublished && post.status !== 'published') {
       throw createError({ statusCode: 404, message: 'مقاله مورد نظر در دسترس نیست.' });
     }
 
@@ -144,6 +146,16 @@ export default defineEventHandler(async (event) => {
       relatedPosts: relatedList,
       ctaCategorySlug,
       categoryCtaConfig,
+      isPreview: allowUnpublished && post.status !== 'published',
     } satisfies PostPageResponseDto;
-  });
+  }
+
+  if (isAdminPreview) {
+    setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
+    setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow');
+    return loadPostData(true);
+  }
+
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  return getTimelessCached(buildPostDataIsrKey(decodedSlug), () => loadPostData(false));
 });

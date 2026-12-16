@@ -16,11 +16,13 @@ import type { PostPageResponseDto } from '~/domain/post';
 const config = useRuntimeConfig();
 const route = useRoute();
 const rawSlug = computed(() => String(route.params.slug ?? ''));
+const isPreviewQuery = computed(() => route.query.preview === 'true');
 
 const { data, error } = await useFetch<PostPageResponseDto>(
   () => `/api/posts/${encodeURIComponent(rawSlug.value)}`,
   {
-    key: `post-detail-${rawSlug.value}`,
+    key: `post-detail-${rawSlug.value}-${route.query.preview === 'true' ? 'preview' : 'pub'}`,
+    query: computed(() => (isPreviewQuery.value ? { preview: 'true' } : {})),
   },
 );
 
@@ -92,6 +94,7 @@ const ogImage = computed(() => {
 useSeoMeta({
   title: () => post.value?.title ?? config.public.siteName,
   description: () => description.value,
+  robots: () => (isPreviewQuery.value || data.value?.isPreview ? 'noindex, nofollow' : 'index, follow'),
   ogTitle: () => post.value?.title ?? '',
   ogDescription: () => description.value,
   ogUrl: () => canonicalUrl.value,
@@ -252,6 +255,19 @@ onBeforeUnmount(() => {
   <UiPageErrorBoundary>
     <div v-if="post" class="w-full pb-28 lg:pb-16">
       <div class="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 md:pt-14">
+        <div
+          v-if="data?.isPreview"
+          class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs font-bold text-warning"
+        >
+          <span>حالت پیش‌نمایش پیش‌نویس (این صفحه در حال حاضر برای عموم و موتورهای جستجو قابل دسترسی نیست)</span>
+          <NuxtLink
+            :to="`/admin/posts/${post.id}`"
+            class="rounded-lg bg-surface px-3 py-1 text-primary shadow-card hover:bg-surface-subtle"
+          >
+            بازگشت به ویرایشگر
+          </NuxtLink>
+        </div>
+
         <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div class="min-w-0 lg:col-span-8">
             <article class="max-w-3xl">

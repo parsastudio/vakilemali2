@@ -129,6 +129,25 @@ export async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFi
   return files;
 }
 
+const MEDIA_INDEX_CACHE_KEY = 'media:files-index';
+
+export async function getCachedMediaFiles(uploadsRoot: string): Promise<MediaFileDto[]> {
+  const storage = useStorage('cache');
+  const cached = await storage.getItem<MediaFileDto[]>(MEDIA_INDEX_CACHE_KEY);
+  if (Array.isArray(cached)) {
+    return cached;
+  }
+
+  const fresh = await scanUploadsDirectory(uploadsRoot);
+  await storage.setItem(MEDIA_INDEX_CACHE_KEY, fresh, { ttl: 120 });
+  return fresh;
+}
+
+export async function invalidateMediaIndexCache(): Promise<void> {
+  const storage = useStorage('cache');
+  await storage.removeItem(MEDIA_INDEX_CACHE_KEY);
+}
+
 export async function processAndSaveUploadedImage(
   buffer: Buffer,
   originalFilename: string,

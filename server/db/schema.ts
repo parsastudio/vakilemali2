@@ -194,6 +194,7 @@ export const ctaEvents = pgTable(
   },
   (table) => [
     index('idx_cta_events_date').on(table.eventDate),
+    index('idx_cta_events_date_placement').on(table.eventDate, table.placement),
     index('idx_cta_events_post').on(table.postId),
     index('idx_cta_events_attributed').on(table.attributedPostId),
   ],
@@ -217,6 +218,7 @@ export const ctaIntents = pgTable(
   },
   (table) => [
     index('idx_cta_intents_date').on(table.eventDate),
+    index('idx_cta_intents_date_placement').on(table.eventDate, table.placement),
     index('idx_cta_intents_post').on(table.postId),
     index('idx_cta_intents_attributed').on(table.attributedPostId),
   ],
@@ -233,6 +235,7 @@ export const searchQueries = pgTable(
   (table) => [
     primaryKey({ columns: [table.query, table.searchDate] }),
     index('idx_search_queries_date').on(table.searchDate),
+    index('idx_search_queries_date_results').on(table.searchDate, table.lastResultCount),
   ],
 );
 
@@ -250,7 +253,11 @@ export const contactInquiries = pgTable(
     placement: ctaPlacementEnum('placement'),
     status: inquiryStatusEnum('status').notNull().default('new'),
     leadQuality: leadQualityEnum('lead_quality').notNull().default('unrated'),
+    adminNote: text('admin_note'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('idx_inquiries_status_created').on(table.status, table.createdAt)],
+  (table) => [
+    index('idx_inquiries_status_created').on(table.status, table.createdAt),
+    index('idx_inquiries_quality_created').on(table.leadQuality, table.createdAt),
+  ],
 );

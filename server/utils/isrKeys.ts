@@ -59,6 +59,10 @@ export function classifyPublicPageForIsr(
   rawPathname: string,
   searchParams: URLSearchParams,
 ): string | null {
+  if (searchParams.get('preview') === 'true') {
+    return null;
+  }
+
   const pathname = normalizePathname(rawPathname);
 
   if (isBypassedRoutePath(pathname)) {

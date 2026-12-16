@@ -13,6 +13,7 @@ export function useAdminMedia() {
   const page = ref(1);
   const totalPages = ref(0);
   const searchQuery = ref('');
+  const unusedOnly = ref(false);
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const isUploading = ref(false);
@@ -29,6 +30,7 @@ export function useAdminMedia() {
           page: targetPage,
           limit: 30,
           q: searchQuery.value.trim(),
+          unusedOnly: unusedOnly.value,
         },
       });
       files.value = res.files;
@@ -49,8 +51,14 @@ export function useAdminMedia() {
     }, 350);
   }
 
+  function setUnusedOnly(next: boolean): void {
+    unusedOnly.value = next;
+    void loadMedia(1);
+  }
+
   async function open(): Promise<void> {
     searchQuery.value = '';
+    unusedOnly.value = false;
     await loadMedia(1);
   }
 
@@ -126,6 +134,7 @@ export function useAdminMedia() {
     page: readonly(page),
     totalPages: readonly(totalPages),
     searchQuery: readonly(searchQuery),
+    unusedOnly: readonly(unusedOnly),
     isLoading: readonly(isLoading),
     errorMessage: readonly(errorMessage),
     isUploading: readonly(isUploading),
@@ -133,6 +142,7 @@ export function useAdminMedia() {
     open,
     loadMedia,
     setSearchQuery,
+    setUnusedOnly,
     uploadFile,
     deleteFile,
   };

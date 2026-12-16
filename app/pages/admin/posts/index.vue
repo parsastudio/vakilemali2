@@ -3,6 +3,7 @@ import { Edit, Eye, Filter, Layers, Plus, Search, Trash2, Zap } from 'lucide-vue
 import { POST_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type {
   AdminPostListResponseDto,
+  AdminPostSort,
   AdminPostStatusFilter,
   QuickEditPostInput,
 } from '~/domain/postAdmin';
@@ -32,12 +33,33 @@ const statusInput = ref<AdminPostStatusFilter>(
     ? route.query.status
     : 'all',
 );
+const categoryInput = ref<number | ''>(
+  typeof route.query.categoryId === 'string' && /^\d+$/.test(route.query.categoryId)
+    ? Number(route.query.categoryId)
+    : '',
+);
+const sortInput = ref<AdminPostSort>(
+  route.query.sort === 'views_desc' ||
+    route.query.sort === 'views_asc' ||
+    route.query.sort === 'updated'
+    ? route.query.sort
+    : 'newest',
+);
 
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const currentQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const currentStatus = computed<AdminPostStatusFilter>(() => {
   const s = route.query.status;
   return s === 'published' || s === 'draft' || s === 'archived' ? s : 'all';
+});
+const currentCategoryId = computed(() =>
+  typeof route.query.categoryId === 'string' && /^\d+$/.test(route.query.categoryId)
+    ? Number(route.query.categoryId)
+    : undefined,
+);
+const currentSort = computed<AdminPostSort>(() => {
+  const s = route.query.sort;
+  return s === 'views_desc' || s === 'views_asc' || s === 'updated' ? s : 'newest';
 });
 
 const [{ data, status, error, refresh }, { data: termsData }] = await Promise.all([
@@ -47,6 +69,8 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
       limit: 15,
       q: currentQ.value,
       status: currentStatus.value,
+      categoryId: currentCategoryId.value,
+      sort: currentSort.value,
     })),
     onResponseError: onAdminResponseError,
   }),
@@ -65,6 +89,18 @@ const isMutating = ref(false);
 const statusFilterOptions: ReadonlyArray<{ value: AdminPostStatusFilter; label: string }> = [
   { value: 'all', label: 'همه وضعیت‌ها' },
   ...POST_STATUS_OPTIONS,
+];
+
+const categoryFilterOptions = computed<ReadonlyArray<{ value: number | ''; label: string }>>(() => [
+  { value: '', label: 'همه دسته‌بندی‌ها' },
+  ...categories.value.map((c) => ({ value: c.id, label: c.name })),
+]);
+
+const sortFilterOptions: ReadonlyArray<{ value: AdminPostSort; label: string }> = [
+  { value: 'newest', label: 'جدیدترین' },
+  { value: 'updated', label: 'آخرین ویرایش' },
+  { value: 'views_desc', label: 'پربازدیدترین' },
+  { value: 'views_asc', label: 'کم‌بازدیدترین' },
 ];
 
 type PostBulkActionValue = 'published' | 'draft' | 'archived' | 'delete' | '';
@@ -89,6 +125,8 @@ function applyFilters(): void {
     query: cleanRouteQuery({
       q: searchInput.value.trim(),
       status: statusInput.value !== 'all' ? statusInput.value : '',
+      categoryId: categoryInput.value !== '' ? categoryInput.value : '',
+      sort: sortInput.value !== 'newest' ? sortInput.value : '',
     }),
   });
 }
@@ -100,6 +138,8 @@ function goToPage(page: number): void {
     query: cleanRouteQuery({
       q: currentQ.value,
       status: currentStatus.value !== 'all' ? currentStatus.value : '',
+      categoryId: currentCategoryId.value ?? '',
+      sort: currentSort.value !== 'newest' ? currentSort.value : '',
       page: page > 1 ? page : '',
     }),
   });
@@ -213,7 +253,7 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
         </div>
       </div>
 
-      <div class="w-full md:w-48">
+      <div class="w-full md:w-44">
         <label for="posts-status" class="mb-1.5 block text-xs font-bold text-muted-foreground">
           وضعیت
         </label>
@@ -221,6 +261,30 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
           id="posts-status"
           v-model="statusInput"
           :options="statusFilterOptions"
+          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+        />
+      </div>
+
+      <div class="w-full md:w-48">
+        <label for="posts-category" class="mb-1.5 block text-xs font-bold text-muted-foreground">
+          دسته‌بندی
+        </label>
+        <UiAppSelect
+          id="posts-category"
+          v-model="categoryInput"
+          :options="categoryFilterOptions"
+          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+        />
+      </div>
+
+      <div class="w-full md:w-40">
+        <label for="posts-sort" class="mb-1.5 block text-xs font-bold text-muted-foreground">
+          مرتب‌سازی
+        </label>
+        <UiAppSelect
+          id="posts-sort"
+          v-model="sortInput"
+          :options="sortFilterOptions"
           trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
         />
       </div>
@@ -357,9 +421,17 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 </td>
 
                 <td class="p-4">
-                  <NuxtLink :to="`/admin/posts/${post.id}`" class="line-clamp-1 font-bold text-foreground hover:text-primary">
-                    {{ post.title }}
-                  </NuxtLink>
+                  <div class="flex items-center gap-2">
+                    <NuxtLink :to="`/admin/posts/${post.id}`" class="line-clamp-1 font-bold text-foreground hover:text-primary">
+                      {{ post.title }}
+                    </NuxtLink>
+                    <span
+                      v-if="post.hasCustomCta || (post.ctaMode && post.ctaMode !== 'auto')"
+                      class="shrink-0 rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[10px] font-bold text-accent-text"
+                    >
+                      CTA سفارشی
+                    </span>
+                  </div>
                   <p dir="ltr" class="mt-0.5 truncate text-right text-xs text-muted-foreground">
                     /{{ post.slug }}
                   </p>
@@ -405,9 +477,9 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                       <Zap class="h-4 w-4" />
                     </button>
                     <NuxtLink
-                      :to="`/${post.slug}`"
+                      :to="post.status === 'published' ? `/${post.slug}` : `/${post.slug}?preview=true`"
                       target="_blank"
-                      title="مشاهده"
+                      :title="post.status === 'published' ? 'مشاهده' : 'پیش‌نمایش پیش‌نویس'"
                       class="rounded-lg border border-success-border bg-success-surface p-2 text-success"
                     >
                       <Eye class="h-4 w-4" />

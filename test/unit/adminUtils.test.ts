@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeShiftRangeSelection } from '~/core/shiftSelect';
 import { EditCommentInputSchema, ReplyCommentInputSchema } from '~/domain/commentAdmin';
+import { AdminInquiriesQuerySchema, UpdateInquiryNoteInputSchema } from '~/domain/contactAdmin';
+import { AdminPostsQuerySchema } from '~/domain/postAdmin';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 describe('core/shiftSelect', () => {
@@ -49,5 +51,26 @@ describe('domain/commentAdmin & termAdmin', () => {
       parentId: null,
     });
     expect(term.parentId).toBeNull();
+  });
+
+  it('validates admin post filters and inquiry CRM schemas', () => {
+    const postQuery = AdminPostsQuerySchema.parse({
+      categoryId: '5',
+      sort: 'views_desc',
+    });
+    expect(postQuery.categoryId).toBe(5);
+    expect(postQuery.sort).toBe('views_desc');
+
+    const inquiryQuery = AdminInquiriesQuerySchema.parse({
+      subject: 'check',
+      q: '۰۹۱۲',
+    });
+    expect(inquiryQuery.subject).toBe('check');
+    expect(inquiryQuery.q).toBe('0912');
+
+    expect(UpdateInquiryNoteInputSchema.parse({ adminNote: '  ' }).adminNote).toBeNull();
+    expect(UpdateInquiryNoteInputSchema.parse({ adminNote: 'تماس گرفته شد' }).adminNote).toBe(
+      'تماس گرفته شد',
+    );
   });
 });

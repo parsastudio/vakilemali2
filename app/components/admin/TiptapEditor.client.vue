@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EditorContent, useEditor } from '@tiptap/vue-3';
+import { EditorContent, mergeAttributes, Node, useEditor } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import {
@@ -7,6 +7,7 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  Image as ImageIcon,
   Italic,
   Link2,
   List,
@@ -28,7 +29,31 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
+  requestImage: [];
 }>();
+
+const InlineImageNode = Node.create({
+  name: 'image',
+  group: 'block',
+  draggable: true,
+  atom: true,
+
+  addAttributes() {
+    return {
+      src: { default: null },
+      alt: { default: '' },
+      title: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'img[src]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['img', mergeAttributes(HTMLAttributes)];
+  },
+});
 
 const lastEmittedHtml = ref<string | null>(null);
 
@@ -43,6 +68,7 @@ const editor = useEditor({
         openOnClick: false,
       },
     }),
+    InlineImageNode,
     Table.configure({
       resizable: true,
     }),
@@ -53,7 +79,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class:
-        'article-prose min-h-[420px] rounded-b-xl border border-t-0 border-input-border bg-surface p-5 text-right focus:outline-none',
+        'article-prose min-h-[420px] rounded-b-xl border border-t-0 border-input-border bg-surface p-5 text-right focus:outline-none [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-accent',
     },
   },
   onUpdate: ({ editor: instance }) => {
@@ -79,6 +105,23 @@ function handleSetLink(): void {
 
   instance.chain().focus().setLink({ href: trimmed }).run();
 }
+
+function insertImage(src: string, alt = ''): void {
+  const instance = editor.value;
+  if (!instance || !src) return;
+  instance
+    .chain()
+    .focus()
+    .insertContent({
+      type: 'image',
+      attrs: { src, alt },
+    })
+    .run();
+}
+
+defineExpose({
+  insertImage,
+});
 
 watch(
   () => props.modelValue,
@@ -235,6 +278,15 @@ onBeforeUnmount(() => {
       </button>
 
       <span class="mx-1 h-5 w-px bg-border" />
+
+      <button
+        type="button"
+        title="درج تصویر از کتابخانه رسانه"
+        class="rounded-lg p-2 text-foreground transition-colors hover:bg-muted"
+        @click="emit('requestImage')"
+      >
+        <ImageIcon class="h-4 w-4" />
+      </button>
 
       <button
         type="button"

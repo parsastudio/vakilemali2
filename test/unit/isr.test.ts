@@ -21,6 +21,7 @@ describe('server/utils/isrKeys', () => {
     expect(classifyPublicPageForIsr('/sitemap.xml', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/p/123', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/articles', new URLSearchParams('sort=random'))).toBeNull();
+    expect(classifyPublicPageForIsr('/draft-article', new URLSearchParams('preview=true'))).toBeNull();
   });
 
   it('caches home, static pages, and non-random archive pages deterministically', () => {

@@ -2,22 +2,29 @@
 import { Library, Loader2, Search, Trash2, UploadCloud } from 'lucide-vue-next';
 import type { MediaFileDto } from '~/domain/media';
 
-const props = defineProps<{
-  isOpen: boolean;
-  files: readonly MediaFileDto[];
-  page: number;
-  totalPages: number;
-  searchQuery: string;
-  isLoading: boolean;
-  errorMessage: string | null;
-  isUploading: boolean;
-  deletingPath: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    isOpen: boolean;
+    files: readonly MediaFileDto[];
+    page: number;
+    totalPages: number;
+    searchQuery: string;
+    unusedOnly?: boolean;
+    isLoading: boolean;
+    errorMessage: string | null;
+    isUploading: boolean;
+    deletingPath: string | null;
+  }>(),
+  {
+    unusedOnly: false,
+  },
+);
 
 const emit = defineEmits<{
   close: [];
   select: [url: string];
   'update:searchQuery': [value: string];
+  'update:unusedOnly': [value: boolean];
   pageChange: [page: number];
   retry: [];
   upload: [file: File];
@@ -122,15 +129,36 @@ onBeforeUnmount(() => {
 
       <div class="flex-1 overflow-y-auto p-5">
         <div v-if="activeTab === 'library'" class="space-y-4">
-          <div class="relative max-w-sm">
-            <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              :value="searchQuery"
-              type="text"
-              placeholder="جستجو در نام فایل..."
-              class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-              @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
-            >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="relative w-full max-w-sm">
+              <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                :value="searchQuery"
+                type="text"
+                placeholder="جستجو در نام فایل..."
+                class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
+                @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
+              >
+            </div>
+
+            <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1.5 transition-colors"
+                :class="!unusedOnly ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
+                @click="emit('update:unusedOnly', false)"
+              >
+                همه تصاویر
+              </button>
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1.5 transition-colors"
+                :class="unusedOnly ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
+                @click="emit('update:unusedOnly', true)"
+              >
+                بلااستفاده
+              </button>
+            </div>
           </div>
 
           <div v-if="isLoading" class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5">

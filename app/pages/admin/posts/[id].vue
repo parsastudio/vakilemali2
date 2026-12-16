@@ -56,6 +56,8 @@ const form = reactive({
 const isSubmitting = ref(false);
 const activeEditorTab = ref<'html' | 'visual'>('html');
 const isMediaOpen = ref(false);
+const mediaTarget = ref<'thumbnail' | 'editor'>('thumbnail');
+const tiptapRef = ref<{ insertImage: (src: string, alt?: string) => void } | null>(null);
 const isCopied = ref(false);
 const isDirty = ref(false);
 
@@ -145,12 +147,6 @@ function markDirty(): void {
 }
 
 function switchEditorTab(tab: 'html' | 'visual'): void {
-  if (tab === 'visual' && /<img\b/i.test(form.content)) {
-    toast.error(
-      'این نوشته دارای تصویر (<img>) در متن است. ویرایشگر دیداری فعلی از تصاویر داخل متن پشتیبانی نمی‌کند و باز کردن آن باعث حذف عکس‌ها می‌شود؛ لطفاً در تب «کد HTML خام» ویرایش کنید.',
-    );
-    return;
-  }
   activeEditorTab.value = tab;
 }
 
@@ -201,16 +197,26 @@ function handleRedirectInput(value: string): void {
   }, 400);
 }
 
-function openMediaLibrary(): void {
+function openMediaLibrary(target: 'thumbnail' | 'editor' = 'thumbnail'): void {
+  mediaTarget.value = target;
   isMediaOpen.value = true;
   void media.open();
+}
+
+function handleMediaSelect(url: string): void {
+  if (mediaTarget.value === 'editor') {
+    tiptapRef.value?.insertImage(url, form.title);
+    markDirty();
+    return;
+  }
+  form.thumbnail = url;
+  markDirty();
 }
 
 async function handleMediaUpload(file: File): Promise<void> {
   const url = await media.uploadFile(file);
   if (url) {
-    form.thumbnail = url;
-    markDirty();
+    handleMediaSelect(url);
     isMediaOpen.value = false;
   }
 }
@@ -342,16 +348,15 @@ onBeforeRouteLeave(async () => {
       :page="media.page.value"
       :total-pages="media.totalPages.value"
       :search-query="media.searchQuery.value"
+      :unused-only="media.unusedOnly.value"
       :is-loading="media.isLoading.value"
       :error-message="media.errorMessage.value"
       :is-uploading="media.isUploading.value"
       :deleting-path="media.deletingPath.value"
       @close="isMediaOpen = false"
-      @select="
-        form.thumbnail = $event;
-        markDirty();
-      "
+      @select="handleMediaSelect"
       @update:search-query="media.setSearchQuery"
+      @update:unused-only="media.setUnusedOnly"
       @page-change="media.loadMedia"
       @retry="media.loadMedia()"
       @upload="handleMediaUpload"
@@ -435,10 +440,10 @@ onBeforeRouteLeave(async () => {
                 <Copy v-else class="h-4 w-4 text-foreground" />
               </button>
               <NuxtLink
-                :to="`/${form.slug}`"
+                :to="form.status === 'published' ? `/${form.slug}` : `/${form.slug}?preview=true`"
                 target="_blank"
                 class="rounded-lg bg-surface-subtle p-2 hover:bg-muted"
-                title="مشاهده مقاله"
+                :title="form.status === 'published' ? 'مشاهده مقاله' : 'پیش‌نمایش پیش‌نویس'"
               >
                 <ExternalLink class="h-4 w-4 text-foreground" />
               </NuxtLink>
@@ -482,11 +487,13 @@ onBeforeRouteLeave(async () => {
 
             <ClientOnly v-else>
               <AdminTiptapEditor
+                ref="tiptapRef"
                 :model-value="form.content"
                 @update:model-value="
                   form.content = $event;
                   markDirty();
                 "
+                @request-image="openMediaLibrary('editor')"
               />
               <template #fallback>
                 <div class="h-[460px] animate-pulse rounded-xl bg-muted" />
@@ -532,6 +539,8 @@ onBeforeRouteLeave(async () => {
 
         <AdminPostEditorSidebar
           :title="form.title"
+          :content="form.content"
+          :excerpt="form.excerpt"
           :status="form.status"
           :slug="form.slug"
           :redirect-url="form.redirectUrl"
@@ -570,7 +579,7 @@ onBeforeRouteLeave(async () => {
             markDirty();
           "
           @toggle-category="toggleCategory"
-          @open-media="openMediaLibrary"
+          @open-media="openMediaLibrary('thumbnail')"
           @select-redirect="
             form.redirectUrl = $event;
             showRedirectDropdown = false;

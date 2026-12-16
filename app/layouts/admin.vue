@@ -1,11 +1,29 @@
 <script setup lang="ts">
-import { ExternalLink, LogOut, Menu, ShieldCheck, X } from 'lucide-vue-next';
+import { ExternalLink, LogOut, Menu, RotateCcw, ShieldCheck, X } from 'lucide-vue-next';
 
 const route = useRoute();
 const { logout, isSubmitting } = useAuth();
 const confirmDialog = useAdminConfirm();
+const toast = useAdminToast();
+const { adminRequest } = useAdminApi();
 const { badges, fetchBadges } = useAdminBadges();
 const isMobileNavOpen = ref(false);
+const isClearingCache = ref(false);
+
+async function handleClearIsrCache(): Promise<void> {
+  if (isClearingCache.value) return;
+  isClearingCache.value = true;
+  try {
+    const res = await adminRequest<{ message: string }>('/api/admin/cache/clear', {
+      method: 'POST',
+    });
+    toast.success(res.message);
+  } catch {
+    toast.error('خطا در پاکسازی کش سایت.');
+  } finally {
+    isClearingCache.value = false;
+  }
+}
 
 await useAsyncData('admin-badges-init', async () => {
   await fetchBadges(true);
@@ -77,6 +95,16 @@ watch(
       </nav>
 
       <div class="space-y-2 border-t border-shell-dark-elevated p-4">
+        <button
+          type="button"
+          :disabled="isClearingCache"
+          class="flex w-full items-center justify-between rounded-xl border border-shell-dark-elevated px-3.5 py-2.5 text-xs font-bold text-shell-dark-muted transition-colors hover:text-shell-dark-foreground disabled:opacity-50"
+          @click="handleClearIsrCache"
+        >
+          <span>{{ isClearingCache ? 'در حال پاکسازی...' : 'پاکسازی کش سایت' }}</span>
+          <RotateCcw class="h-4 w-4" :class="isClearingCache ? 'animate-spin' : ''" />
+        </button>
+
         <NuxtLink
           to="/"
           class="flex items-center justify-between rounded-xl border border-shell-dark-elevated px-3.5 py-2.5 text-xs font-bold text-shell-dark-muted transition-colors hover:text-shell-dark-foreground"

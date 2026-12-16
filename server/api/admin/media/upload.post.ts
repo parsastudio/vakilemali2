@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
     filePart.filename || 'upload-image',
     uploadsRoot,
   );
+  await invalidateMediaIndexCache();
 
   return saved satisfies MediaUploadResponseDto;
 });

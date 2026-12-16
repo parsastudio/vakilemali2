@@ -4,22 +4,45 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event);
   setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
-  const { page, limit, q } = validateWithSchema(
+  const { page, limit, q, unusedOnly } = validateWithSchema(
     MediaListQuerySchema,
     getQuery(event),
     'پارامترهای جستجوی رسانه نامعتبر است.',
   );
   const uploadsRoot = resolveUploadsRootDir(event);
-  const allFiles = await scanUploadsDirectory(uploadsRoot);
+  const allFiles = await getCachedMediaFiles(uploadsRoot);
+
+  let pool = allFiles;
+  if (unusedOnly && pool.length > 0) {
+    const db = getDb();
+    const postRefs = await db
+      .select({
+        thumbnail: schema.posts.thumbnail,
+        content: schema.posts.content,
+      })
+      .from(schema.posts);
+
+    const usedThumbnails = new Set(
+      postRefs.map((p) => p.thumbnail?.trim()).filter((t): t is string => Boolean(t)),
+    );
+    const combinedContents = postRefs.map((p) => p.content).join('\n');
+
+    pool = pool.filter(
+      (f) =>
+        !usedThumbnails.has(f.url) &&
+        !combinedContents.includes(f.url) &&
+        !combinedContents.includes(f.relativePath),
+    );
+  }
 
   const queryLower = q.toLowerCase();
   const filtered = queryLower
-    ? allFiles.filter(
+    ? pool.filter(
         (f) =>
           f.name.toLowerCase().includes(queryLower) ||
           f.relativePath.toLowerCase().includes(queryLower),
       )
-    : allFiles;
+    : pool;
 
   const total = filtered.length;
   const totalPages = Math.ceil(total / limit);

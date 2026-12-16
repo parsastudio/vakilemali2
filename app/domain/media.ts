@@ -5,6 +5,9 @@ export const MediaListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   q: normalizedTextSchema(z.string().max(120).default('')),
+  unusedOnly: z
+    .preprocess((val) => val === true || val === 'true' || val === '1', z.boolean())
+    .default(false),
 });
 
 export const MediaFileDtoSchema = z.object({

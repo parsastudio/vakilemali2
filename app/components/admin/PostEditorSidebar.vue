@@ -2,6 +2,8 @@
 import {
   BarChart2,
   Check,
+  CheckCircle2,
+  Circle,
   Clock,
   Image as ImageIcon,
   LayoutList,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import { resolveArticleCtaCopy, resolveTermCtaSource } from '~/core/ctaContent';
+import { stripHtmlToText } from '~/core/htmlProcessor';
 import type { CommentStatus } from '~/domain/commentAdmin';
 import type { SimplePostItemDto } from '~/domain/common';
 import type { CtaConfig, CtaMode } from '~/domain/cta';
@@ -21,6 +24,8 @@ import type { TermPublicDto } from '~/domain/term';
 
 const props = defineProps<{
   title: string;
+  content: string;
+  excerpt: string;
   status: AdminPostStatus;
   slug: string;
   redirectUrl: string;
@@ -76,6 +81,48 @@ const resolvedCtaPreview = computed(() => {
     articleTitle: props.title,
   });
 });
+
+const seoChecklist = computed(() => {
+  const plainText = stripHtmlToText(props.content, 50000);
+  const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+  const excerptLen = props.excerpt.trim().length;
+
+  const items = [
+    {
+      id: 'title',
+      label: 'عنوان و نامک (Slug) استاندارد',
+      done: props.title.trim().length >= 10 && props.slug.trim().length > 0,
+    },
+    {
+      id: 'excerpt',
+      label: `خلاصه سئو (${toPersianDigits(excerptLen)}/۱۶۰ کاراکتر)`,
+      done: excerptLen >= 70 && excerptLen <= 160,
+    },
+    {
+      id: 'thumb',
+      label: 'تصویر شاخص انتخاب شده',
+      done: Boolean(props.thumbnail.trim()),
+    },
+    {
+      id: 'cats',
+      label: 'حداقل یک دسته‌بندی متصل است',
+      done: props.categoryIds.length > 0,
+    },
+    {
+      id: 'headings',
+      label: 'سرفصل H2 برای فهرست مطالب وجود دارد',
+      done: /<h2\b/i.test(props.content),
+    },
+    {
+      id: 'words',
+      label: `حداقل ۲۵۰ کلمه برای باکس میانه (${toPersianDigits(wordCount)} کلمه)`,
+      done: wordCount >= 250,
+    },
+  ];
+
+  const completedCount = items.filter((i) => i.done).length;
+  return { items, completedCount, totalCount: items.length };
+});
 </script>
 
 <template>
@@ -122,6 +169,35 @@ const resolvedCtaPreview = computed(() => {
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-primary">چک‌لیست سئو و قیف</h2>
+        <span
+          class="rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+          :class="
+            seoChecklist.completedCount === seoChecklist.totalCount
+              ? 'border-success-border bg-success-surface text-success'
+              : 'border-border bg-surface-subtle text-muted-foreground'
+          "
+        >
+          {{ toPersianDigits(seoChecklist.completedCount) }} از {{ toPersianDigits(seoChecklist.totalCount) }}
+        </span>
+      </div>
+
+      <ul class="space-y-2 text-xs">
+        <li
+          v-for="item in seoChecklist.items"
+          :key="item.id"
+          class="flex items-center gap-2"
+          :class="item.done ? 'font-medium text-foreground' : 'text-muted-foreground'"
+        >
+          <CheckCircle2 v-if="item.done" class="h-3.5 w-3.5 shrink-0 text-success" />
+          <Circle v-else class="h-3.5 w-3.5 shrink-0 opacity-50" />
+          <span>{{ item.label }}</span>
+        </li>
+      </ul>
     </div>
 
     <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
