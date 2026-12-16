@@ -3,10 +3,11 @@ import {
   ArrowLeft,
   BookOpen,
   MousePointerClick,
+  Plus,
   Search,
   TrendingUp,
 } from 'lucide-vue-next';
-import { formatDurationSecondsFa } from '~/core/statsUtils';
+import { calculateRatePercent, formatDurationSecondsFa } from '~/core/statsUtils';
 import type { FunnelStatsDto } from '~/domain/stats';
 
 definePageMeta({
@@ -138,9 +139,12 @@ function pct(part: number, total: number): number {
               >
                 <span class="text-foreground">{{ pl.label }}</span>
                 <span class="tabular-nums text-muted-foreground">
-                  <strong class="text-primary">{{ toPersianDigits(pl.intents) }}</strong> قصد اولیه
+                  <strong class="text-primary">{{ toPersianDigits(pl.intents) }}</strong> قصد
                   •
                   <strong class="text-accent">{{ toPersianDigits(pl.conversions) }}</strong> تبدیل
+                  <template v-if="pl.intents > 0">
+                    ({{ toPersianDigits(calculateRatePercent(pl.conversions, pl.intents, 0)) }}٪ تکمیل)
+                  </template>
                 </span>
               </div>
             </div>
@@ -254,6 +258,9 @@ function pct(part: number, total: number): number {
               <span class="text-muted-foreground">{{ formatDurationSecondsFa(item.avgEngagedSeconds) }}</span>
               <span class="rounded-md bg-accent/15 px-2 py-0.5 font-bold text-accent">
                 {{ toPersianDigits(item.conversions) }} تبدیل
+                <template v-if="item.views > 0">
+                  ({{ toPersianDigits(calculateRatePercent(item.conversions, item.views, 1)) }}٪)
+                </template>
               </span>
             </div>
           </NuxtLink>
@@ -327,10 +334,19 @@ function pct(part: number, total: number): number {
               <div
                 v-for="q in data.zeroResultQueries"
                 :key="q.query"
-                class="flex items-center justify-between rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs"
+                class="flex items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs"
               >
-                <span class="truncate font-bold text-destructive">{{ q.query }}</span>
-                <span class="shrink-0 font-bold tabular-nums text-destructive">{{ toPersianDigits(q.searchCount) }}</span>
+                <span class="min-w-0 flex-1 truncate font-bold text-destructive">{{ q.query }}</span>
+                <div class="flex shrink-0 items-center gap-2">
+                  <span class="font-bold tabular-nums text-destructive">{{ toPersianDigits(q.searchCount) }}</span>
+                  <NuxtLink
+                    :to="{ path: '/admin/posts/new', query: { title: q.query } }"
+                    class="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                  >
+                    <Plus class="h-3 w-3" />
+                    <span>نگارش مقاله</span>
+                  </NuxtLink>
+                </div>
               </div>
             </div>
           </div>

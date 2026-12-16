@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   aggregateJalaliContentTrend,
+  buildDailyTrafficAndConversionTrend,
+  calculateDeltaPercent,
+  calculateRatePercent,
   formatShortJalaliDayMonth,
   resolveStatsDateRange,
   shiftTehranDateKey,
@@ -55,15 +58,37 @@ describe('core/statsUtils', () => {
       }).success,
     ).toBe(true);
 
+    expect(calculateRatePercent(5, 200, 1)).toBe(2.5);
+    expect(calculateRatePercent(5, 0, 1)).toBe(0);
+    expect(calculateDeltaPercent(120, 100)).toBe(20);
+    expect(calculateDeltaPercent(80, 100)).toBe(-20);
+    expect(calculateDeltaPercent(10, 0)).toBeNull();
+
+    const dualTrend = buildDailyTrafficAndConversionTrend(
+      '2026-03-21',
+      '2026-03-23',
+      [{ viewDate: '2026-03-21', views: 10 }],
+      [{ viewDate: '2026-03-23', views: 5 }],
+      [{ eventDate: '2026-03-21', conversions: 2 }],
+    );
+    expect(dualTrend).toHaveLength(3);
+    expect(dualTrend[0]).toMatchObject({ dateKey: '2026-03-21', views: 10, conversions: 2 });
+    expect(dualTrend[1]).toMatchObject({ dateKey: '2026-03-22', views: 0, conversions: 0 });
+    expect(dualTrend[2]).toMatchObject({ dateKey: '2026-03-23', views: 5, conversions: 0 });
+
     expect(
       DashboardOverviewDtoSchema.safeParse({
         kpis: {
           totalPosts: 12,
           todayViews: 45,
+          yesterdayViews: 40,
+          viewsDeltaPercent: 13,
           todayPostViews: 30,
           todayPageViews: 15,
           totalViews: 1200,
           todayConversions: 4,
+          yesterdayConversions: 5,
+          conversionsDeltaPercent: -20,
           todayIntents: 6,
           monthAvgEngagedSeconds: 75,
           approvedComments: 20,
@@ -73,7 +98,7 @@ describe('core/statsUtils', () => {
         channelBreakdown: { google: 100, social: 20, direct: 30 },
         deviceBreakdown: { mobile: 110, desktop: 40 },
         pageBreakdown: [{ pageKey: 'home', label: 'صفحه اصلی', views: 50 }],
-        contentTrend: [{ key: '1405-01', label: 'فروردین ۱۴۰۵', count: 3 }],
+        trafficTrend: dualTrend,
         topPosts: { day: [], month: [], allTime: [] },
         pendingCommentsList: [
           {

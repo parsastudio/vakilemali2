@@ -27,10 +27,14 @@ export type AdminBadgesDto = z.infer<typeof AdminBadgesDtoSchema>;
 export const DashboardKpisDtoSchema = z.object({
   totalPosts: z.number().int().nonnegative(),
   todayViews: z.number().int().nonnegative(),
+  yesterdayViews: z.number().int().nonnegative(),
+  viewsDeltaPercent: z.number().nullable(),
   todayPostViews: z.number().int().nonnegative(),
   todayPageViews: z.number().int().nonnegative(),
   totalViews: z.number().int().nonnegative(),
   todayConversions: z.number().int().nonnegative(),
+  yesterdayConversions: z.number().int().nonnegative(),
+  conversionsDeltaPercent: z.number().nullable(),
   todayIntents: z.number().int().nonnegative(),
   monthAvgEngagedSeconds: z.number().int().nonnegative(),
   approvedComments: z.number().int().nonnegative(),
@@ -134,6 +138,14 @@ export const TopInquiryPostItemSchema = z.object({
   lowQualityInquiries: z.number().int().nonnegative(),
 });
 
+export const TrafficConversionPointSchema = z.object({
+  dateKey: z.string(),
+  jalaliLabel: z.string(),
+  views: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+});
+export type TrafficConversionPoint = z.infer<typeof TrafficConversionPointSchema>;
+
 export const PendingCommentStatItemSchema = z.object({
   id: z.number().int().positive(),
   postId: z.number().int().positive(),
@@ -150,7 +162,7 @@ export const DashboardOverviewDtoSchema = z.object({
   channelBreakdown: ChannelBreakdownDtoSchema,
   deviceBreakdown: DeviceBreakdownDtoSchema,
   pageBreakdown: z.array(PageBreakdownItemSchema),
-  contentTrend: z.array(ContentTrendPointSchema),
+  trafficTrend: z.array(TrafficConversionPointSchema),
   topPosts: z.object({
     day: z.array(TopPostStatItemSchema),
     month: z.array(TopPostStatItemSchema),

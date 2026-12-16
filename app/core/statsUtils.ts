@@ -6,7 +6,12 @@ import {
   jalaliToGregorianDateKey,
 } from '~/core/date';
 import { toPersianDigits } from '~/core/normalize';
-import type { ContentTrendPoint, StatsPeriod, TrafficTrendPoint } from '~/domain/stats';
+import type {
+  ContentTrendPoint,
+  StatsPeriod,
+  TrafficConversionPoint,
+  TrafficTrendPoint,
+} from '~/domain/stats';
 
 export interface ResolvedStatsRange {
   startDate: string;
@@ -147,4 +152,54 @@ export function formatDurationSecondsFa(totalSeconds: number): string {
     return `${toPersianDigits(minutes)} دقیقه`;
   }
   return `${toPersianDigits(minutes)} دقیقه و ${toPersianDigits(seconds)} ثانیه`;
+}
+
+export function calculateRatePercent(part: number, total: number, decimals = 1): number {
+  if (total <= 0 || part <= 0) return 0;
+  const factor = 10 ** decimals;
+  return Math.round((part / total) * 100 * factor) / factor;
+}
+
+export function calculateDeltaPercent(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+export function buildDailyTrafficAndConversionTrend(
+  startDateKey: string,
+  endDateKey: string,
+  primaryViewRows: ReadonlyArray<{ viewDate: string; views: number }>,
+  secondaryViewRows: ReadonlyArray<{ viewDate: string; views: number }>,
+  conversionRows: ReadonlyArray<{ eventDate: string; conversions: number }>,
+): TrafficConversionPoint[] {
+  const viewsByDate = new Map<string, number>();
+  for (const row of primaryViewRows) {
+    viewsByDate.set(row.viewDate, (viewsByDate.get(row.viewDate) ?? 0) + row.views);
+  }
+  for (const row of secondaryViewRows) {
+    viewsByDate.set(row.viewDate, (viewsByDate.get(row.viewDate) ?? 0) + row.views);
+  }
+
+  const conversionsByDate = new Map<string, number>();
+  for (const row of conversionRows) {
+    conversionsByDate.set(
+      row.eventDate,
+      (conversionsByDate.get(row.eventDate) ?? 0) + row.conversions,
+    );
+  }
+
+  const totalDays = Math.min(366, diffDateKeysInDays(startDateKey, endDateKey));
+  const points: TrafficConversionPoint[] = [];
+
+  for (let i = 0; i <= totalDays; i++) {
+    const dateKey = shiftTehranDateKey(startDateKey, i);
+    points.push({
+      dateKey,
+      jalaliLabel: formatShortJalaliDayMonth(dateKey),
+      views: viewsByDate.get(dateKey) ?? 0,
+      conversions: conversionsByDate.get(dateKey) ?? 0,
+    });
+  }
+
+  return points;
 }

@@ -66,8 +66,12 @@ let redirectTimer: ReturnType<typeof setTimeout> | null = null;
 
 function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   if (!detail) {
-    form.title = '';
-    form.slug = '';
+    const queryTitle =
+      isNewPost.value && typeof route.query.title === 'string'
+        ? route.query.title.trim()
+        : '';
+    form.title = queryTitle;
+    form.slug = queryTitle ? normalizeSlug(queryTitle, 60) : '';
     form.content = '';
     form.excerpt = '';
     form.thumbnail = '';

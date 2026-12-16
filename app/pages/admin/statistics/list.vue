@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, BarChart3, Calendar, Eye, TrendingUp } from 'lucide-vue-next';
-import { formatDurationSecondsFa } from '~/core/statsUtils';
+import { calculateRatePercent, formatDurationSecondsFa } from '~/core/statsUtils';
 import type { PeriodPostStatItem, PostChartSeriesDto, StatsListDto, StatsPeriod } from '~/domain/stats';
 
 definePageMeta({
@@ -39,6 +39,9 @@ const { data, status, error, refresh } = await useFetch<StatsListDto>('/api/admi
 });
 
 const isLoading = computed(() => status.value === 'pending');
+const periodEngagedReads = computed(
+  () => data.value?.posts.reduce((sum, item) => sum + item.engagedReads, 0) ?? 0,
+);
 
 function setPeriod(period: StatsPeriod): void {
   router.push({
@@ -165,7 +168,10 @@ async function fetchPostChart(postId: number): Promise<void> {
           {{ formatPersianNumber(data?.totalSiteViews ?? 0) }}
         </p>
         <p v-if="data" class="mt-3 text-xs text-primary-foreground/80 tabular-nums">
-          {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل • {{ toPersianDigits(data.totalIntents) }} قصد اولیه
+          {{ toPersianDigits(data.totalViews) }} مقاله • {{ toPersianDigits(data.totalPageViews) }} صفحات • {{ toPersianDigits(data.totalConversions) }} تبدیل ({{ toPersianDigits(calculateRatePercent(data.totalConversions, data.totalSiteViews, 1)) }}٪)
+        </p>
+        <p v-if="data && data.totalViews > 0" class="mt-1 text-[11px] text-primary-foreground/65 tabular-nums">
+          نرخ مطالعه واقعی مقالات: {{ toPersianDigits(calculateRatePercent(periodEngagedReads, data.totalViews, 0)) }}٪ • {{ toPersianDigits(data.totalIntents) }} قصد اولیه
         </p>
       </div>
     </div>
@@ -263,7 +269,12 @@ async function fetchPostChart(postId: number): Promise<void> {
                 {{ formatPersianNumber(post.periodViews) }}
               </td>
               <td class="p-4 text-center text-xs tabular-nums">
-                <p class="font-bold text-foreground">{{ toPersianDigits(post.engagedReads) }} خواندن</p>
+                <p class="font-bold text-foreground">
+                  {{ toPersianDigits(post.engagedReads) }} خواندن
+                  <span class="text-[11px] text-secondary">
+                    ({{ toPersianDigits(calculateRatePercent(post.engagedReads, post.periodViews, 0)) }}٪)
+                  </span>
+                </p>
                 <p class="text-muted-foreground">{{ formatDurationSecondsFa(post.avgEngagedSeconds) }}</p>
               </td>
               <td class="p-4 text-center text-xs font-bold tabular-nums">
@@ -278,9 +289,12 @@ async function fetchPostChart(postId: number): Promise<void> {
                     :class="post.conversions > 0 ? 'bg-accent/15 text-accent' : 'bg-surface-subtle text-muted-foreground'"
                   >
                     {{ toPersianDigits(post.conversions) }} تبدیل
+                    <template v-if="post.periodViews > 0 && post.conversions > 0">
+                      ({{ toPersianDigits(calculateRatePercent(post.conversions, post.periodViews, 1)) }}٪)
+                    </template>
                   </span>
                   <span v-if="post.intents > 0" class="text-[11px] text-muted-foreground">
-                    {{ toPersianDigits(post.intents) }} قصد اولیه
+                    {{ toPersianDigits(post.intents) }} قصد ({{ toPersianDigits(calculateRatePercent(post.conversions, post.intents, 0)) }}٪ تکمیل)
                   </span>
                 </div>
               </td>

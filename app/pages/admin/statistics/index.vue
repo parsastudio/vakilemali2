@@ -124,6 +124,7 @@ async function handlePendingCommentStatus(commentId: number, nextStatus: Comment
         <AdminStatKpiCard
           title="بازدید سایت امروز"
           :value="data.kpis.todayViews"
+          :delta-percent="data.kpis.viewsDeltaPercent"
           :subtitle="`${toPersianDigits(data.kpis.todayPostViews)} مقاله • ${toPersianDigits(data.kpis.todayPageViews)} صفحه (کل: ${formatPersianNumber(data.kpis.totalViews)})`"
           to="/admin/statistics/list"
         >
@@ -135,6 +136,7 @@ async function handlePendingCommentStatus(commentId: number, nextStatus: Comment
         <AdminStatKpiCard
           title="کلیک تبدیل امروز (CTA)"
           :value="data.kpis.todayConversions"
+          :delta-percent="data.kpis.conversionsDeltaPercent"
           :subtitle="`${toPersianDigits(data.kpis.todayIntents)} قصد اولیه • مطالعه ماه: ${formatDurationSecondsFa(data.kpis.monthAvgEngagedSeconds)}`"
           to="/admin/statistics/funnel"
         >
@@ -238,9 +240,12 @@ async function handlePendingCommentStatus(commentId: number, nextStatus: Comment
       </div>
 
       <div class="col-span-12 rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-7">
-        <h2 class="mb-4 text-lg font-bold text-primary">روند تولید محتوا از ابتدا</h2>
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-primary">روند بازدید و تبدیل ۳۰ روز اخیر</h2>
+          <span class="text-xs font-medium text-muted-foreground">مقایسه ترافیک روزانه با کلیک CTA</span>
+        </div>
         <ClientOnly>
-          <AdminContentTrendChart :points="data.contentTrend" />
+          <AdminTrafficConversionChart :points="data.trafficTrend" />
           <template #fallback>
             <div class="h-72 w-full animate-pulse rounded-xl bg-muted" />
           </template>
