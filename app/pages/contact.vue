@@ -3,10 +3,8 @@ import { useClipboard } from '@vueuse/core';
 import {
   CheckCircle2,
   Copy,
-  Loader2,
   MapPin,
   Phone,
-  Send,
 } from 'lucide-vue-next';
 import {
   buildEitaaHref,
@@ -16,7 +14,6 @@ import {
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
 import {
-  CONTACT_SUBJECT_LABELS,
   ContactSubjectSchema,
   type ContactSubject,
 } from '~/domain/contact';
@@ -36,49 +33,20 @@ function resolveInitialSubject(raw: unknown): ContactSubject {
   return parsed.success ? parsed.data : 'other';
 }
 
-const form = reactive<{
-  name: string;
-  phone: string;
-  subject: ContactSubject;
-  message: string;
-}>({
-  name: '',
-  phone: '',
-  subject: resolveInitialSubject(route.query.subject),
-  message: '',
-});
-
-watch(
-  () => route.query.subject,
-  (next) => {
-    const parsed = ContactSubjectSchema.safeParse(next);
-    if (parsed.success) {
-      form.subject = parsed.data;
-    }
-  },
-);
+const initialSubject = computed(() => resolveInitialSubject(route.query.subject));
 
 const { copy: copyOfficeAddress, copied: isCopied } = useClipboard({ copiedDuring: 2000 });
 const inquiry = useContactInquiry();
 const analytics = useAnalytics();
 const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
-const subjectOptions = (Object.entries(CONTACT_SUBJECT_LABELS) as Array<[ContactSubject, string]>).map(
-  ([value, label]) => ({ value, label }),
-);
 
-async function handleSubmit(): Promise<void> {
-  const ok = await inquiry.submitInquiry({
-    name: form.name,
-    phone: form.phone,
-    subject: form.subject,
-    message: form.message,
-  });
-  if (ok) {
-    form.name = '';
-    form.phone = '';
-    form.subject = 'other';
-    form.message = '';
-  }
+async function handleSubmit(payload: {
+  name: string;
+  phone: string;
+  subject: ContactSubject;
+  message: string;
+}): Promise<void> {
+  await inquiry.submitInquiry(payload);
 }
 
 function copyAddress(): void {
@@ -152,29 +120,16 @@ function copyAddress(): void {
                   <span dir="ltr" class="font-bold tabular-nums text-primary">{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
                 </a>
 
-                <div class="grid grid-cols-2 gap-3">
-                  <a
-                    :href="whatsappHref"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
-                    @click="analytics.trackCta('whatsapp', 'contact_page')"
-                  >
-                    <UiWhatsappIcon class="h-4 w-4 text-secondary" />
-                    <span>واتساپ</span>
-                  </a>
-
-                  <a
-                    :href="buildEitaaHref(config.public.eitaaId)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
-                    @click="analytics.trackCta('eitaa', 'contact_page')"
-                  >
-                    <UiEitaaIcon class="h-4 w-4 text-accent" />
-                    <span>پیام‌رسان ایتا</span>
-                  </a>
-                </div>
+                <CtaMessengerActions
+                  :phone-number="config.public.lawyerPhone"
+                  :eitaa-id="config.public.eitaaId"
+                  placement="contact_page"
+                  layout="grid-compact"
+                  tone="secondary-pair"
+                  eitaa-label="پیام‌رسان ایتا"
+                  whatsapp-label="واتساپ"
+                  @track-cta="analytics.trackCta"
+                />
               </div>
             </div>
 
@@ -213,109 +168,17 @@ function copyAddress(): void {
                 </p>
               </div>
 
-              <div
-                v-if="inquiry.isSuccess.value"
-                class="flex flex-col items-center justify-center py-10 text-center"
-              >
-                <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-surface text-success">
-                  <CheckCircle2 class="h-8 w-8" />
-                </div>
-                <h3 class="mb-2 text-xl font-bold text-primary">درخواست شما ثبت شد</h3>
-                <p class="mb-6 max-w-sm text-sm leading-7 text-muted-foreground">
-                  {{ inquiry.successMessage.value }}
-                </p>
-                <button
-                  type="button"
-                  class="rounded-lg border border-border bg-surface-subtle px-5 py-2.5 text-sm font-bold text-primary hover:border-primary"
-                  @click="inquiry.reset"
-                >
-                  ارسال درخواست جدید
-                </button>
-              </div>
-
-              <form v-else class="space-y-5" @submit.prevent="handleSubmit">
-                <div
-                  v-if="inquiry.errorMessage.value"
-                  role="alert"
-                  class="rounded-xl border border-destructive-border bg-destructive-surface p-4 text-sm font-bold text-destructive"
-                >
-                  {{ inquiry.errorMessage.value }}
-                </div>
-
-                <div class="grid gap-5 md:grid-cols-2">
-                  <div class="space-y-2">
-                    <label for="contact-name" class="block text-xs font-bold text-primary">
-                      نام و نام خانوادگی *
-                    </label>
-                    <input
-                      id="contact-name"
-                      v-model="form.name"
-                      type="text"
-                      required
-                      :disabled="inquiry.isSubmitting.value"
-                      placeholder="مثال: رضا علوی"
-                      class="h-12 w-full rounded-lg border border-input-border bg-input-bg px-4 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                  </div>
-
-                  <div class="space-y-2">
-                    <label for="contact-phone" class="block text-xs font-bold text-primary">
-                      شماره تماس *
-                    </label>
-                    <input
-                      id="contact-phone"
-                      v-model="form.phone"
-                      type="tel"
-                      dir="ltr"
-                      required
-                      :disabled="inquiry.isSubmitting.value"
-                      placeholder="09123456789"
-                      class="h-12 w-full rounded-lg border border-input-border bg-input-bg px-4 text-left text-sm text-foreground outline-none focus:border-primary"
-                    >
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <label for="contact-subject" class="block text-xs font-bold text-primary">
-                    موضوع پرونده
-                  </label>
-                  <UiAppSelect
-                    id="contact-subject"
-                    v-model="form.subject"
-                    :options="subjectOptions"
-                    :disabled="inquiry.isSubmitting.value"
-                  />
-                </div>
-
-                <div class="space-y-2">
-                  <label for="contact-message" class="block text-xs font-bold text-primary">
-                    شرح مختصر موضوع *
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    v-model="form.message"
-                    rows="4"
-                    required
-                    :disabled="inquiry.isSubmitting.value"
-                    placeholder="توضیح کوتاهی درباره موضوع حقوقی خود بنویسید..."
-                    class="w-full rounded-lg border border-input-border bg-input-bg p-4 text-sm text-foreground outline-none focus:border-primary"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  :disabled="inquiry.isSubmitting.value"
-                  class="flex h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light disabled:opacity-60"
-                >
-                  <Loader2 v-if="inquiry.isSubmitting.value" class="h-4 w-4 animate-spin" />
-                  <Send v-else class="h-4 w-4" />
-                  <span>{{ inquiry.isSubmitting.value ? 'در حال ثبت...' : 'ثبت درخواست مشاوره' }}</span>
-                </button>
-
-                <p class="text-center text-[11px] text-muted-foreground">
-                  ثبت درخواست در سایت به معنای تعهد مالی نیست؛ هماهنگی اولیه پیش از هر اقدام انجام می‌شود.
-                </p>
-              </form>
+              <CtaInquiryForm
+                id-prefix="contact"
+                variant="page"
+                :default-subject="initialSubject"
+                :is-submitting="inquiry.isSubmitting.value"
+                :is-success="inquiry.isSuccess.value"
+                :success-message="inquiry.successMessage.value"
+                :error-message="inquiry.errorMessage.value"
+                @submit="handleSubmit"
+                @reset-form="inquiry.reset"
+              />
             </div>
           </div>
         </div>

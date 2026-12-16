@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import { FileText, Phone } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildPhoneHref,
-  buildWhatsappHref,
-  formatPhoneDisplay,
-  getCategoryCtaCopy,
-} from '~/core/ctaContent';
+import { FileText } from 'lucide-vue-next';
+import { getCategoryCtaCopy } from '~/core/ctaContent';
 import type { TocItem } from '~/core/htmlProcessor';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
@@ -32,18 +26,7 @@ const emit = defineEmits<{
   trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
-const showPhoneNumber = ref(false);
-
-function revealPhone(): void {
-  if (!showPhoneNumber.value) {
-    showPhoneNumber.value = true;
-    emit('trackIntent', 'phone_reveal', 'article_sidebar');
-  }
-}
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
-const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
@@ -78,29 +61,15 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
       </div>
 
       <div class="space-y-2">
-        <div class="grid grid-cols-2 gap-2">
-          <a
-            :href="eitaaHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-            @click="emit('trackCta', 'eitaa', 'article_sidebar')"
-          >
-            <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
-            <span>ایتا</span>
-          </a>
-
-          <a
-            :href="whatsappHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary transition-colors hover:border-primary"
-            @click="emit('trackCta', 'whatsapp', 'article_sidebar')"
-          >
-            <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
-            <span>واتساپ</span>
-          </a>
-        </div>
+        <CtaMessengerActions
+          :phone-number="phoneNumber"
+          :eitaa-id="eitaaId"
+          placement="article_sidebar"
+          layout="grid-compact"
+          eitaa-label="ایتا"
+          whatsapp-label="واتساپ"
+          @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+        />
 
         <button
           type="button"
@@ -113,28 +82,15 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
       </div>
 
       <div class="border-t border-border pt-2.5 text-center">
-        <button
-          v-if="!showPhoneNumber"
-          type="button"
-          class="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:text-primary"
-          @click="revealPhone"
-        >
-          <Phone class="h-3 w-3 text-accent" />
-          <span>شماره رزرو وقت دفتر (ساعات اداری)</span>
-        </button>
-
-        <div v-else class="space-y-0.5">
-          <a
-            :href="phoneHref"
-            dir="ltr"
-            class="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums text-primary hover:text-accent-text"
-            @click="emit('trackCta', 'phone', 'article_sidebar')"
-          >
-            <Phone class="h-3 w-3 text-accent" />
-            <span>{{ formatPhoneDisplay(phoneNumber) }}</span>
-          </a>
-          <p class="text-[10px] text-muted-foreground">صرفاً جهت هماهنگی وقت مشاوره</p>
-        </div>
+        <CtaPhoneRevealButton
+          :phone-number="phoneNumber"
+          placement="article_sidebar"
+          label="شماره رزرو وقت دفتر (ساعات اداری)"
+          note="صرفاً جهت هماهنگی وقت مشاوره"
+          compact
+          @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+          @track-intent="(action, placement) => emit('trackIntent', action, placement)"
+        />
       </div>
     </div>
   </aside>

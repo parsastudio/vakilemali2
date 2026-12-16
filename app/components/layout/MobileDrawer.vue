@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke, useScrollLock } from '@vueuse/core';
-import { FileText, Phone, X } from 'lucide-vue-next';
-import { buildPhoneHref, formatPhoneDisplay, PUBLIC_NAV_LINKS } from '~/core/ctaContent';
+import { FileText, X } from 'lucide-vue-next';
+import { PUBLIC_NAV_LINKS } from '~/core/ctaContent';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 
 const props = defineProps<{
@@ -15,17 +15,7 @@ const emit = defineEmits<{
   trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
-const showPhoneNumber = ref(false);
-
-function revealPhone(): void {
-  if (!showPhoneNumber.value) {
-    showPhoneNumber.value = true;
-    emit('trackIntent', 'phone_reveal', 'mobile_drawer');
-  }
-}
-
 function handleClose(): void {
-  showPhoneNumber.value = false;
   emit('close');
 }
 
@@ -90,26 +80,13 @@ onKeyStroke('Escape', () => {
           </NuxtLink>
 
           <div class="text-center">
-            <button
-              v-if="!showPhoneNumber"
-              type="button"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary"
-              @click="revealPhone"
-            >
-              <Phone class="h-3.5 w-3.5 text-accent" />
-              <span>شماره رزرو وقت دفتر (ساعات اداری)</span>
-            </button>
-
-            <a
-              v-else
-              :href="buildPhoneHref(lawyerPhone)"
-              dir="ltr"
-              class="inline-flex items-center gap-1.5 text-sm font-bold tabular-nums text-primary"
-              @click="emit('trackCta', 'phone', 'mobile_drawer')"
-            >
-              <Phone class="h-3.5 w-3.5 text-accent" />
-              <span>{{ formatPhoneDisplay(lawyerPhone) }}</span>
-            </a>
+            <CtaPhoneRevealButton
+              :phone-number="lawyerPhone"
+              placement="mobile_drawer"
+              label="شماره رزرو وقت دفتر (ساعات اداری)"
+              @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+              @track-intent="(action, placement) => emit('trackIntent', action, placement)"
+            />
           </div>
         </div>
       </nav>

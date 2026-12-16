@@ -20,14 +20,6 @@ import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
 const practiceYears = getPracticeYears();
-const showHeroPhone = ref(false);
-
-function revealHeroPhone(): void {
-  if (!showHeroPhone.value) {
-    showHeroPhone.value = true;
-    analytics.trackCtaIntent('phone_reveal', 'about_hero');
-  }
-}
 
 usePageSeo({
   title: 'درباره موسسه حقوقی وکیل مالی | به سرپرستی مرضیه توانگر',
@@ -86,26 +78,13 @@ const specialties = [
             </div>
 
             <div>
-              <button
-                v-if="!showHeroPhone"
-                type="button"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                @click="revealHeroPhone"
-              >
-                <Phone class="h-3.5 w-3.5 text-accent" />
-                <span>هماهنگی تلفنی وقت مشاوره (ساعات اداری)</span>
-              </button>
-
-              <a
-                v-else
-                :href="buildPhoneHref(config.public.lawyerPhone)"
-                dir="ltr"
-                class="inline-flex items-center gap-2 text-sm font-bold tabular-nums text-primary hover:text-accent-text"
-                @click="analytics.trackCta('phone', 'about_hero')"
-              >
-                <Phone class="h-4 w-4 text-accent" />
-                <span>{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
-              </a>
+              <CtaPhoneRevealButton
+                :phone-number="config.public.lawyerPhone"
+                placement="about_hero"
+                label="هماهنگی تلفنی وقت مشاوره (ساعات اداری)"
+                @track-cta="analytics.trackCta"
+                @track-intent="analytics.trackCtaIntent"
+              />
             </div>
           </div>
         </div>

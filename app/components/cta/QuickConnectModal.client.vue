@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, FileText, Phone, X } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildPhoneHref,
-  buildWhatsappHref,
-  formatPhoneDisplay,
-} from '~/core/ctaContent';
+import { ArrowLeft, FileText, X } from 'lucide-vue-next';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
@@ -29,21 +23,7 @@ const emit = defineEmits<{
   trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
-const showPhoneNumber = ref(false);
-
-function revealPhone(): void {
-  if (!showPhoneNumber.value) {
-    showPhoneNumber.value = true;
-    emit('trackIntent', 'phone_reveal', 'header');
-  }
-}
-
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
-const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
-
 function handleClose(): void {
-  showPhoneNumber.value = false;
   emit('close');
 }
 </script>
@@ -92,29 +72,12 @@ function handleClose(): void {
         {{ ctaCopy.scopeNote }}
       </p>
 
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <a
-          :href="eitaaHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-          @click="emit('trackCta', 'eitaa', 'header')"
-        >
-          <UiEitaaIcon class="h-4 w-4 text-accent" />
-          <span>ارسال مدرک یا ویس در ایتا</span>
-        </a>
-
-        <a
-          :href="whatsappHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 rounded-xl border border-primary/35 bg-surface-subtle px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
-          @click="emit('trackCta', 'whatsapp', 'header')"
-        >
-          <UiWhatsappIcon class="h-4 w-4 text-secondary" />
-          <span>ارسال در واتساپ</span>
-        </a>
-      </div>
+      <CtaMessengerActions
+        :phone-number="phoneNumber"
+        :eitaa-id="eitaaId"
+        placement="header"
+        @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+      />
 
       <NuxtLink
         to="/contact"
@@ -129,30 +92,15 @@ function handleClose(): void {
       </NuxtLink>
 
       <div class="border-t border-border pt-3 text-center">
-        <button
-          v-if="!showPhoneNumber"
-          type="button"
-          class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-          @click="revealPhone"
-        >
-          <Phone class="h-3.5 w-3.5 text-accent" />
-          <span>شماره هماهنگی دفتر و رزرو وقت (ساعات اداری)</span>
-        </button>
-
-        <div v-else class="space-y-1 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5">
-          <a
-            :href="phoneHref"
-            dir="ltr"
-            class="inline-flex items-center gap-1.5 text-sm font-bold tabular-nums text-primary hover:text-accent-text"
-            @click="emit('trackCta', 'phone', 'header')"
-          >
-            <Phone class="h-3.5 w-3.5 text-accent" />
-            <span>{{ formatPhoneDisplay(phoneNumber) }}</span>
-          </a>
-          <p class="text-[11px] text-muted-foreground">
-            شنبه تا چهارشنبه ۹:۳۰ تا ۱۷:۳۰ — صرفاً جهت رزرو وقت مشاوره (بدون مشاوره رایگان تلفنی)
-          </p>
-        </div>
+        <CtaPhoneRevealButton
+          :phone-number="phoneNumber"
+          placement="header"
+          variant="box"
+          label="شماره هماهنگی دفتر و رزرو وقت (ساعات اداری)"
+          note="شنبه تا چهارشنبه ۹:۳۰ تا ۱۷:۳۰ — صرفاً جهت رزرو وقت مشاوره (بدون مشاوره رایگان تلفنی)"
+          @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+          @track-intent="(action, placement) => emit('trackIntent', action, placement)"
+        />
       </div>
     </div>
   </UiAppModal>

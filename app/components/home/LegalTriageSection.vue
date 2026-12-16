@@ -6,14 +6,10 @@ import {
   Phone,
   ShieldAlert,
 } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildWhatsappHref,
-  LEGAL_SERVICES,
-} from '~/core/ctaContent';
+import { LEGAL_SERVICES } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 
-const props = defineProps<{
+defineProps<{
   phoneNumber: string;
   eitaaId: string;
 }>();
@@ -27,9 +23,6 @@ const selectedSlug = ref(LEGAL_SERVICES[0]!.slug);
 const activeService = computed(
   () => LEGAL_SERVICES.find((item) => item.slug === selectedSlug.value) ?? LEGAL_SERVICES[0]!,
 );
-
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
@@ -137,27 +130,16 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
               <span>ثبت درخواست بررسی این موضوع</span>
             </NuxtLink>
 
-            <a
-              :href="eitaaHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-xs font-bold text-primary transition-colors hover:border-primary sm:text-sm"
-              @click="emit('trackCta', 'eitaa', 'home_hero')"
-            >
-              <UiEitaaIcon class="h-4 w-4 text-accent" />
-              <span>ارسال مدارک در ایتا</span>
-            </a>
-
-            <a
-              :href="whatsappHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-xs font-bold text-primary transition-colors hover:border-primary sm:text-sm"
-              @click="emit('trackCta', 'whatsapp', 'home_hero')"
-            >
-              <UiWhatsappIcon class="h-4 w-4 text-secondary" />
-              <span>واتساپ</span>
-            </a>
+            <CtaMessengerActions
+              :phone-number="phoneNumber"
+              :eitaa-id="eitaaId"
+              placement="home_hero"
+              layout="inline"
+              tone="secondary-pair"
+              eitaa-label="ارسال مدارک در ایتا"
+              whatsapp-label="واتساپ"
+              @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+            />
           </div>
 
           <div class="pt-1">

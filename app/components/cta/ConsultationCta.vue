@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import { CheckCircle2, FileText, Phone } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildPhoneHref,
-  buildWhatsappHref,
-  formatPhoneDisplay,
-  getCategoryCtaCopy,
-} from '~/core/ctaContent';
+import { CheckCircle2, FileText } from 'lucide-vue-next';
+import { getCategoryCtaCopy } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
@@ -35,14 +29,6 @@ const emit = defineEmits<{
   trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
 
-const showPhoneNumber = ref(false);
-
-function revealPhone(): void {
-  if (!showPhoneNumber.value) {
-    showPhoneNumber.value = true;
-    emit('trackIntent', 'phone_reveal', props.placement);
-  }
-}
 const practiceYears = getPracticeYears();
 const resolvedLawyerTitle = computed(
   () =>
@@ -50,9 +36,6 @@ const resolvedLawyerTitle = computed(
     `وکیل پایه یک دادگستری • ${toPersianDigits(practiceYears)} سال سابقه (از ${toPersianDigits(BAR_ADMISSION_JALALI_YEAR)})`,
 );
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
-const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
@@ -97,29 +80,13 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
           {{ copy.scopeNote }}
         </p>
 
-        <div class="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
-          <a
-            :href="eitaaHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-            @click="emit('trackCta', 'eitaa', placement)"
-          >
-            <UiEitaaIcon class="h-4 w-4 text-accent" />
-            <span>ارسال مدرک یا ویس در ایتا</span>
-          </a>
-
-          <a
-            :href="whatsappHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/35 bg-surface-subtle px-5 py-3 text-sm font-bold text-primary transition-colors hover:border-primary"
-            @click="emit('trackCta', 'whatsapp', placement)"
-          >
-            <UiWhatsappIcon class="h-4 w-4 text-secondary" />
-            <span>ارسال در واتساپ</span>
-          </a>
-        </div>
+        <CtaMessengerActions
+          :phone-number="phoneNumber"
+          :eitaa-id="eitaaId"
+          :placement="placement"
+          class="pt-1"
+          @track-cta="(channel, p) => emit('trackCta', channel, p)"
+        />
 
         <div class="flex flex-wrap items-center gap-2.5 pt-1">
           <button
@@ -131,33 +98,15 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
             <span>ثبت رسمی خلاصه پرونده (فرم)</span>
           </button>
 
-          <button
-            v-if="!showPhoneNumber"
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-            @click="revealPhone"
-          >
-            <Phone class="h-3.5 w-3.5 text-accent" />
-            <span>تماس جهت رزرو وقت مشاوره</span>
-          </button>
-        </div>
-
-        <div
-          v-if="showPhoneNumber"
-          class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-xs"
-        >
-          <a
-            :href="phoneHref"
-            dir="ltr"
-            class="inline-flex items-center gap-1.5 font-bold tabular-nums text-primary hover:text-accent-text"
-            @click="emit('trackCta', 'phone', placement)"
-          >
-            <Phone class="h-3.5 w-3.5 text-accent" />
-            <span>{{ formatPhoneDisplay(phoneNumber) }}</span>
-          </a>
-          <span class="text-[11px] text-muted-foreground">
-            شنبه تا چهارشنبه ۹:۳۰ تا ۱۷:۳۰ — صرفاً جهت رزرو وقت مشاوره (بدون مشاوره رایگان تلفنی)
-          </span>
+          <CtaPhoneRevealButton
+            :phone-number="phoneNumber"
+            :placement="placement"
+            variant="pill"
+            label="تماس جهت رزرو وقت مشاوره"
+            note="شنبه تا چهارشنبه ۹:۳۰ تا ۱۷:۳۰ — صرفاً جهت رزرو وقت مشاوره (بدون مشاوره رایگان تلفنی)"
+            @track-cta="(channel, p) => emit('trackCta', channel, p)"
+            @track-intent="(action, p) => emit('trackIntent', action, p)"
+          />
         </div>
       </div>
     </div>

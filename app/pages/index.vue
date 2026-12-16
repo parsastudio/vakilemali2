@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, Phone } from 'lucide-vue-next';
-import {
-  buildEitaaHref,
-  buildPhoneHref,
-  buildWhatsappHref,
-  formatPhoneDisplay,
-} from '~/core/ctaContent';
+import { ArrowLeft } from 'lucide-vue-next';
+import { buildEitaaHref, buildWhatsappHref } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { HomePostsDto } from '~/domain/post';
 
@@ -19,23 +14,6 @@ usePageSeo({
   pathname: '/',
   includeLegalServiceSchema: true,
 });
-
-const showHeroPhone = ref(false);
-const showBottomPhone = ref(false);
-
-function revealHeroPhone(): void {
-  if (!showHeroPhone.value) {
-    showHeroPhone.value = true;
-    analytics.trackCtaIntent('phone_reveal', 'home_hero');
-  }
-}
-
-function revealBottomPhone(): void {
-  if (!showBottomPhone.value) {
-    showBottomPhone.value = true;
-    analytics.trackCtaIntent('phone_reveal', 'home_bottom');
-  }
-}
 
 const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/posts/home', {
   key: 'home-posts',
@@ -90,26 +68,12 @@ const practiceYears = getPracticeYears();
             </div>
 
             <div class="mt-4">
-              <button
-                v-if="!showHeroPhone"
-                type="button"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                @click="revealHeroPhone"
-              >
-                <Phone class="h-3.5 w-3.5 text-accent" />
-                <span>تماس جهت رزرو وقت مشاوره (ساعات اداری)</span>
-              </button>
-
-              <a
-                v-else
-                :href="buildPhoneHref(config.public.lawyerPhone)"
-                dir="ltr"
-                class="inline-flex items-center gap-2 text-sm font-bold tabular-nums text-primary hover:text-accent-text"
-                @click="analytics.trackCta('phone', 'home_hero')"
-              >
-                <Phone class="h-4 w-4 text-accent" />
-                <span>{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
-              </a>
+              <CtaPhoneRevealButton
+                :phone-number="config.public.lawyerPhone"
+                placement="home_hero"
+                @track-cta="analytics.trackCta"
+                @track-intent="analytics.trackCtaIntent"
+              />
             </div>
 
             <div class="mt-10 grid grid-cols-1 gap-6 border-t border-border pt-7 sm:grid-cols-3">
@@ -240,26 +204,14 @@ const practiceYears = getPracticeYears();
             </div>
 
             <div class="text-center">
-              <button
-                v-if="!showBottomPhone"
-                type="button"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-primary-foreground/80 hover:text-primary-foreground"
-                @click="revealBottomPhone"
-              >
-                <Phone class="h-3.5 w-3.5 text-accent" />
-                <span>هماهنگی تلفنی وقت مشاوره (نمایش شماره)</span>
-              </button>
-
-              <a
-                v-else
-                :href="buildPhoneHref(config.public.lawyerPhone)"
-                dir="ltr"
-                class="inline-flex items-center gap-1.5 text-sm font-bold tabular-nums text-accent"
-                @click="analytics.trackCta('phone', 'home_bottom')"
-              >
-                <Phone class="h-3.5 w-3.5" />
-                <span>{{ formatPhoneDisplay(config.public.lawyerPhone) }}</span>
-              </a>
+              <CtaPhoneRevealButton
+                :phone-number="config.public.lawyerPhone"
+                placement="home_bottom"
+                variant="dark"
+                label="هماهنگی تلفنی وقت مشاوره (نمایش شماره)"
+                @track-cta="analytics.trackCta"
+                @track-intent="analytics.trackCtaIntent"
+              />
             </div>
           </div>
         </div>

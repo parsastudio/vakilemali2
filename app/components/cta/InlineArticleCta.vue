@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { ArrowLeft, FileSearch, FileText } from 'lucide-vue-next';
-import { buildEitaaHref, buildWhatsappHref } from '~/core/ctaContent';
+import { FileSearch, FileText } from 'lucide-vue-next';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-const props = defineProps<{
+defineProps<{
   ctaCopy: ResolvedCtaCopy;
   phoneNumber: string;
   eitaaId: string;
@@ -14,9 +13,6 @@ const emit = defineEmits<{
   openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
 }>();
-
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
@@ -37,30 +33,15 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
       {{ ctaCopy.inlineSub }}
     </p>
 
-    <div class="mt-4 flex flex-wrap items-center gap-2.5">
-      <a
-        :href="eitaaHref"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-        @click="emit('trackCta', 'eitaa', 'article_inline')"
-      >
-        <UiEitaaIcon class="h-4 w-4 text-accent" />
-        <span>ارسال مدرک یا ویس در ایتا</span>
-        <ArrowLeft class="h-3.5 w-3.5" />
-      </a>
-
-      <a
-        :href="whatsappHref"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-surface px-4 text-xs font-bold text-primary transition-colors hover:border-primary"
-        @click="emit('trackCta', 'whatsapp', 'article_inline')"
-      >
-        <UiWhatsappIcon class="h-4 w-4 text-secondary" />
-        <span>ارسال در واتساپ</span>
-      </a>
-
+    <CtaMessengerActions
+      :phone-number="phoneNumber"
+      :eitaa-id="eitaaId"
+      placement="article_inline"
+      layout="inline"
+      show-arrow-on-eitaa
+      class="mt-4"
+      @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+    >
       <button
         type="button"
         class="inline-flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
@@ -69,6 +50,6 @@ const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
         <FileText class="h-3.5 w-3.5 text-accent" />
         <span>یا ثبت رسمی فرم پرونده</span>
       </button>
-    </div>
+    </CtaMessengerActions>
   </aside>
 </template>

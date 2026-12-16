@@ -109,8 +109,8 @@ const formattedDate = computed(() =>
     class="group flex flex-row items-start gap-3.5 rounded-xl border border-border bg-surface p-3 transition-colors hover:border-primary/40 sm:flex-col sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
   >
     <div
-      class="relative shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle transition-colors group-hover:border-primary/40 sm:w-full sm:rounded-xl"
-      :class="variant === 'compact' ? 'aspect-[4/3] w-24 sm:aspect-[16/10]' : 'aspect-[4/3] w-28 sm:aspect-[16/10]'"
+      class="relative aspect-[4/3] shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle transition-colors group-hover:border-primary/40 sm:aspect-[16/10] sm:w-full sm:rounded-xl"
+      :class="variant === 'compact' ? 'w-24' : 'w-28'"
     >
       <UiAppImage
         :src="post.thumbnail"
@@ -136,12 +136,8 @@ const formattedDate = computed(() =>
       </div>
 
       <h3
-        class="font-bold leading-relaxed text-foreground transition-colors group-hover:text-primary"
-        :class="
-          variant === 'compact'
-            ? 'line-clamp-3 text-sm sm:line-clamp-2 sm:text-[14px]'
-            : 'line-clamp-3 text-sm sm:line-clamp-2 sm:text-[15px]'
-        "
+        class="line-clamp-3 text-sm font-bold leading-relaxed text-foreground transition-colors group-hover:text-primary sm:line-clamp-2"
+        :class="variant === 'compact' ? 'sm:text-[14px]' : 'sm:text-[15px]'"
       >
         {{ post.title }}
       </h3>

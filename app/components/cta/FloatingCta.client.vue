@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useIntervalFn, useWindowScroll } from '@vueuse/core';
 import { X } from 'lucide-vue-next';
-import { buildEitaaHref, buildWhatsappHref, getCategoryCtaCopy } from '~/core/ctaContent';
+import { getCategoryCtaCopy } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
@@ -36,8 +36,6 @@ const activeSeconds = ref(0);
 const isClosed = ref(false);
 
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
-const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 const isHiddenRoute = computed(() =>
   HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)),
 );
@@ -84,29 +82,15 @@ const { pause: pauseDwell } = useIntervalFn(() => {
         </p>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5">
-        <a
-          :href="eitaaHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-          @click="emit('trackCta', 'eitaa', 'floating_cta')"
-        >
-          <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
-          <span>ایتا</span>
-        </a>
-
-        <a
-          :href="whatsappHref"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-surface-subtle px-2.5 py-2 text-xs font-bold text-primary transition-colors hover:border-primary"
-          @click="emit('trackCta', 'whatsapp', 'floating_cta')"
-        >
-          <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
-          <span>واتساپ</span>
-        </a>
-
+      <CtaMessengerActions
+        :phone-number="phoneNumber"
+        :eitaa-id="eitaaId"
+        placement="floating_cta"
+        layout="inline-compact"
+        eitaa-label="ایتا"
+        whatsapp-label="واتساپ"
+        @track-cta="(channel, placement) => emit('trackCta', channel, placement)"
+      >
         <button
           type="button"
           aria-label="بستن"
@@ -115,7 +99,7 @@ const { pause: pauseDwell } = useIntervalFn(() => {
         >
           <X class="h-4 w-4" />
         </button>
-      </div>
+      </CtaMessengerActions>
     </div>
   </div>
 </template>
