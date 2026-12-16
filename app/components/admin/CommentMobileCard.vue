@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { Pencil, Reply, Trash2 } from 'lucide-vue-next';
+import { CheckCircle, Clock, Loader2, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META } from '~/core/adminMeta';
-import type { AdminCommentItemDto } from '~/domain/commentAdmin';
+import type { AdminCommentItemDto, CommentStatus } from '~/domain/commentAdmin';
 
-const props = defineProps<{
-  comment: AdminCommentItemDto;
-  selected: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    comment: AdminCommentItemDto;
+    selected: boolean;
+    isUpdating?: boolean;
+  }>(),
+  {
+    isUpdating: false,
+  },
+);
 
 const emit = defineEmits<{
   toggleSelect: [id: number, shiftKey: boolean];
   reply: [comment: AdminCommentItemDto];
   edit: [comment: AdminCommentItemDto];
   delete: [id: number];
+  changeStatus: [id: number, status: CommentStatus];
 }>();
+
+const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
 
 function handleCheckboxClick(e: MouseEvent): void {
   if (e.shiftKey && typeof window !== 'undefined') {
@@ -61,13 +70,52 @@ function handleCheckboxClick(e: MouseEvent): void {
 
     <p class="text-sm leading-relaxed text-foreground/90">{{ comment.content }}</p>
 
-    <div class="flex items-center justify-between text-xs">
+    <div class="flex items-center justify-between gap-2 text-xs">
       <NuxtLink :to="`/${comment.postSlug}`" class="max-w-[60%] truncate font-bold text-primary-light">
         {{ comment.postTitle }}
       </NuxtLink>
-      <span class="rounded-md bg-surface-subtle px-2 py-0.5 font-bold text-muted-foreground">
-        {{ COMMENT_STATUS_META[comment.status].label }}
+      <span
+        class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
+        :class="statusMeta.classes"
+      >
+        <Loader2 v-if="isUpdating" class="h-3 w-3 animate-spin" />
+        <span>{{ statusMeta.label }}</span>
       </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5 text-xs">
+      <button
+        v-if="comment.status !== 'approved'"
+        type="button"
+        :disabled="isUpdating"
+        class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1 font-bold text-success disabled:opacity-50"
+        @click="emit('changeStatus', comment.id, 'approved')"
+      >
+        <CheckCircle class="h-3.5 w-3.5" />
+        <span>تایید</span>
+      </button>
+
+      <button
+        v-if="comment.status !== 'pending'"
+        type="button"
+        :disabled="isUpdating"
+        class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1 font-bold text-warning disabled:opacity-50"
+        @click="emit('changeStatus', comment.id, 'pending')"
+      >
+        <Clock class="h-3.5 w-3.5" />
+        <span>در انتظار</span>
+      </button>
+
+      <button
+        v-if="comment.status !== 'spam'"
+        type="button"
+        :disabled="isUpdating"
+        class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-1 font-bold text-destructive disabled:opacity-50"
+        @click="emit('changeStatus', comment.id, 'spam')"
+      >
+        <ShieldAlert class="h-3.5 w-3.5" />
+        <span>اسپم</span>
+      </button>
     </div>
   </div>
 </template>

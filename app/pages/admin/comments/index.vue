@@ -12,6 +12,7 @@ import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,
   AdminCommentStatusFilter,
+  CommentStatus,
   EditCommentInput,
   ReplyCommentInput,
 } from '~/domain/commentAdmin';
@@ -59,6 +60,7 @@ const shiftSelect = useShiftSelect(orderedIds);
 const editTarget = ref<AdminCommentItemDto | null>(null);
 const replyTarget = ref<AdminCommentItemDto | null>(null);
 const isMutating = ref(false);
+const updatingCommentId = ref<number | null>(null);
 
 const commentStatusFilterOptions: ReadonlyArray<{
   value: AdminCommentStatusFilter;
@@ -156,6 +158,23 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
     toast.error(extractApiErrorMessage(err, 'خطا در ثبت پاسخ.'));
   } finally {
     isMutating.value = false;
+  }
+}
+
+async function handleQuickStatusChange(commentId: number, nextStatus: CommentStatus): Promise<void> {
+  if (isMutating.value || updatingCommentId.value !== null) return;
+  updatingCommentId.value = commentId;
+  try {
+    const res = await adminRequest<{ message: string }>(`/api/admin/comments/${commentId}/status`, {
+      method: 'PATCH',
+      body: { status: nextStatus },
+    });
+    toast.success(res.message);
+    await refresh();
+  } catch (err: unknown) {
+    toast.error(extractApiErrorMessage(err, 'خطا در تغییر وضعیت دیدگاه.'));
+  } finally {
+    updatingCommentId.value = null;
   }
 }
 </script>
@@ -305,10 +324,12 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
                 :key="item.id"
                 :comment="item"
                 :is-selected-fn="shiftSelect.isSelected"
+                :updating-comment-id="updatingCommentId"
                 @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
                 @edit="editTarget = $event"
                 @reply="replyTarget = $event"
                 @delete="runBulkAction('delete', [$event])"
+                @change-status="handleQuickStatusChange"
               />
             </tbody>
           </table>
@@ -320,10 +341,12 @@ async function handleReplySubmit(payload: ReplyCommentInput): Promise<void> {
             :key="c.id"
             :comment="c"
             :selected="shiftSelect.isSelected(c.id)"
+            :is-updating="updatingCommentId === c.id"
             @toggle-select="(id, shift) => shiftSelect.handleSelect(id, shift)"
             @reply="replyTarget = $event"
             @edit="editTarget = $event"
             @delete="runBulkAction('delete', [$event])"
+            @change-status="handleQuickStatusChange"
           />
         </div>
       </template>

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { CheckCircle, Clock, CornerDownLeft, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
+import { CheckCircle, Clock, CornerDownLeft, Loader2, Pencil, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META } from '~/core/adminMeta';
-import type { AdminCommentItemDto, AdminCommentTreeNode } from '~/domain/commentAdmin';
+import type { AdminCommentItemDto, AdminCommentTreeNode, CommentStatus } from '~/domain/commentAdmin';
 
 const props = withDefaults(
   defineProps<{
     comment: AdminCommentTreeNode;
     level?: number;
     isSelectedFn: (id: number) => boolean;
+    updatingCommentId?: number | null;
   }>(),
   {
     level: 0,
+    updatingCommentId: null,
   },
 );
 
@@ -19,10 +21,12 @@ const emit = defineEmits<{
   edit: [comment: AdminCommentItemDto];
   reply: [comment: AdminCommentItemDto];
   delete: [id: number];
+  changeStatus: [id: number, status: CommentStatus];
 }>();
 
 const selected = computed(() => props.isSelectedFn(props.comment.id));
 const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
+const isUpdating = computed(() => props.updatingCommentId === props.comment.id);
 
 function handleCheckboxClick(e: MouseEvent): void {
   if (e.shiftKey && typeof window !== 'undefined') {
@@ -80,13 +84,14 @@ function handleCheckboxClick(e: MouseEvent): void {
       </NuxtLink>
     </td>
 
-    <td class="w-36 p-4 align-top">
+    <td class="w-44 p-4 align-top">
       <div class="flex flex-col items-start gap-1.5">
         <span
           class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold"
           :class="statusMeta.classes"
         >
-          <CheckCircle v-if="comment.status === 'approved'" class="h-3 w-3" />
+          <Loader2 v-if="isUpdating" class="h-3 w-3 animate-spin" />
+          <CheckCircle v-else-if="comment.status === 'approved'" class="h-3 w-3" />
           <ShieldAlert v-else-if="comment.status === 'spam'" class="h-3 w-3" />
           <Clock v-else class="h-3 w-3" />
           <span>{{ statusMeta.label }}</span>
@@ -94,6 +99,51 @@ function handleCheckboxClick(e: MouseEvent): void {
         <span class="text-[11px] text-muted-foreground">
           {{ formatJalaliDate(comment.createdAt, { format: 'numeric' }) }}
         </span>
+
+        <div
+          class="flex flex-wrap items-center gap-1 pt-0.5 transition-opacity"
+          :class="
+            isUpdating
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+          "
+        >
+          <button
+            v-if="comment.status !== 'approved'"
+            type="button"
+            :disabled="isUpdating"
+            title="تایید دیدگاه"
+            class="inline-flex items-center gap-1 rounded-md border border-success-border bg-success-surface px-2 py-0.5 text-[11px] font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground disabled:opacity-50"
+            @click="emit('changeStatus', comment.id, 'approved')"
+          >
+            <CheckCircle class="h-3 w-3" />
+            <span>تایید</span>
+          </button>
+
+          <button
+            v-if="comment.status !== 'pending'"
+            type="button"
+            :disabled="isUpdating"
+            title="انتقال به در انتظار"
+            class="inline-flex items-center gap-1 rounded-md border border-warning-border bg-warning-surface px-2 py-0.5 text-[11px] font-bold text-warning transition-colors hover:bg-warning hover:text-primary-foreground disabled:opacity-50"
+            @click="emit('changeStatus', comment.id, 'pending')"
+          >
+            <Clock class="h-3 w-3" />
+            <span>انتظار</span>
+          </button>
+
+          <button
+            v-if="comment.status !== 'spam'"
+            type="button"
+            :disabled="isUpdating"
+            title="علامت‌گذاری به عنوان اسپم"
+            class="inline-flex items-center gap-1 rounded-md border border-destructive-border bg-destructive-surface px-2 py-0.5 text-[11px] font-bold text-destructive transition-colors hover:bg-destructive hover:text-primary-foreground disabled:opacity-50"
+            @click="emit('changeStatus', comment.id, 'spam')"
+          >
+            <ShieldAlert class="h-3 w-3" />
+            <span>اسپم</span>
+          </button>
+        </div>
       </div>
     </td>
 
@@ -133,9 +183,11 @@ function handleCheckboxClick(e: MouseEvent): void {
     :comment="child"
     :level="level + 1"
     :is-selected-fn="isSelectedFn"
+    :updating-comment-id="updatingCommentId"
     @toggle-select="(id, shift) => emit('toggleSelect', id, shift)"
     @edit="emit('edit', $event)"
     @reply="emit('reply', $event)"
     @delete="emit('delete', $event)"
+    @change-status="(id, status) => emit('changeStatus', id, status)"
   />
 </template>
