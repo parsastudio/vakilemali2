@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { Edit, Eye, Filter, Layers, Plus, Search, Trash2, Zap } from 'lucide-vue-next';
+import {
+  Archive,
+  CheckCircle,
+  Clock,
+  Edit,
+  Eye,
+  Layers,
+  Plus,
+  Search,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-vue-next';
 import { POST_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type {
   AdminPostListResponseDto,
@@ -62,6 +74,21 @@ const currentSort = computed<AdminPostSort>(() => {
   return s === 'views_desc' || s === 'views_asc' || s === 'updated' ? s : 'newest';
 });
 
+watch([currentQ, currentStatus, currentCategoryId, currentSort], ([q, s, catId, sort]) => {
+  searchInput.value = q;
+  statusInput.value = s;
+  categoryInput.value = catId ?? '';
+  sortInput.value = sort;
+});
+
+const hasActiveFilters = computed(
+  () =>
+    currentQ.value.trim().length > 0 ||
+    currentStatus.value !== 'all' ||
+    currentCategoryId.value !== undefined ||
+    currentSort.value !== 'newest',
+);
+
 const [{ data, status, error, refresh }, { data: termsData }] = await Promise.all([
   useFetch<AdminPostListResponseDto>('/api/admin/posts', {
     query: computed(() => ({
@@ -103,16 +130,6 @@ const sortFilterOptions: ReadonlyArray<{ value: AdminPostSort; label: string }> 
   { value: 'views_asc', label: 'کم‌بازدیدترین' },
 ];
 
-type PostBulkActionValue = 'published' | 'draft' | 'archived' | 'delete' | '';
-
-const bulkActionOptions: ReadonlyArray<{ value: PostBulkActionValue; label: string }> = [
-  ...POST_STATUS_OPTIONS.map((opt) => ({
-    value: opt.value as PostBulkActionValue,
-    label: `تغییر وضعیت: ${opt.label}`,
-  })),
-  { value: 'delete', label: 'حذف موارد انتخاب‌شده' },
-];
-
 function resetTransientUi(): void {
   shiftSelect.clearSelection();
   editingPostId.value = null;
@@ -129,6 +146,15 @@ function applyFilters(): void {
       sort: sortInput.value !== 'newest' ? sortInput.value : '',
     }),
   });
+}
+
+function resetFilters(): void {
+  searchInput.value = '';
+  statusInput.value = 'all';
+  categoryInput.value = '';
+  sortInput.value = 'newest';
+  resetTransientUi();
+  router.push({ path: '/admin/posts' });
 }
 
 function goToPage(page: number): void {
@@ -158,7 +184,7 @@ function handlePostCheckboxClick(postId: number, e: MouseEvent): void {
 
 async function runBulkAction(
   action: 'published' | 'draft' | 'archived' | 'delete',
-  ids: readonly number[],
+  ids: readonly number[] = shiftSelect.selectedIds.value,
 ): Promise<void> {
   if (isMutating.value || ids.length === 0) return;
   const confirmed = await confirmDialog.ask({
@@ -188,11 +214,6 @@ async function runBulkAction(
   } finally {
     isMutating.value = false;
   }
-}
-
-function handleBulkSelect(action: PostBulkActionValue): void {
-  if (!action) return;
-  runBulkAction(action, shiftSelect.selectedIds.value);
 }
 
 async function handleQuickEditSave(postId: number, payload: QuickEditPostInput): Promise<void> {
@@ -234,95 +255,137 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
     </header>
 
     <form
-      class="flex flex-col items-end gap-4 rounded-2xl border border-border bg-surface p-4 shadow-card md:flex-row"
+      class="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center"
       @submit.prevent="applyFilters"
     >
-      <div class="w-full flex-1">
-        <label for="posts-search" class="mb-1.5 block text-xs font-bold text-muted-foreground">
-          جستجو در عنوان و محتوا
-        </label>
-        <div class="relative">
-          <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            id="posts-search"
-            v-model="searchInput"
-            type="text"
-            placeholder="عبارت جستجو..."
-            class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle pr-4 pl-10 text-sm text-foreground outline-none focus:border-primary focus:bg-input-bg"
-          >
-        </div>
+      <div class="relative flex-1">
+        <input
+          id="posts-search"
+          v-model="searchInput"
+          type="text"
+          placeholder="جستجو در عنوان و محتوای نوشته‌ها..."
+          class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3.5 pl-10 text-xs text-foreground outline-none focus:border-primary focus:bg-input-bg"
+        >
+        <button
+          type="submit"
+          aria-label="جستجو"
+          class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground hover:text-primary"
+        >
+          <Search class="h-4 w-4" />
+        </button>
       </div>
 
-      <div class="w-full md:w-44">
-        <label for="posts-status" class="mb-1.5 block text-xs font-bold text-muted-foreground">
-          وضعیت
-        </label>
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:flex lg:items-center">
         <UiAppSelect
           id="posts-status"
-          v-model="statusInput"
+          :model-value="statusInput"
           :options="statusFilterOptions"
-          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+          aria-label="وضعیت"
+          trigger-class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-xs font-bold text-foreground lg:w-40"
+          @update:model-value="
+            statusInput = $event;
+            applyFilters();
+          "
         />
-      </div>
 
-      <div class="w-full md:w-48">
-        <label for="posts-category" class="mb-1.5 block text-xs font-bold text-muted-foreground">
-          دسته‌بندی
-        </label>
         <UiAppSelect
           id="posts-category"
-          v-model="categoryInput"
+          :model-value="categoryInput"
           :options="categoryFilterOptions"
-          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+          aria-label="دسته‌بندی"
+          trigger-class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-xs font-bold text-foreground lg:w-44"
+          @update:model-value="
+            categoryInput = $event;
+            applyFilters();
+          "
         />
-      </div>
 
-      <div class="w-full md:w-40">
-        <label for="posts-sort" class="mb-1.5 block text-xs font-bold text-muted-foreground">
-          مرتب‌سازی
-        </label>
         <UiAppSelect
           id="posts-sort"
-          v-model="sortInput"
+          :model-value="sortInput"
           :options="sortFilterOptions"
-          trigger-class="h-11 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm text-foreground"
+          aria-label="مرتب‌سازی"
+          trigger-class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-xs font-bold text-foreground lg:w-36"
+          @update:model-value="
+            sortInput = $event;
+            applyFilters();
+          "
         />
       </div>
 
       <button
-        type="submit"
-        class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-6 text-sm font-bold text-secondary-foreground transition-opacity hover:opacity-90 md:w-auto"
+        v-if="hasActiveFilters"
+        type="button"
+        class="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-surface-subtle px-3 text-xs font-bold text-muted-foreground hover:text-destructive"
+        @click="resetFilters"
       >
-        <Filter class="h-4 w-4" />
-        <span>اعمال فیلتر</span>
+        <X class="h-3.5 w-3.5" />
+        <span>پاک کردن</span>
       </button>
     </form>
 
-    <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:flex-row">
-      <div class="flex w-full items-center gap-3 sm:w-auto">
-        <UiAppSelect
-          :model-value="'' as PostBulkActionValue"
-          :options="bulkActionOptions"
-          placeholder="انتخاب عملیات گروهی..."
-          :disabled="shiftSelect.selectedIds.value.length === 0 || isMutating"
-          trigger-class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle px-3 text-sm font-bold text-foreground sm:w-64"
-          @update:model-value="handleBulkSelect"
-        />
-
-        <span
-          v-if="shiftSelect.selectedIds.value.length > 0"
-          class="shrink-0 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
+    <div
+      v-if="shiftSelect.selectedIds.value.length > 0"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 shadow-card"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          class="rounded-full p-1 text-primary hover:bg-primary/10"
+          @click="shiftSelect.clearSelection"
         >
-          {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} انتخاب شده
+          <X class="h-4 w-4" />
+        </button>
+        <span class="text-sm font-bold text-primary">
+          {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} نوشته انتخاب شده
         </span>
       </div>
 
-      <div class="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-        <span class="hidden sm:inline">(انتخاب محدوده با کلید Shift)</span>
-        <span>
-          نمایش {{ toPersianDigits(posts.length) }} مورد از {{ toPersianDigits(data?.pagination.total ?? 0) }}
-        </span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
+          @click="runBulkAction('published')"
+        >
+          <CheckCircle class="h-3.5 w-3.5" />
+          <span>انتشار</span>
+        </button>
+        <button
+          type="button"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
+          @click="runBulkAction('draft')"
+        >
+          <Clock class="h-3.5 w-3.5" />
+          <span>پیش‌نویس</span>
+        </button>
+        <button
+          type="button"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-foreground shadow-card hover:bg-surface-subtle"
+          @click="runBulkAction('archived')"
+        >
+          <Archive class="h-3.5 w-3.5" />
+          <span>بایگانی</span>
+        </button>
+        <button
+          type="button"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
+          @click="runBulkAction('delete')"
+        >
+          <Trash2 class="h-3.5 w-3.5" />
+          <span>حذف</span>
+        </button>
       </div>
+    </div>
+
+    <div v-else class="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
+      <span>
+        نمایش {{ toPersianDigits(posts.length) }} مورد از {{ formatPersianNumber(data?.pagination.total ?? 0) }} نوشته
+      </span>
+      <span class="hidden sm:inline">انتخاب محدوده چندتایی با نگه داشتن کلید Shift</span>
     </div>
 
     <div v-if="isLoading" class="space-y-3">
@@ -335,7 +398,17 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
       v-else-if="posts.length === 0"
       title="هیچ نوشته‌ای یافت نشد"
       description="فیلترهای جستجو را تغییر دهید یا نوشته جدیدی بسازید."
-    />
+    >
+      <template v-if="hasActiveFilters" #action>
+        <button
+          type="button"
+          class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+          @click="resetFilters"
+        >
+          پاک کردن فیلترها
+        </button>
+      </template>
+    </UiAppEmptyState>
 
     <template v-else>
       <div class="space-y-4 md:hidden">
@@ -421,10 +494,16 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 </td>
 
                 <td class="p-4">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <NuxtLink :to="`/admin/posts/${post.id}`" class="line-clamp-1 font-bold text-foreground hover:text-primary">
                       {{ post.title }}
                     </NuxtLink>
+                    <span
+                      v-if="post.hasRedirect"
+                      class="shrink-0 rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary"
+                    >
+                      ریدارکت ۳۰۱
+                    </span>
                     <span
                       v-if="post.hasCustomCta || (post.ctaMode && post.ctaMode !== 'auto')"
                       class="shrink-0 rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[10px] font-bold text-accent-text"
@@ -432,7 +511,7 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                       CTA سفارشی
                     </span>
                   </div>
-                  <p dir="ltr" class="mt-0.5 truncate text-right text-xs text-muted-foreground">
+                  <p dir="ltr" class="mt-0.5 max-w-md truncate text-right text-xs text-muted-foreground">
                     /{{ post.slug }}
                   </p>
                 </td>
@@ -444,13 +523,19 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                 </td>
 
                 <td class="p-4">
-                  <div class="flex flex-wrap gap-1">
+                  <div class="flex flex-wrap gap-1" :title="post.categoryNames.join('، ')">
                     <span
-                      v-for="name in post.categoryNames.slice(0, 3)"
+                      v-for="name in post.categoryNames.slice(0, 2)"
                       :key="name"
                       class="rounded-md bg-surface-subtle px-2 py-0.5 text-xs text-foreground"
                     >
                       {{ name }}
+                    </span>
+                    <span
+                      v-if="post.categoryNames.length > 2"
+                      class="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary"
+                    >
+                      +{{ toPersianDigits(post.categoryNames.length - 2) }}
                     </span>
                     <span v-if="post.categoryNames.length === 0" class="text-xs text-muted-foreground">
                       بدون دسته

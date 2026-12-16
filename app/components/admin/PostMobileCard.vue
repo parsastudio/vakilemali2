@@ -50,8 +50,20 @@ function handleCheckboxClick(e: MouseEvent): void {
           <span class="text-xs text-muted-foreground">
             {{ formatJalaliDate(post.createdAt, { format: 'numeric' }) }}
           </span>
-          <span class="text-xs font-bold text-primary">
-            {{ toPersianDigits(post.viewCount) }} بازدید
+          <span class="text-xs font-bold text-primary tabular-nums">
+            {{ formatPersianNumber(post.viewCount) }} بازدید
+          </span>
+          <span
+            v-if="post.hasRedirect"
+            class="rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary"
+          >
+            ریدارکت ۳۰۱
+          </span>
+          <span
+            v-if="post.hasCustomCta || (post.ctaMode && post.ctaMode !== 'auto')"
+            class="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[10px] font-bold text-accent-text"
+          >
+            CTA سفارشی
           </span>
         </div>
       </div>
@@ -66,9 +78,13 @@ function handleCheckboxClick(e: MouseEvent): void {
         <Edit class="h-4 w-4" />
         <span>ویرایش</span>
       </NuxtLink>
-      <NuxtLink :to="`/${post.slug}`" target="_blank" class="flex flex-col items-center gap-1 py-2.5 text-success">
+      <NuxtLink
+        :to="post.status === 'published' ? `/${post.slug}` : `/${post.slug}?preview=true`"
+        target="_blank"
+        class="flex flex-col items-center gap-1 py-2.5 text-success"
+      >
         <Eye class="h-4 w-4" />
-        <span>نمایش</span>
+        <span>{{ post.status === 'published' ? 'نمایش' : 'پیش‌نمایش' }}</span>
       </NuxtLink>
       <button type="button" class="flex flex-col items-center gap-1 py-2.5 text-destructive" @click="emit('delete', post.id)">
         <Trash2 class="h-4 w-4" />

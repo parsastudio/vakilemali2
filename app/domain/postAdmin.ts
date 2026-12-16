@@ -40,6 +40,7 @@ export const AdminPostListItemDtoSchema = z.object({
   categoryIds: z.array(z.number().int().positive()),
   ctaMode: CtaModeSchema.optional(),
   hasCustomCta: z.boolean().optional(),
+  hasRedirect: z.boolean().optional(),
 });
 export type AdminPostListItemDto = z.infer<typeof AdminPostListItemDtoSchema>;
 

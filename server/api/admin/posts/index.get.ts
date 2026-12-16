@@ -54,6 +54,7 @@ export default defineEventHandler(async (event) => {
         viewCount: schema.posts.viewCount,
         ctaMode: schema.posts.ctaMode,
         hasCustomCta: sql<boolean>`${schema.posts.ctaOverride} IS NOT NULL`,
+        hasRedirect: sql<boolean>`(${schema.posts.redirectUrl} IS NOT NULL AND ${schema.posts.redirectUrl} <> '')`,
         createdAt: schema.posts.createdAt,
       })
       .from(schema.posts)
@@ -102,6 +103,7 @@ export default defineEventHandler(async (event) => {
         viewCount: p.viewCount,
         ctaMode: p.ctaMode,
         hasCustomCta: Boolean(p.hasCustomCta),
+        hasRedirect: Boolean(p.hasRedirect),
         createdAt: p.createdAt.toISOString(),
         categoryNames: termMeta?.names ?? [],
         categoryIds: termMeta?.ids ?? [],

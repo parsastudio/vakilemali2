@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {
-  Check,
-  Copy,
+  ChevronDown,
   ExternalLink,
   FileText,
-  Library,
+  Film,
+  Link2,
   Loader2,
   Plus,
   Save,
@@ -53,6 +53,8 @@ const form = reactive({
   ctaOverride: null as CtaConfig | null,
 });
 
+const EDITOR_MODE_STORAGE_KEY = 'vakilemali_editor_mode';
+
 const isSubmitting = ref(false);
 const activeEditorTab = ref<'html' | 'visual'>('html');
 const isMediaOpen = ref(false);
@@ -61,10 +63,24 @@ const tiptapRef = ref<{ insertImage: (src: string, alt?: string) => void } | nul
 const isCopied = ref(false);
 const isDirty = ref(false);
 
+const showSeoPanel = ref(false);
+const showAdvancedPanel = ref(false);
+
 const redirectResults = ref<SimplePostItemDto[]>([]);
 const isSearchingRedirect = ref(false);
 const showRedirectDropdown = ref(false);
 let redirectTimer: ReturnType<typeof setTimeout> | null = null;
+
+onMounted(() => {
+  try {
+    const saved = localStorage.getItem(EDITOR_MODE_STORAGE_KEY);
+    if (saved === 'visual' || saved === 'html') {
+      activeEditorTab.value = saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+});
 
 function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   if (!detail) {
@@ -98,6 +114,8 @@ function applyDetail(detail: AdminPostDetailDto | null | undefined): void {
   form.categoryIds = [...detail.categoryIds];
   form.ctaMode = detail.ctaMode ?? 'auto';
   form.ctaOverride = detail.ctaOverride ?? null;
+  showSeoPanel.value = Boolean(form.excerpt.trim());
+  showAdvancedPanel.value = Boolean(form.videoLink.trim() || form.redirectUrl.trim());
   isDirty.value = false;
 }
 
@@ -148,6 +166,13 @@ function markDirty(): void {
 
 function switchEditorTab(tab: 'html' | 'visual'): void {
   activeEditorTab.value = tab;
+  if (import.meta.client) {
+    try {
+      localStorage.setItem(EDITOR_MODE_STORAGE_KEY, tab);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
 }
 
 function handleTitleInput(value: string): void {
@@ -374,12 +399,30 @@ onBeforeRouteLeave(async () => {
     <UiAppErrorState v-else-if="loadError" :message="loadError" @retry="refreshPostDetail" />
 
     <form v-else class="space-y-6" @submit.prevent="handleSave">
-      <header class="sticky top-0 z-20 -mx-4 flex flex-col justify-between gap-4 border-b border-border bg-background/90 px-4 py-4 backdrop-blur-md md:-mx-8 md:flex-row md:items-center md:px-8">
-        <h1 class="truncate text-xl font-bold text-primary md:text-2xl">
-          {{ isNewPost ? 'ایجاد نوشته جدید' : `ویرایش: ${form.title}` }}
-        </h1>
+      <header class="sticky top-0 z-20 -mx-4 flex flex-col justify-between gap-3 border-b border-border bg-background/90 px-4 py-3.5 backdrop-blur-md md:-mx-8 md:flex-row md:items-center md:px-8">
+        <div class="flex min-w-0 items-center gap-3">
+          <h1 class="truncate text-lg font-bold text-primary md:text-2xl">
+            {{ isNewPost ? 'ایجاد نوشته جدید' : `ویرایش: ${form.title}` }}
+          </h1>
+          <span
+            v-if="isDirty"
+            class="shrink-0 rounded-md border border-warning-border bg-warning-surface px-2 py-0.5 text-[11px] font-bold text-warning"
+          >
+            ذخیره‌نشده
+          </span>
+        </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <NuxtLink
+            v-if="!isNewPost && form.slug"
+            :to="form.status === 'published' ? `/${form.slug}` : `/${form.slug}?preview=true`"
+            target="_blank"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-bold text-foreground shadow-card transition-colors hover:border-primary hover:text-primary"
+          >
+            <ExternalLink class="h-3.5 w-3.5 text-accent" />
+            <span>{{ form.status === 'published' ? 'مشاهده' : 'پیش‌نمایش' }}</span>
+          </NuxtLink>
+
           <button
             v-if="!isNewPost"
             type="button"
@@ -405,7 +448,7 @@ onBeforeRouteLeave(async () => {
       </header>
 
       <div class="grid grid-cols-12 gap-6">
-        <div class="col-span-12 space-y-6 lg:col-span-8">
+        <div class="col-span-12 space-y-5 lg:col-span-8">
           <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <label for="post-title" class="mb-2 block text-sm font-bold text-foreground">عنوان نوشته</label>
             <input
@@ -419,37 +462,6 @@ onBeforeRouteLeave(async () => {
             >
           </div>
 
-          <div
-            v-if="!isNewPost"
-            class="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-4 py-3 text-sm shadow-card"
-          >
-            <div class="flex min-w-0 items-center gap-2">
-              <span class="shrink-0 font-bold text-muted-foreground">لینک کوتاه:</span>
-              <code dir="ltr" class="truncate text-xs font-bold text-primary-light">
-                {{ `${config.public.siteUrl.replace(/\/+$/, '')}/p/${postId}` }}
-              </code>
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                class="rounded-lg bg-surface-subtle p-2 hover:bg-muted"
-                title="کپی لینک کوتاه"
-                @click="copyShortlink"
-              >
-                <Check v-if="isCopied" class="h-4 w-4 text-success" />
-                <Copy v-else class="h-4 w-4 text-foreground" />
-              </button>
-              <NuxtLink
-                :to="form.status === 'published' ? `/${form.slug}` : `/${form.slug}?preview=true`"
-                target="_blank"
-                class="rounded-lg bg-surface-subtle p-2 hover:bg-muted"
-                :title="form.status === 'published' ? 'مشاهده مقاله' : 'پیش‌نمایش پیش‌نویس'"
-              >
-                <ExternalLink class="h-4 w-4 text-foreground" />
-              </NuxtLink>
-            </div>
-          </div>
-
           <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <div class="mb-3 flex items-center justify-between border-b border-border pb-3">
               <span class="text-sm font-bold text-primary">محتوای اصلی نوشته</span>
@@ -458,7 +470,7 @@ onBeforeRouteLeave(async () => {
                   type="button"
                   class="rounded-lg px-3 py-1.5 transition-colors"
                   :class="activeEditorTab === 'html' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-                  @click="activeEditorTab = 'html'"
+                  @click="switchEditorTab('html')"
                 >
                   کد HTML خام
                 </button>
@@ -481,7 +493,7 @@ onBeforeRouteLeave(async () => {
               required
               :disabled="isSubmitting"
               placeholder="کد HTML محتوای مقاله را وارد کنید..."
-              class="h-[480px] w-full rounded-xl border border-input-border bg-input-bg p-4 text-left text-sm text-foreground outline-none focus:border-primary"
+              class="h-[500px] w-full rounded-xl border border-input-border bg-input-bg p-4 text-left text-sm text-foreground outline-none focus:border-primary"
               @input="markDirty"
             />
 
@@ -496,54 +508,156 @@ onBeforeRouteLeave(async () => {
                 @request-image="openMediaLibrary('editor')"
               />
               <template #fallback>
-                <div class="h-[460px] animate-pulse rounded-xl bg-muted" />
+                <div class="h-[480px] animate-pulse rounded-xl bg-muted" />
               </template>
             </ClientOnly>
           </div>
 
-          <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
-            <div class="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
-              <Library class="h-4 w-4 text-accent" />
-              <span>محتوای ویدئویی (کد Embed آپارات)</span>
+          <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-2 px-5 py-4 text-right transition-colors hover:bg-surface-subtle/60"
+              :aria-expanded="showSeoPanel"
+              @click="showSeoPanel = !showSeoPanel"
+            >
+              <span class="flex items-center gap-2 text-sm font-bold text-primary">
+                <FileText class="h-4 w-4 text-accent" />
+                <span>توضیحات متا سئو (Meta Description)</span>
+              </span>
+              <span class="flex items-center gap-2">
+                <span
+                  class="rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                  :class="
+                    form.excerpt.length >= 70 && form.excerpt.length <= 160
+                      ? 'border-success-border bg-success-surface text-success'
+                      : form.excerpt.length > 0
+                        ? 'border-warning-border bg-warning-surface text-warning'
+                        : 'border-border bg-surface-subtle text-muted-foreground'
+                  "
+                >
+                  {{ form.excerpt.length > 0 ? `${toPersianDigits(form.excerpt.length)} / ۱۶۰` : 'تنظیم‌نشده' }}
+                </span>
+                <ChevronDown
+                  class="h-4 w-4 text-muted-foreground transition-transform"
+                  :class="showSeoPanel ? 'rotate-180' : ''"
+                />
+              </span>
+            </button>
+
+            <div v-show="showSeoPanel" class="border-t border-border p-5">
+              <textarea
+                :value="form.excerpt"
+                rows="3"
+                maxlength="160"
+                :disabled="isSubmitting"
+                placeholder="توضیحات کوتاه و جذاب جهت نمایش در نتایج گوگل (پیشنهادی: ۷۰ تا ۱۶۰ کاراکتر)..."
+                class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-sm text-foreground outline-none focus:border-primary"
+                @input="handleExcerptInput(($event.target as HTMLTextAreaElement).value)"
+              />
             </div>
-            <textarea
-              v-model="form.videoLink"
-              rows="4"
-              dir="ltr"
-              :disabled="isSubmitting"
-              placeholder="کد embed ویدیو..."
-              class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-left text-xs text-foreground outline-none focus:border-primary"
-              @input="markDirty"
-            />
           </div>
 
-          <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
-            <div class="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
-              <FileText class="h-4 w-4 text-accent" />
-              <span>خلاصه نوشته (توضیحات سئو)</span>
+          <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-2 px-5 py-4 text-right transition-colors hover:bg-surface-subtle/60"
+              :aria-expanded="showAdvancedPanel"
+              @click="showAdvancedPanel = !showAdvancedPanel"
+            >
+              <span class="flex items-center gap-2 text-sm font-bold text-primary">
+                <Film class="h-4 w-4 text-accent" />
+                <span>ویدیو آپارات و ریدارکت ۳۰۱ (پیشرفته)</span>
+              </span>
+              <span class="flex items-center gap-2">
+                <span
+                  v-if="form.videoLink.trim()"
+                  class="rounded-md border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-bold text-accent-text"
+                >
+                  ویدیو فعال
+                </span>
+                <span
+                  v-if="form.redirectUrl.trim()"
+                  class="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
+                >
+                  ریدارکت فعال
+                </span>
+                <ChevronDown
+                  class="h-4 w-4 text-muted-foreground transition-transform"
+                  :class="showAdvancedPanel ? 'rotate-180' : ''"
+                />
+              </span>
+            </button>
+
+            <div v-show="showAdvancedPanel" class="space-y-5 border-t border-border p-5">
+              <div class="space-y-2">
+                <label class="flex items-center gap-2 text-xs font-bold text-primary">
+                  <Film class="h-3.5 w-3.5 text-accent" />
+                  <span>کد Embed ویدیوی آپارات (اختیاری)</span>
+                </label>
+                <textarea
+                  v-model="form.videoLink"
+                  rows="3"
+                  dir="ltr"
+                  :disabled="isSubmitting"
+                  placeholder="کد iframe یا script آپارات..."
+                  class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-left text-xs text-foreground outline-none focus:border-primary"
+                  @input="markDirty"
+                />
+              </div>
+
+              <div class="space-y-2 border-t border-border pt-4">
+                <label class="flex items-center gap-2 text-xs font-bold text-primary">
+                  <Link2 class="h-3.5 w-3.5 text-accent" />
+                  <span>تنظیمات ریدارکت ۳۰۱ (انتقال دائمی به مقاله یا آدرس دیگر)</span>
+                </label>
+                <input
+                  :value="form.redirectUrl"
+                  type="text"
+                  autocomplete="off"
+                  :disabled="isSubmitting"
+                  placeholder="جستجوی عنوان مقاله مقصد یا درج مسیر / آدرس کامل..."
+                  class="w-full rounded-xl border border-input-border bg-input-bg px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                  @input="handleRedirectInput(($event.target as HTMLInputElement).value)"
+                >
+
+                <div
+                  v-if="showRedirectDropdown"
+                  class="max-h-52 overflow-y-auto rounded-xl border border-border bg-surface shadow-elevated"
+                >
+                  <div v-if="isSearchingRedirect" class="p-4 text-center text-xs text-muted-foreground">
+                    در حال جستجو...
+                  </div>
+                  <button
+                    v-for="target in redirectResults"
+                    v-else-if="redirectResults.length > 0"
+                    :key="target.id"
+                    type="button"
+                    class="flex w-full flex-col border-b border-border px-3 py-2.5 text-right last:border-b-0 hover:bg-surface-subtle"
+                    @click="
+                      form.redirectUrl = target.slug;
+                      showRedirectDropdown = false;
+                      markDirty();
+                    "
+                  >
+                    <span class="truncate text-xs font-bold text-foreground">{{ target.title }}</span>
+                    <span dir="ltr" class="truncate text-left text-[11px] text-muted-foreground">/{{ target.slug }}</span>
+                  </button>
+                  <div v-else class="p-4 text-center text-xs text-muted-foreground">
+                    نتیجه‌ای یافت نشد.
+                  </div>
+                </div>
+              </div>
             </div>
-            <textarea
-              :value="form.excerpt"
-              rows="3"
-              maxlength="160"
-              :disabled="isSubmitting"
-              placeholder="توضیحات متا جهت نمایش در نتایج گوگل..."
-              class="w-full rounded-xl border border-input-border bg-input-bg p-3 text-sm text-foreground outline-none focus:border-primary"
-              @input="handleExcerptInput(($event.target as HTMLTextAreaElement).value)"
-            />
-            <p class="mt-1.5 text-left text-xs text-muted-foreground">
-              {{ toPersianDigits(form.excerpt.length) }} / ۱۶۰
-            </p>
           </div>
         </div>
 
         <AdminPostEditorSidebar
+          :post-id="postId"
           :title="form.title"
           :content="form.content"
           :excerpt="form.excerpt"
           :status="form.status"
           :slug="form.slug"
-          :redirect-url="form.redirectUrl"
           :thumbnail="form.thumbnail"
           :category-ids="form.categoryIds"
           :cta-mode="form.ctaMode"
@@ -552,11 +666,9 @@ onBeforeRouteLeave(async () => {
           :is-submitting="isSubmitting"
           :updated-at="postUpdatedAt"
           :view-count="postViewCount"
+          :shortlink-copied="isCopied"
           :all-categories="allCategories"
           :comments="postComments"
-          :redirect-results="redirectResults"
-          :is-searching-redirect="isSearchingRedirect"
-          :show-redirect-dropdown="showRedirectDropdown"
           @update:status="
             form.status = $event;
             markDirty();
@@ -565,7 +677,6 @@ onBeforeRouteLeave(async () => {
             form.slug = $event;
             markDirty();
           "
-          @update:redirect-url="handleRedirectInput"
           @update:thumbnail="
             form.thumbnail = $event;
             markDirty();
@@ -580,11 +691,7 @@ onBeforeRouteLeave(async () => {
           "
           @toggle-category="toggleCategory"
           @open-media="openMediaLibrary('thumbnail')"
-          @select-redirect="
-            form.redirectUrl = $event;
-            showRedirectDropdown = false;
-            markDirty();
-          "
+          @copy-shortlink="copyShortlink"
           @update-comment-status="handleCommentStatus"
         />
       </div>

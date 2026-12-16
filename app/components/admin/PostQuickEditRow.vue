@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Layers, Loader2, X, Zap } from 'lucide-vue-next';
+import { Check, Layers, Loader2, Search, X, Zap } from 'lucide-vue-next';
 import { POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type { AdminPostListItemDto, AdminPostStatus, QuickEditPostInput } from '~/domain/postAdmin';
 import type { TermPublicDto } from '~/domain/term';
@@ -19,6 +19,13 @@ const title = ref(props.post.title);
 const slug = ref(props.post.slug);
 const status = ref<AdminPostStatus>(props.post.status);
 const selectedCategoryIds = ref<number[]>([...props.post.categoryIds]);
+const categorySearch = ref('');
+
+const filteredCategories = computed(() => {
+  const q = categorySearch.value.trim().toLowerCase();
+  if (!q) return props.categories;
+  return props.categories.filter((c) => c.name.toLowerCase().includes(q));
+});
 
 function toggleCategory(id: number): void {
   if (selectedCategoryIds.value.includes(id)) {
@@ -94,13 +101,26 @@ function handleSave(): void {
     </div>
 
     <div class="mb-4">
-      <label class="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground">
-        <Layers class="h-3.5 w-3.5 text-accent" />
-        <span>دسته‌بندی‌ها</span>
-      </label>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <label class="flex items-center gap-1.5 text-xs font-bold text-foreground">
+          <Layers class="h-3.5 w-3.5 text-accent" />
+          <span>دسته‌بندی‌ها ({{ toPersianDigits(selectedCategoryIds.length) }})</span>
+        </label>
+
+        <div class="relative w-52">
+          <Search class="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            v-model="categorySearch"
+            type="text"
+            placeholder="فیلتر دسته‌بندی..."
+            class="h-8 w-full rounded-lg border border-input-border bg-surface pr-2.5 pl-8 text-xs text-foreground outline-none focus:border-primary"
+          >
+        </div>
+      </div>
+
       <div class="flex max-h-36 flex-wrap gap-2 overflow-y-auto rounded-xl border border-border bg-surface p-3">
         <label
-          v-for="cat in categories"
+          v-for="cat in filteredCategories"
           :key="cat.id"
           class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
           :class="

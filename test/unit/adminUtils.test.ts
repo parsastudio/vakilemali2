@@ -6,7 +6,7 @@ import {
   ReplyCommentInputSchema,
 } from '~/domain/commentAdmin';
 import { AdminInquiriesQuerySchema, AdminInquiriesSummaryDtoSchema } from '~/domain/contactAdmin';
-import { AdminPostsQuerySchema } from '~/domain/postAdmin';
+import { AdminPostListItemDtoSchema, AdminPostsQuerySchema } from '~/domain/postAdmin';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 describe('core/shiftSelect', () => {
@@ -64,6 +64,20 @@ describe('domain/commentAdmin & termAdmin', () => {
     });
     expect(postQuery.categoryId).toBe(5);
     expect(postQuery.sort).toBe('views_desc');
+
+    expect(
+      AdminPostListItemDtoSchema.safeParse({
+        id: 1,
+        title: 'مقاله تست',
+        slug: 'test-post',
+        status: 'published',
+        viewCount: 100,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        categoryNames: ['چک'],
+        categoryIds: [1],
+        hasRedirect: true,
+      }).success,
+    ).toBe(true);
 
     const inquiryQuery = AdminInquiriesQuerySchema.parse({
       subject: 'check',
