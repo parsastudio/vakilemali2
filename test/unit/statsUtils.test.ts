@@ -110,6 +110,7 @@ describe('core/statsUtils', () => {
         deviceBreakdown: { mobile: 110, desktop: 40 },
         pageBreakdown: [{ pageKey: 'home', label: 'صفحه اصلی', views: 50 }],
         trafficTrend: dualTrend,
+        contentTrend: [{ key: '1405-01', label: 'فروردین ۱۴۰۵', count: 2 }],
         topPosts: { day: [], month: [], allTime: [] },
         pendingCommentsList: [
           {
@@ -122,20 +123,50 @@ describe('core/statsUtils', () => {
             createdAt: '2026-03-21T10:00:00.000Z',
           },
         ],
+        newInquiriesList: [
+          {
+            id: 1,
+            name: 'علی رضایی',
+            phone: '09123456789',
+            subject: 'check',
+            messageSnippet: 'چک برگشتی دارم',
+            sourceChannel: 'google',
+            sourcePostTitle: 'چک برگشتی',
+            sourcePostSlug: 'check-bounce',
+            createdAt: '2026-03-21T10:00:00.000Z',
+          },
+        ],
       }).success,
     ).toBe(true);
 
     expect(
       FunnelStatsDtoSchema.safeParse({
+        days: 30,
         ctaByChannel: [{ channel: 'eitaa', label: 'پیام‌رسان ایتا', clicks: 5 }],
         ctaByPlacement: [],
         ctaIntentsByAction: [],
         ctaIntentsByPlacement: [],
+        placementFunnel: [
+          {
+            placement: 'article_cta',
+            label: 'باکس انتهای مقاله',
+            intents: 3,
+            conversions: 2,
+          },
+        ],
         topConvertingPosts: [],
         inquiryQuality: { total: 4, unrated: 1, qualified: 2, converted: 1, lowQuality: 0 },
         topInquiryPosts: [],
-        categoryPerformance: [],
-        topSearchQueries: [],
+        categoryPerformance: [
+          {
+            id: 1,
+            name: 'چک',
+            postCount: 4,
+            periodViews: 120,
+            totalViews: 500,
+          },
+        ],
+        topSearchQueries: [{ query: 'چک', searchCount: 8, lastResultCount: 3 }],
         zeroResultQueries: [],
       }).success,
     ).toBe(true);

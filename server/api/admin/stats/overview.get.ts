@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import {
+  aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
   calculateCompletedWeekDeltaPercent,
   shiftTehranDateKey,
@@ -33,6 +34,8 @@ export default defineEventHandler(async (event) => {
     topMonthRows,
     topDayRows,
     pendingCommentRows,
+    newInquiryRows,
+    publishedDateRows,
   ] = await Promise.all([
     db
       .select({ total: sql<number>`COUNT(*)::int` })
@@ -160,6 +163,27 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.comments.status, 'pending'))
       .orderBy(desc(schema.comments.createdAt))
       .limit(5),
+    db
+      .select({
+        id: schema.contactInquiries.id,
+        name: schema.contactInquiries.name,
+        phone: schema.contactInquiries.phone,
+        subject: schema.contactInquiries.subject,
+        message: schema.contactInquiries.message,
+        sourceChannel: schema.contactInquiries.sourceChannel,
+        sourcePostTitle: schema.posts.title,
+        sourcePostSlug: schema.posts.slug,
+        createdAt: schema.contactInquiries.createdAt,
+      })
+      .from(schema.contactInquiries)
+      .leftJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
+      .where(eq(schema.contactInquiries.status, 'new'))
+      .orderBy(desc(schema.contactInquiries.createdAt))
+      .limit(5),
+    db
+      .select({ createdAt: schema.posts.createdAt })
+      .from(schema.posts)
+      .where(publishedMainPostWhere()),
   ]);
 
   let todayPostViews = 0;
@@ -260,6 +284,7 @@ export default defineEventHandler(async (event) => {
       views: monthPageRows.find((r) => r.pageKey === key)?.views ?? 0,
     })),
     trafficTrend,
+    contentTrend: aggregateJalaliContentTrend(publishedDateRows.map((p) => p.createdAt)),
     topPosts: {
       day: topDayRows,
       month: topMonthRows,
@@ -273,6 +298,17 @@ export default defineEventHandler(async (event) => {
       postTitle: c.postTitle,
       postSlug: c.postSlug,
       createdAt: c.createdAt.toISOString(),
+    })),
+    newInquiriesList: newInquiryRows.map((item) => ({
+      id: item.id,
+      name: item.name,
+      phone: item.phone,
+      subject: item.subject,
+      messageSnippet: item.message.length > 100 ? `${item.message.slice(0, 100)}...` : item.message,
+      sourceChannel: item.sourceChannel ?? null,
+      sourcePostTitle: item.sourcePostTitle ?? null,
+      sourcePostSlug: item.sourcePostSlug ?? null,
+      createdAt: item.createdAt.toISOString(),
     })),
   } satisfies DashboardOverviewDto;
 });

@@ -7,15 +7,22 @@ import {
 import { getTehranDateKey } from '~/core/date';
 import { shiftTehranDateKey } from '~/core/statsUtils';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
-import type { FunnelStatsDto } from '~/domain/stats';
+import { type FunnelStatsDto, FunnelStatsQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
+  const { days } = validateWithSchema(
+    FunnelStatsQuerySchema,
+    getQuery(event),
+    'بازه زمانی انتخاب‌شده نامعتبر است.',
+  );
+  const daysCount = Number(days);
+
   const db = getDb();
   const tehranToday = getTehranDateKey(new Date());
-  const monthStart = shiftTehranDateKey(tehranToday, -30);
-  const monthStartTimestamp = new Date(`${monthStart}T00:00:00+03:30`);
+  const rangeStart = shiftTehranDateKey(tehranToday, -daysCount);
+  const rangeStartTimestamp = new Date(`${rangeStart}T00:00:00+03:30`);
 
   const [
     ctaByChannelRows,
@@ -26,6 +33,7 @@ export default defineEventHandler(async (event) => {
     topSearchRows,
     zeroSearchRows,
     categoryRows,
+    categoryPeriodViewRows,
     inquiryQualityRows,
     topInquiryPostRows,
   ] = await Promise.all([
@@ -35,7 +43,7 @@ export default defineEventHandler(async (event) => {
         clicks: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, monthStart))
+      .where(gte(schema.ctaEvents.eventDate, rangeStart))
       .groupBy(schema.ctaEvents.channel)
       .orderBy(desc(sql`COUNT(*)`)),
     db
@@ -44,7 +52,7 @@ export default defineEventHandler(async (event) => {
         clicks: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, monthStart))
+      .where(gte(schema.ctaEvents.eventDate, rangeStart))
       .groupBy(schema.ctaEvents.placement)
       .orderBy(desc(sql`COUNT(*)`)),
     db
@@ -53,7 +61,7 @@ export default defineEventHandler(async (event) => {
         count: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaIntents)
-      .where(gte(schema.ctaIntents.eventDate, monthStart))
+      .where(gte(schema.ctaIntents.eventDate, rangeStart))
       .groupBy(schema.ctaIntents.action)
       .orderBy(desc(sql`COUNT(*)`)),
     db
@@ -62,7 +70,7 @@ export default defineEventHandler(async (event) => {
         count: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaIntents)
-      .where(gte(schema.ctaIntents.eventDate, monthStart))
+      .where(gte(schema.ctaIntents.eventDate, rangeStart))
       .groupBy(schema.ctaIntents.placement)
       .orderBy(desc(sql`COUNT(*)`)),
     db
@@ -73,23 +81,24 @@ export default defineEventHandler(async (event) => {
       .from(schema.ctaEvents)
       .where(
         and(
-          gte(schema.ctaEvents.eventDate, monthStart),
+          gte(schema.ctaEvents.eventDate, rangeStart),
           sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId}) IS NOT NULL`,
         ),
       )
       .groupBy(sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})`)
       .orderBy(desc(sql`COUNT(*)`))
-      .limit(5),
+      .limit(8),
     db
       .select({
         query: schema.searchQueries.query,
         searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
+        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
       })
       .from(schema.searchQueries)
-      .where(gte(schema.searchQueries.searchDate, monthStart))
+      .where(gte(schema.searchQueries.searchDate, rangeStart))
       .groupBy(schema.searchQueries.query)
       .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
-      .limit(8),
+      .limit(10),
     db
       .select({
         query: schema.searchQueries.query,
@@ -98,13 +107,13 @@ export default defineEventHandler(async (event) => {
       .from(schema.searchQueries)
       .where(
         and(
-          gte(schema.searchQueries.searchDate, monthStart),
+          gte(schema.searchQueries.searchDate, rangeStart),
           eq(schema.searchQueries.lastResultCount, 0),
         ),
       )
       .groupBy(schema.searchQueries.query)
       .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
-      .limit(8),
+      .limit(10),
     db
       .select({
         id: schema.terms.id,
@@ -118,16 +127,29 @@ export default defineEventHandler(async (event) => {
         schema.posts,
         and(eq(schema.postTerms.postId, schema.posts.id), eq(schema.posts.status, 'published')),
       )
-      .groupBy(schema.terms.id)
-      .orderBy(desc(sql`COALESCE(SUM(${schema.posts.viewCount}), 0)`))
-      .limit(6),
+      .groupBy(schema.terms.id),
+    db
+      .select({
+        termId: schema.postTerms.termId,
+        periodViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+      })
+      .from(schema.postTerms)
+      .innerJoin(
+        schema.posts,
+        and(eq(schema.postTerms.postId, schema.posts.id), eq(schema.posts.status, 'published')),
+      )
+      .innerJoin(
+        schema.postViews,
+        and(eq(schema.postViews.postId, schema.posts.id), gte(schema.postViews.viewDate, rangeStart)),
+      )
+      .groupBy(schema.postTerms.termId),
     db
       .select({
         leadQuality: schema.contactInquiries.leadQuality,
         total: sql<number>`COUNT(*)::int`,
       })
       .from(schema.contactInquiries)
-      .where(gte(schema.contactInquiries.createdAt, monthStartTimestamp))
+      .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
       .groupBy(schema.contactInquiries.leadQuality),
     db
       .select({
@@ -141,10 +163,10 @@ export default defineEventHandler(async (event) => {
       })
       .from(schema.contactInquiries)
       .innerJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
-      .where(gte(schema.contactInquiries.createdAt, monthStartTimestamp))
+      .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
       .groupBy(schema.posts.id)
       .orderBy(desc(sql`COUNT(*)`))
-      .limit(5),
+      .limit(8),
   ]);
 
   const convertingPostIds = topConvertingRawRows.map((r) => r.targetPostId);
@@ -174,7 +196,7 @@ export default defineEventHandler(async (event) => {
         .where(
           and(
             inArray(schema.postViews.postId, convertingPostIds),
-            gte(schema.postViews.viewDate, monthStart),
+            gte(schema.postViews.viewDate, rangeStart),
           ),
         )
         .groupBy(schema.postViews.postId),
@@ -203,8 +225,39 @@ export default defineEventHandler(async (event) => {
   const conversionsByPlacementMap = new Map(
     ctaByPlacementRows.map((row) => [row.placement as CtaPlacement, row.clicks]),
   );
+  const intentsByPlacementMap = new Map(
+    ctaIntentsByPlacementRows.map((row) => [row.placement as CtaPlacement, row.count]),
+  );
+  const allPlacementKeys = Array.from(
+    new Set([...conversionsByPlacementMap.keys(), ...intentsByPlacementMap.keys()]),
+  );
+
+  const placementFunnel = allPlacementKeys
+    .map((placement) => ({
+      placement,
+      label: CTA_PLACEMENT_LABELS[placement],
+      intents: intentsByPlacementMap.get(placement) ?? 0,
+      conversions: conversionsByPlacementMap.get(placement) ?? 0,
+    }))
+    .sort((a, b) => b.conversions - a.conversions || b.intents - a.intents);
+
+  const categoryPeriodViewsMap = new Map(
+    categoryPeriodViewRows.map((row) => [row.termId, row.periodViews]),
+  );
+
+  const categoryPerformance = categoryRows
+    .map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      postCount: cat.postCount,
+      periodViews: categoryPeriodViewsMap.get(cat.id) ?? 0,
+      totalViews: cat.totalViews,
+    }))
+    .sort((a, b) => b.periodViews - a.periodViews || b.totalViews - a.totalViews)
+    .slice(0, 10);
 
   return {
+    days: daysCount,
     ctaByChannel: ctaByChannelRows.map((row) => ({
       channel: row.channel as CtaChannel,
       label: CTA_CHANNEL_LABELS[row.channel as CtaChannel],
@@ -229,6 +282,7 @@ export default defineEventHandler(async (event) => {
         conversions: conversionsByPlacementMap.get(placement) ?? 0,
       };
     }),
+    placementFunnel,
     topConvertingPosts: topConvertingRawRows
       .map((row) => {
         const meta = convertingPostDetailsMap.get(row.targetPostId);
@@ -251,12 +305,7 @@ export default defineEventHandler(async (event) => {
       lowQuality: lowQualityCount,
     },
     topInquiryPosts: topInquiryPostRows,
-    categoryPerformance: categoryRows.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      postCount: cat.postCount,
-      totalViews: cat.totalViews,
-    })),
+    categoryPerformance,
     topSearchQueries: topSearchRows,
     zeroResultQueries: zeroSearchRows,
   } satisfies FunnelStatsDto;

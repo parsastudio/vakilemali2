@@ -6,8 +6,19 @@ const route = useRoute();
 const { isAuthenticated, isSubmitting, logout } = useAuth();
 const { editPostId } = useCurrentEditPost();
 const { activeArticleCta } = useActiveArticleCta();
+const { badges, fetchBadges } = useAdminBadges();
 const search = useSearch();
 const analytics = useAnalytics();
+
+watch(
+  isAuthenticated,
+  (authed) => {
+    if (import.meta.client && authed) {
+      void fetchBadges();
+    }
+  },
+  { immediate: true },
+);
 
 analytics.startPageTracking();
 
@@ -55,6 +66,8 @@ function handleCloseSearch(): void {
         :edit-post-id="editPostId"
         :is-logging-out="isSubmitting"
         :current-path="route.path"
+        :pending-comments="badges.pendingComments"
+        :new-inquiries="badges.newInquiries"
         @logout="logout"
       />
     </ClientOnly>

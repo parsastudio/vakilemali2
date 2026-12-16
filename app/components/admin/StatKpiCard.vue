@@ -61,8 +61,8 @@ const deltaBadge = computed(() => {
       </span>
     </div>
 
-    <div class="h-4 text-center">
-      <p v-if="subtitle" class="truncate text-xs font-medium text-muted-foreground">
+    <div class="min-h-4 text-center">
+      <p v-if="subtitle" class="text-xs font-medium leading-5 text-muted-foreground">
         {{ subtitle }}
       </p>
     </div>
@@ -90,8 +90,8 @@ const deltaBadge = computed(() => {
       </span>
     </div>
 
-    <div class="h-4 text-center">
-      <p v-if="subtitle" class="truncate text-xs font-medium text-muted-foreground">
+    <div class="min-h-4 text-center">
+      <p v-if="subtitle" class="text-xs font-medium leading-5 text-muted-foreground">
         {{ subtitle }}
       </p>
     </div>
