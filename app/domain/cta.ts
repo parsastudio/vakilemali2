@@ -21,7 +21,6 @@ export const CtaConfigSchema = z.object({
   inlineSub: optionalCtaField(320, 'توضیح باکس میانه مقاله'),
   title: optionalCtaField(180, 'تیتر باکس انتهای مقاله'),
   sub: optionalCtaField(500, 'توضیح باکس انتهای مقاله'),
-  whatsappText: optionalCtaField(400, 'متن آماده واتساپ'),
 });
 export type CtaConfig = z.infer<typeof CtaConfigSchema>;
 
@@ -44,7 +43,6 @@ export const ResolvedCtaCopySchema = z.object({
   inlineSub: z.string(),
   title: z.string(),
   sub: z.string(),
-  whatsappText: z.string(),
   scopeNote: z.string(),
 });
 export type ResolvedCtaCopy = z.infer<typeof ResolvedCtaCopySchema>;

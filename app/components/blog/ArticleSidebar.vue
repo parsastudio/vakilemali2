@@ -43,9 +43,7 @@ function revealPhone(): void {
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() =>
-  buildWhatsappHref(props.phoneNumber, copy.value.whatsappText),
-);
+const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>

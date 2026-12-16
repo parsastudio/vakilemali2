@@ -72,7 +72,7 @@ const hasInlineOverride = computed(() =>
   Boolean(props.modelValue?.inlineTitle || props.modelValue?.inlineSub),
 );
 const hasBottomOverride = computed(() =>
-  Boolean(props.modelValue?.title || props.modelValue?.sub || props.modelValue?.whatsappText),
+  Boolean(props.modelValue?.title || props.modelValue?.sub),
 );
 
 const presetSelectOptions = computed(() => [
@@ -123,7 +123,6 @@ function updateField(key: keyof CtaConfig, rawValue: string): void {
     'inlineSub',
     'title',
     'sub',
-    'whatsappText',
   ];
 
   for (const field of fields) {
@@ -206,7 +205,6 @@ function handleCopyEffectiveJson(): void {
     inlineSub: props.resolvedPreview.inlineSub,
     title: props.resolvedPreview.title,
     sub: props.resolvedPreview.sub,
-    whatsappText: props.resolvedPreview.whatsappText,
   };
   void copyText('json', JSON.stringify(effective, null, 2));
 }
@@ -330,7 +328,7 @@ function handleCopyEffectiveJson(): void {
             @click="visualStep = 'bottom'"
           >
             <span v-if="hasBottomOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span>۳. انتها و واتساپ</span>
+            <span>۳. انتهای مقاله</span>
           </button>
         </div>
 
@@ -372,7 +370,7 @@ function handleCopyEffectiveJson(): void {
         </div>
 
         <div v-else class="space-y-2.5 rounded-xl border border-border bg-surface-subtle/50 p-3">
-          <p class="text-[11px] font-bold text-primary">باکس اصلی انتهای مقاله و پیام واتساپ</p>
+          <p class="text-[11px] font-bold text-primary">باکس اصلی انتهای مقاله</p>
           <input
             type="text"
             :value="modelValue?.title ?? ''"
@@ -391,20 +389,6 @@ function handleCopyEffectiveJson(): void {
             class="w-full rounded-lg border border-input-border bg-input-bg px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
             @input="updateField('sub', ($event.target as HTMLTextAreaElement).value)"
           />
-          <div class="space-y-1 border-t border-border/70 pt-2">
-            <label class="block text-[11px] font-bold text-muted-foreground">
-              متن آماده پیام واتساپ (اختیاری)
-            </label>
-            <textarea
-              rows="2"
-              :value="modelValue?.whatsappText ?? ''"
-              :placeholder="resolvedPreview.whatsappText"
-              :disabled="disabled"
-              maxlength="400"
-              class="w-full rounded-lg border border-input-border bg-input-bg px-2.5 py-1.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
-              @input="updateField('whatsappText', ($event.target as HTMLTextAreaElement).value)"
-            />
-          </div>
         </div>
 
         <div

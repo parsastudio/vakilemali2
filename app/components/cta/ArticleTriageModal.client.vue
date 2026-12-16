@@ -53,9 +53,7 @@ const subjectOptions = (
 
 const phoneHref = computed(() => buildPhoneHref(props.phoneNumber));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() =>
-  buildWhatsappHref(props.phoneNumber, props.ctaCopy.whatsappText),
-);
+const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 
 function revealPhone(): void {
   if (!showPhoneNumber.value) {

@@ -9,7 +9,7 @@ import {
   resolveTermCtaSource,
   STAR_ARTICLE_CTA_PRESETS,
 } from '~/core/ctaContent';
-import { CtaConfigSchema } from '~/domain/cta';
+import { CtaConfigSchema, NullableCtaConfigSchema } from '~/domain/cta';
 import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 
 describe('core/videoEmbed', () => {
@@ -65,7 +65,6 @@ describe('core/ctaContent', () => {
     });
     expect(finalAuto.hook).toBe('ابطال چک تضمینی');
     expect(finalAuto.title).toBe('تیتر زیرشاخه چک صیادی');
-    expect(finalAuto.whatsappText).toContain('ابطال چک تضمین شده');
 
     const finalGeneral = resolveArticleCtaCopy({
       ctaMode: 'general',
@@ -73,7 +72,13 @@ describe('core/ctaContent', () => {
     });
     expect(finalGeneral.title).toContain('چک');
 
-    expect(buildWhatsappHref('09002450090', 'سلام تست')).toContain('?text=');
+    expect(buildWhatsappHref('09002450090')).toBe('https://wa.me/989002450090');
+    expect(
+      NullableCtaConfigSchema.parse({
+        hook: 'متن تست',
+        whatsappText: 'پیام قدیمی',
+      }),
+    ).toEqual({ hook: 'متن تست' });
 
     expect(STAR_ARTICLE_CTA_PRESETS).toHaveLength(5);
     for (const preset of STAR_ARTICLE_CTA_PRESETS) {

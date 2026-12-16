@@ -37,9 +37,7 @@ let dwellInterval: ReturnType<typeof setInterval> | null = null;
 
 const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() =>
-  buildWhatsappHref(props.phoneNumber, copy.value.whatsappText),
-);
+const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 const isHiddenRoute = computed(() =>
   HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)),
 );

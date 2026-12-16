@@ -16,9 +16,7 @@ const emit = defineEmits<{
 }>();
 
 const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
-const whatsappHref = computed(() =>
-  buildWhatsappHref(props.phoneNumber, props.ctaCopy.whatsappText),
-);
+const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 </script>
 
 <template>
