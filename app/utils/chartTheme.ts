@@ -39,6 +39,9 @@ export function buildLineChartOption(params: {
   pointColor: string;
   areaOpacity?: number;
   leftGrid?: number;
+  showSymbol?: boolean;
+  yAxisFormatter?: (val: number) => string;
+  tooltipFormatter?: (index: number, label: string, value: number) => string;
 }): LineChartOption {
   const { themeColors } = params;
   return {
@@ -58,9 +61,15 @@ export function buildLineChartOption(params: {
       },
       formatter: (rawParams: unknown) => {
         const list = Array.isArray(rawParams) ? rawParams : [];
-        const first = list[0] as { name?: string; value?: number } | undefined;
+        const first = list[0] as { dataIndex?: number; name?: string; value?: number } | undefined;
         if (!first) return '';
-        return `<div dir="rtl" style="text-align:right"><strong>${first.name ?? ''}</strong><br/>${params.metricLabel}: ${formatPersianNumber(Number(first.value ?? 0))}</div>`;
+        const idx = typeof first.dataIndex === 'number' ? first.dataIndex : 0;
+        const label = first.name ?? '';
+        const value = Number(first.value ?? 0);
+        if (params.tooltipFormatter) {
+          return params.tooltipFormatter(idx, label, value);
+        }
+        return `<div dir="rtl" style="text-align:right"><strong>${label}</strong><br/>${params.metricLabel}: ${formatPersianNumber(value)}</div>`;
       },
     },
     xAxis: {
@@ -87,7 +96,8 @@ export function buildLineChartOption(params: {
         color: themeColors.mutedForeground,
         fontSize: 11,
         fontFamily: 'Vazirmatn, sans-serif',
-        formatter: (val: number) => toPersianDigits(val),
+        formatter: (val: number) =>
+          params.yAxisFormatter ? params.yAxisFormatter(val) : toPersianDigits(val),
       },
     },
     series: [
@@ -95,7 +105,7 @@ export function buildLineChartOption(params: {
         name: params.seriesName,
         type: 'line',
         smooth: true,
-        showSymbol: false,
+        showSymbol: params.showSymbol ?? false,
         data: [...params.values],
         lineStyle: {
           width: 3,

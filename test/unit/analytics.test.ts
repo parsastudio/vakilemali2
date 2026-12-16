@@ -56,14 +56,22 @@ describe('core/analyticsUtils', () => {
 
     const merged = mergeDailyTrafficTrends(
       [
-        { viewDate: '2026-03-21', views: 10 },
-        { viewDate: '2026-03-22', views: 5 },
+        { viewDate: '2026-03-21', views: 10, engagedReads: 4, totalEngagedSeconds: 260 },
+        { viewDate: '2026-03-22', views: 5, engagedReads: 0, totalEngagedSeconds: 0 },
       ],
       [{ viewDate: '2026-03-21', views: 4 }],
     );
     expect(merged).toHaveLength(2);
-    expect(merged[0]?.views).toBe(14);
-    expect(merged[1]?.views).toBe(5);
+    expect(merged[0]).toMatchObject({
+      views: 14,
+      engagedReads: 4,
+      avgEngagedSeconds: 65,
+    });
+    expect(merged[1]).toMatchObject({
+      views: 5,
+      engagedReads: 0,
+      avgEngagedSeconds: 0,
+    });
     expect(formatDurationSecondsFa(125)).toBe('۲ دقیقه و ۵ ثانیه');
   });
 });

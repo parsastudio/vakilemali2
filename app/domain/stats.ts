@@ -219,6 +219,8 @@ export const TrafficTrendPointSchema = z.object({
   dateKey: z.string(),
   jalaliLabel: z.string(),
   views: z.number().int().nonnegative(),
+  engagedReads: z.number().int().nonnegative().default(0),
+  avgEngagedSeconds: z.number().int().nonnegative().default(0),
 });
 export type TrafficTrendPoint = z.infer<typeof TrafficTrendPointSchema>;
 
@@ -242,6 +244,8 @@ export const StatsListDtoSchema = z.object({
   totalViews: z.number().int().nonnegative(),
   totalSiteViews: z.number().int().nonnegative(),
   totalPageViews: z.number().int().nonnegative(),
+  totalEngagedReads: z.number().int().nonnegative().default(0),
+  avgEngagedSeconds: z.number().int().nonnegative().default(0),
   totalConversions: z.number().int().nonnegative(),
   totalIntents: z.number().int().nonnegative(),
   channelBreakdown: z.object({
@@ -260,6 +264,9 @@ export type StatsListDto = z.infer<typeof StatsListDtoSchema>;
 export const PostChartSeriesDtoSchema = z.object({
   postId: z.number().int().positive(),
   title: z.string(),
+  totalViews: z.number().int().nonnegative().default(0),
+  totalEngagedReads: z.number().int().nonnegative().default(0),
+  avgEngagedSeconds: z.number().int().nonnegative().default(0),
   series: z.array(TrafficTrendPointSchema),
 });
 export type PostChartSeriesDto = z.infer<typeof PostChartSeriesDtoSchema>;

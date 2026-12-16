@@ -40,6 +40,7 @@ const customRangeError = ref<string | null>(null);
 const showCustomRange = ref(activePeriod.value === 'custom');
 const showBreakdownDetails = ref(false);
 const showMainChart = ref(false);
+const mainChartMetric = ref<'views' | 'duration'>('views');
 
 const tableSearch = ref('');
 const tableSort = ref<'views_desc' | 'conversions_desc' | 'engaged_desc' | 'avg_time_desc'>(
@@ -65,9 +66,6 @@ const { data, status, error, refresh } = await useFetch<StatsListDto>('/api/admi
 });
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
-const periodEngagedReads = computed(
-  () => data.value?.posts.reduce((sum, item) => sum + item.engagedReads, 0) ?? 0,
-);
 
 const filteredAndSortedPosts = computed(() => {
   const list = data.value?.posts ?? [];
@@ -288,12 +286,20 @@ async function fetchPostChart(postId: number): Promise<void> {
 
     <div v-if="data" class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
       <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-        <div class="flex flex-wrap items-center gap-4 font-bold tabular-nums">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-bold tabular-nums">
+          <span class="text-muted-foreground">
+            مطالعه واقعی:
+            <strong class="text-secondary">{{ formatPersianNumber(data.totalEngagedReads) }} مورد</strong>
+            <template v-if="data.totalViews > 0">
+              ({{ toPersianDigits(calculateRatePercent(data.totalEngagedReads, data.totalViews, 0)) }}٪)
+            </template>
+          </span>
+          <span class="text-muted-foreground">
+            میانگین زمان مطالعه:
+            <strong class="text-primary">{{ formatDurationSecondsFa(data.avgEngagedSeconds) }}</strong>
+          </span>
           <span class="text-muted-foreground">
             صفحات ثابت: <strong class="text-primary">{{ formatPersianNumber(data.totalPageViews) }}</strong>
-          </span>
-          <span v-if="data.totalViews > 0" class="text-muted-foreground">
-            نرخ مطالعه واقعی: <strong class="text-secondary">{{ toPersianDigits(calculateRatePercent(periodEngagedReads, data.totalViews, 0)) }}٪</strong>
           </span>
           <span class="text-muted-foreground">
             قصد اولیه CTA: <strong class="text-primary">{{ formatPersianNumber(data.totalIntents) }}</strong>
@@ -349,13 +355,47 @@ async function fetchPostChart(postId: number): Promise<void> {
       v-else-if="showMainChart && data"
       class="h-[440px] rounded-3xl border border-border bg-surface p-6 shadow-card"
     >
-      <h2 class="mb-4 flex items-center gap-2 text-lg font-bold text-primary">
-        <TrendingUp class="h-5 w-5 text-accent" />
-        <span>روند ترافیک سایت</span>
-      </h2>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="flex items-center gap-2 text-lg font-bold text-primary">
+          <TrendingUp class="h-5 w-5 text-accent" />
+          <span>{{ mainChartMetric === 'duration' ? 'روند میانگین زمان مطالعه سایت' : 'روند ترافیک سایت' }}</span>
+        </h2>
+
+        <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 transition-colors"
+            :class="
+              mainChartMetric === 'views'
+                ? 'bg-primary text-primary-foreground shadow-card'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            @click="mainChartMetric = 'views'"
+          >
+            تعداد بازدید
+          </button>
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 transition-colors"
+            :class="
+              mainChartMetric === 'duration'
+                ? 'bg-primary text-primary-foreground shadow-card'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            @click="mainChartMetric = 'duration'"
+          >
+            مدت زمان مطالعه
+          </button>
+        </div>
+      </div>
+
       <div class="h-[340px]">
         <ClientOnly>
-          <AdminTrafficAreaChart :series="data.overallTrend" tone="primary" />
+          <AdminTrafficAreaChart
+            :series="data.overallTrend"
+            :metric="mainChartMetric"
+            :tone="mainChartMetric === 'duration' ? 'accent' : 'primary'"
+          />
           <template #fallback>
             <div class="h-full w-full animate-pulse rounded-xl bg-muted" />
           </template>

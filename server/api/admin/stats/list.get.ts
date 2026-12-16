@@ -35,6 +35,8 @@ export default defineEventHandler(async (event) => {
     db
       .select({
         totalViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
         google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
         social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
         mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
@@ -118,6 +120,8 @@ export default defineEventHandler(async (event) => {
       .select({
         viewDate: schema.postViews.viewDate,
         views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
       })
       .from(schema.postViews)
       .where(and(gte(schema.postViews.viewDate, chartStartDate), lte(schema.postViews.viewDate, endDate)))
@@ -153,6 +157,10 @@ export default defineEventHandler(async (event) => {
 
   const totalPostViews = postTotalRow?.totalViews ?? 0;
   const totalPageViews = pageTotalRow?.totalViews ?? 0;
+  const totalEngagedReads = postTotalRow?.engagedReads ?? 0;
+  const totalEngagedSeconds = postTotalRow?.totalEngagedSeconds ?? 0;
+  const avgEngagedSeconds =
+    totalEngagedReads > 0 ? Math.round(totalEngagedSeconds / totalEngagedReads) : 0;
 
   return {
     period,
@@ -160,6 +168,8 @@ export default defineEventHandler(async (event) => {
     totalViews: totalPostViews,
     totalSiteViews: totalPostViews + totalPageViews,
     totalPageViews,
+    totalEngagedReads,
+    avgEngagedSeconds,
     totalConversions: totalConversionRow?.total ?? 0,
     totalIntents: totalIntentRow?.total ?? 0,
     channelBreakdown: {

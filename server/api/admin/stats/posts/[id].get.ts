@@ -31,6 +31,8 @@ export default defineEventHandler(async (event) => {
     .select({
       viewDate: schema.postViews.viewDate,
       viewCount: schema.postViews.viewCount,
+      engagedReads: schema.postViews.engagedReads,
+      totalEngagedSeconds: schema.postViews.totalEngagedSeconds,
     })
     .from(schema.postViews)
     .where(
@@ -42,13 +44,32 @@ export default defineEventHandler(async (event) => {
     )
     .orderBy(asc(schema.postViews.viewDate));
 
-  return {
-    postId: post.id,
-    title: post.title,
-    series: rows.map((row) => ({
+  let totalViews = 0;
+  let totalEngagedReads = 0;
+  let totalEngagedSeconds = 0;
+
+  const series = rows.map((row) => {
+    totalViews += row.viewCount;
+    totalEngagedReads += row.engagedReads;
+    totalEngagedSeconds += row.totalEngagedSeconds;
+
+    return {
       dateKey: row.viewDate,
       jalaliLabel: formatShortJalaliDayMonth(row.viewDate),
       views: row.viewCount,
-    })),
+      engagedReads: row.engagedReads,
+      avgEngagedSeconds:
+        row.engagedReads > 0 ? Math.round(row.totalEngagedSeconds / row.engagedReads) : 0,
+    };
+  });
+
+  return {
+    postId: post.id,
+    title: post.title,
+    totalViews,
+    totalEngagedReads,
+    avgEngagedSeconds:
+      totalEngagedReads > 0 ? Math.round(totalEngagedSeconds / totalEngagedReads) : 0,
+    series,
   } satisfies PostChartSeriesDto;
 });

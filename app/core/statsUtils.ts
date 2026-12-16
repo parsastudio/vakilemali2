@@ -119,24 +119,49 @@ export function aggregateJalaliContentTrend(
 }
 
 export function mergeDailyTrafficTrends(
-  primaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
+  primaryRows: ReadonlyArray<{
+    viewDate: string;
+    views: number;
+    engagedReads?: number;
+    totalEngagedSeconds?: number;
+  }>,
   secondaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
 ): TrafficTrendPoint[] {
-  const byDate = new Map<string, number>();
+  const byDate = new Map<
+    string,
+    { views: number; engagedReads: number; totalEngagedSeconds: number }
+  >();
 
   for (const row of primaryRows) {
-    byDate.set(row.viewDate, (byDate.get(row.viewDate) ?? 0) + row.views);
+    const current = byDate.get(row.viewDate) ?? {
+      views: 0,
+      engagedReads: 0,
+      totalEngagedSeconds: 0,
+    };
+    current.views += row.views;
+    current.engagedReads += row.engagedReads ?? 0;
+    current.totalEngagedSeconds += row.totalEngagedSeconds ?? 0;
+    byDate.set(row.viewDate, current);
   }
   for (const row of secondaryRows) {
-    byDate.set(row.viewDate, (byDate.get(row.viewDate) ?? 0) + row.views);
+    const current = byDate.get(row.viewDate) ?? {
+      views: 0,
+      engagedReads: 0,
+      totalEngagedSeconds: 0,
+    };
+    current.views += row.views;
+    byDate.set(row.viewDate, current);
   }
 
   return Array.from(byDate.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([dateKey, views]) => ({
+    .map(([dateKey, agg]) => ({
       dateKey,
       jalaliLabel: formatShortJalaliDayMonth(dateKey),
-      views,
+      views: agg.views,
+      engagedReads: agg.engagedReads,
+      avgEngagedSeconds:
+        agg.engagedReads > 0 ? Math.round(agg.totalEngagedSeconds / agg.engagedReads) : 0,
     }));
 }
 
