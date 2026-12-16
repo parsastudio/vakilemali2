@@ -1,6 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineNuxtConfig({
+  alias: {
+    '~': fileURLToPath(new URL('./app', import.meta.url)),
+    '@': fileURLToPath(new URL('./app', import.meta.url)),
+    '#server': fileURLToPath(new URL('./server', import.meta.url)),
+  },
+
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 

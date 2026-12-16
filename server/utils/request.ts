@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import type { z } from 'zod';
+import { getDb, schema } from '#server/db';
 import { PositiveIdSchema } from '~/domain/common';
 
 export async function readJsonBody(event: H3Event): Promise<Record<string, unknown>> {
