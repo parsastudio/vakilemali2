@@ -80,6 +80,30 @@ function pct(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
+function formatDeltaMeta(delta: number | null): { text: string; toneClass: string } {
+  if (delta === null) {
+    return { text: '—', toneClass: 'text-muted-foreground' };
+  }
+  if (delta > 0) {
+    return { text: `+${toPersianDigits(delta)}٪`, toneClass: 'text-success' };
+  }
+  if (delta < 0) {
+    return { text: `-${toPersianDigits(Math.abs(delta))}٪`, toneClass: 'text-destructive' };
+  }
+  return { text: '۰٪', toneClass: 'text-muted-foreground' };
+}
+
+const growthIndicators = computed(() => {
+  const k = data.value?.kpis;
+  if (!k) return [];
+  return [
+    { label: 'رشد هفتگی بازدید', ...formatDeltaMeta(k.viewsDeltaPercent) },
+    { label: 'رشد ماهانه بازدید', ...formatDeltaMeta(k.viewsMonthDeltaPercent) },
+    { label: 'رشد هفتگی تبدیل', ...formatDeltaMeta(k.conversionsDeltaPercent) },
+    { label: 'رشد ماهانه تبدیل', ...formatDeltaMeta(k.conversionsMonthDeltaPercent) },
+  ];
+});
+
 function subjectLabel(key: string): string {
   return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد';
 }
@@ -148,10 +172,11 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
       </div>
     </header>
 
-    <div v-if="isLoading" class="space-y-6">
-      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <div v-for="i in 4" :key="i" class="h-34 animate-pulse rounded-2xl bg-muted" />
+    <div v-if="isLoading" class="space-y-5">
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div v-for="i in 4" :key="i" class="h-24 animate-pulse rounded-2xl bg-muted" />
       </div>
+      <div class="h-11 animate-pulse rounded-2xl bg-muted" />
       <div class="grid grid-cols-12 gap-5">
         <div class="col-span-12 h-80 animate-pulse rounded-2xl bg-muted lg:col-span-7" />
         <div class="col-span-12 h-80 animate-pulse rounded-2xl bg-muted lg:col-span-5" />
@@ -165,28 +190,27 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
     />
 
     <div v-else-if="data" class="grid grid-cols-12 gap-5">
-      <div class="col-span-12 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="col-span-12 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStatKpiCard
           title="بازدید سایت امروز"
           :value="data.kpis.todayViews"
-          :delta-percent="data.kpis.viewsDeltaPercent"
-          :subtitle="`${toPersianDigits(data.kpis.todayPostViews)} مقاله • ${toPersianDigits(data.kpis.todayPageViews)} صفحات`"
+          :subtitle="`${toPersianDigits(data.kpis.todayPostViews)} مقاله • ${toPersianDigits(data.kpis.todayPageViews)} صفحه`"
           to="/admin/statistics/list"
         >
           <template #icon>
-            <Clock class="h-5 w-5 text-muted-foreground" />
+            <Clock class="h-4.5 w-4.5" />
           </template>
         </AdminStatKpiCard>
 
         <AdminStatKpiCard
           title="تبدیل CTA امروز"
           :value="data.kpis.todayConversions"
-          :delta-percent="data.kpis.conversionsDeltaPercent"
           :subtitle="`نرخ تبدیل امروز: ${toPersianDigits(calculateRatePercent(data.kpis.todayConversions, data.kpis.todayViews, 1))}٪`"
+          :tone="data.kpis.todayConversions > 0 ? 'accent' : 'default'"
           to="/admin/statistics/funnel"
         >
           <template #icon>
-            <MousePointerClick class="h-5 w-5 text-accent" />
+            <MousePointerClick class="h-4.5 w-4.5" />
           </template>
         </AdminStatKpiCard>
 
@@ -194,23 +218,44 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
           title="درخواست‌های مشاوره جدید"
           :value="data.kpis.newInquiries"
           subtitle="نیازمند تماس و تعیین تکلیف"
+          :tone="data.kpis.newInquiries > 0 ? 'accent' : 'default'"
           to="/admin/inquiries?status=new"
         >
           <template #icon>
-            <MailQuestion class="h-5 w-5 text-accent" />
+            <MailQuestion class="h-4.5 w-4.5" />
           </template>
         </AdminStatKpiCard>
 
         <AdminStatKpiCard
-          title="دیدگاه‌های در انتظار تایید"
+          title="دیدگاه‌های در انتظار"
           :value="data.kpis.pendingComments"
-          :subtitle="`کل تاییدشده‌ها: ${formatPersianNumber(data.kpis.approvedComments)}`"
+          subtitle="`تاییدشده کل: ${formatPersianNumber(data.kpis.approvedComments)}`"
+          :tone="data.kpis.pendingComments > 0 ? 'warning' : 'default'"
           to="/admin/comments?status=pending"
         >
           <template #icon>
-            <MessageSquare class="h-5 w-5 text-warning" />
+            <MessageSquare class="h-4.5 w-4.5" />
           </template>
         </AdminStatKpiCard>
+      </div>
+
+      <div class="col-span-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border border-border bg-surface px-4 py-2.5 text-xs shadow-card">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <div
+            v-for="item in growthIndicators"
+            :key="item.label"
+            class="inline-flex items-center gap-1.5"
+          >
+            <span class="font-medium text-muted-foreground">{{ item.label }}:</span>
+            <strong class="font-bold tabular-nums" :class="item.toneClass">
+              {{ item.text }}
+            </strong>
+          </div>
+        </div>
+
+        <span class="text-[11px] text-muted-foreground">
+          مقایسه بازه‌های کامل (بدون احتساب امروز)
+        </span>
       </div>
 
       <div class="col-span-12 flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-7">

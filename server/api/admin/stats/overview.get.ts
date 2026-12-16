@@ -4,7 +4,7 @@ import { getTehranDateKey } from '~/core/date';
 import {
   aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
-  calculateCompletedWeekDeltaPercent,
+  calculateCompletedPeriodDeltaPercent,
   shiftTehranDateKey,
 } from '~/core/statsUtils';
 import type { StaticPageKey } from '~/domain/analytics';
@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
   const tehranToday = getTehranDateKey(new Date());
   const tehranYesterday = shiftTehranDateKey(tehranToday, -1);
   const monthStart = shiftTehranDateKey(tehranToday, -29);
+  const twoMonthsStart = shiftTehranDateKey(tehranToday, -60);
 
   const [
     [totalPostsRow],
@@ -61,7 +62,7 @@ export default defineEventHandler(async (event) => {
         desktop: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
       })
       .from(schema.postViews)
-      .where(gte(schema.postViews.viewDate, monthStart))
+      .where(gte(schema.postViews.viewDate, twoMonthsStart))
       .groupBy(schema.postViews.viewDate)
       .orderBy(asc(schema.postViews.viewDate)),
     db
@@ -75,7 +76,7 @@ export default defineEventHandler(async (event) => {
         desktop: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
       })
       .from(schema.pageViews)
-      .where(gte(schema.pageViews.viewDate, monthStart))
+      .where(gte(schema.pageViews.viewDate, twoMonthsStart))
       .groupBy(schema.pageViews.viewDate)
       .orderBy(asc(schema.pageViews.viewDate)),
     db
@@ -92,7 +93,7 @@ export default defineEventHandler(async (event) => {
         conversions: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, monthStart))
+      .where(gte(schema.ctaEvents.eventDate, twoMonthsStart))
       .groupBy(schema.ctaEvents.eventDate)
       .orderBy(asc(schema.ctaEvents.eventDate)),
     db
@@ -199,13 +200,15 @@ export default defineEventHandler(async (event) => {
   for (const row of monthPostDailyRows) {
     if (row.viewDate === tehranToday) todayPostViews = row.views;
     if (row.viewDate === tehranYesterday) yesterdayPostViews = row.views;
-    monthEngagedReads += row.engagedReads;
-    monthTotalSeconds += row.totalEngagedSeconds;
-    postGoogle += row.google;
-    postSocial += row.social;
-    postDirect += row.direct;
-    postMobile += row.mobile;
-    postDesktop += row.desktop;
+    if (row.viewDate >= monthStart) {
+      monthEngagedReads += row.engagedReads;
+      monthTotalSeconds += row.totalEngagedSeconds;
+      postGoogle += row.google;
+      postSocial += row.social;
+      postDirect += row.direct;
+      postMobile += row.mobile;
+      postDesktop += row.desktop;
+    }
   }
 
   let todayPageViews = 0;
@@ -219,11 +222,13 @@ export default defineEventHandler(async (event) => {
   for (const row of monthPageDailyRows) {
     if (row.viewDate === tehranToday) todayPageViews = row.views;
     if (row.viewDate === tehranYesterday) yesterdayPageViews = row.views;
-    pageGoogle += row.google;
-    pageSocial += row.social;
-    pageDirect += row.direct;
-    pageMobile += row.mobile;
-    pageDesktop += row.desktop;
+    if (row.viewDate >= monthStart) {
+      pageGoogle += row.google;
+      pageSocial += row.social;
+      pageDirect += row.direct;
+      pageMobile += row.mobile;
+      pageDesktop += row.desktop;
+    }
   }
 
   const todayViews = todayPostViews + todayPageViews;
@@ -236,12 +241,21 @@ export default defineEventHandler(async (event) => {
     if (row.eventDate === tehranYesterday) yesterdayConversions = row.conversions;
   }
 
+  const twoMonthsDailyViews = [
+    ...monthPostDailyRows.map((r) => ({ dateKey: r.viewDate, value: r.views })),
+    ...monthPageDailyRows.map((r) => ({ dateKey: r.viewDate, value: r.views })),
+  ];
+  const twoMonthsDailyConversions = monthConversionDailyRows.map((r) => ({
+    dateKey: r.eventDate,
+    value: r.conversions,
+  }));
+
   const trafficTrend = buildDailyTrafficAndConversionTrend(
     monthStart,
     tehranToday,
-    monthPostDailyRows,
-    monthPageDailyRows,
-    monthConversionDailyRows,
+    monthPostDailyRows.filter((r) => r.viewDate >= monthStart),
+    monthPageDailyRows.filter((r) => r.viewDate >= monthStart),
+    monthConversionDailyRows.filter((r) => r.eventDate >= monthStart),
   );
 
   return {
@@ -249,18 +263,26 @@ export default defineEventHandler(async (event) => {
       totalPosts: totalPostsRow?.total ?? 0,
       todayViews,
       yesterdayViews,
-      viewsDeltaPercent: calculateCompletedWeekDeltaPercent(
-        trafficTrend.map((p) => ({ dateKey: p.dateKey, value: p.views })),
+      viewsDeltaPercent: calculateCompletedPeriodDeltaPercent(twoMonthsDailyViews, tehranToday, 7),
+      viewsMonthDeltaPercent: calculateCompletedPeriodDeltaPercent(
+        twoMonthsDailyViews,
         tehranToday,
+        30,
       ),
       todayPostViews,
       todayPageViews,
       totalViews: (totalPostViewsRow?.total ?? 0) + (totalPageViewsAllTimeRow?.total ?? 0),
       todayConversions,
       yesterdayConversions,
-      conversionsDeltaPercent: calculateCompletedWeekDeltaPercent(
-        trafficTrend.map((p) => ({ dateKey: p.dateKey, value: p.conversions })),
+      conversionsDeltaPercent: calculateCompletedPeriodDeltaPercent(
+        twoMonthsDailyConversions,
         tehranToday,
+        7,
+      ),
+      conversionsMonthDeltaPercent: calculateCompletedPeriodDeltaPercent(
+        twoMonthsDailyConversions,
+        tehranToday,
+        30,
       ),
       todayIntents: todayIntentsRow?.total ?? 0,
       monthAvgEngagedSeconds:

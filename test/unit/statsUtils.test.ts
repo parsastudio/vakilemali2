@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateJalaliContentTrend,
   buildDailyTrafficAndConversionTrend,
+  calculateCompletedPeriodDeltaPercent,
   calculateCompletedWeekDeltaPercent,
   calculateDeltaPercent,
   calculateRatePercent,
@@ -75,6 +76,17 @@ describe('core/statsUtils', () => {
     );
     expect(weekDelta).toBe(20);
 
+    const monthDelta = calculateCompletedPeriodDeltaPercent(
+      [
+        { dateKey: '2026-03-21', value: 0 }, // incomplete today must be ignored
+        { dateKey: shiftTehranDateKey('2026-03-21', -1), value: 300 },
+        { dateKey: shiftTehranDateKey('2026-03-21', -31), value: 200 },
+      ],
+      '2026-03-21',
+      30,
+    );
+    expect(monthDelta).toBe(50);
+
     const dualTrend = buildDailyTrafficAndConversionTrend(
       '2026-03-21',
       '2026-03-23',
@@ -94,12 +106,14 @@ describe('core/statsUtils', () => {
           todayViews: 45,
           yesterdayViews: 40,
           viewsDeltaPercent: 13,
+          viewsMonthDeltaPercent: 25,
           todayPostViews: 30,
           todayPageViews: 15,
           totalViews: 1200,
           todayConversions: 4,
           yesterdayConversions: 5,
           conversionsDeltaPercent: -20,
+          conversionsMonthDeltaPercent: 10,
           todayIntents: 6,
           monthAvgEngagedSeconds: 75,
           approvedComments: 20,

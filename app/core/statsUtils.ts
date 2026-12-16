@@ -165,26 +165,35 @@ export function calculateDeltaPercent(current: number, previous: number): number
   return Math.round(((current - previous) / previous) * 100);
 }
 
-export function calculateCompletedWeekDeltaPercent(
+export function calculateCompletedPeriodDeltaPercent(
   dailyTotals: ReadonlyArray<{ dateKey: string; value: number }>,
   tehranToday: string,
+  periodDays: number,
 ): number | null {
+  const cleanDays = Math.max(1, Math.floor(periodDays));
   const byDate = new Map<string, number>();
   for (const row of dailyTotals) {
     byDate.set(row.dateKey, (byDate.get(row.dateKey) ?? 0) + row.value);
   }
 
-  let recentWeekTotal = 0;
-  for (let i = 1; i <= 7; i++) {
-    recentWeekTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
+  let recentTotal = 0;
+  for (let i = 1; i <= cleanDays; i++) {
+    recentTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
   }
 
-  let previousWeekTotal = 0;
-  for (let i = 8; i <= 14; i++) {
-    previousWeekTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
+  let previousTotal = 0;
+  for (let i = cleanDays + 1; i <= cleanDays * 2; i++) {
+    previousTotal += byDate.get(shiftTehranDateKey(tehranToday, -i)) ?? 0;
   }
 
-  return calculateDeltaPercent(recentWeekTotal, previousWeekTotal);
+  return calculateDeltaPercent(recentTotal, previousTotal);
+}
+
+export function calculateCompletedWeekDeltaPercent(
+  dailyTotals: ReadonlyArray<{ dateKey: string; value: number }>,
+  tehranToday: string,
+): number | null {
+  return calculateCompletedPeriodDeltaPercent(dailyTotals, tehranToday, 7);
 }
 
 export function buildDailyTrafficAndConversionTrend(
