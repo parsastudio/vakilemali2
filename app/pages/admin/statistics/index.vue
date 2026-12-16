@@ -12,6 +12,8 @@ import {
   Phone,
   ShieldAlert,
   Smartphone,
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-vue-next';
 import { SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { buildWhatsappHref } from '~/core/ctaContent';
@@ -80,17 +82,37 @@ function pct(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
-function formatDeltaMeta(delta: number | null): { text: string; toneClass: string } {
+function formatDeltaMeta(delta: number | null): {
+  text: string;
+  pillClass: string;
+  direction: 'up' | 'down' | 'flat';
+} {
   if (delta === null) {
-    return { text: '—', toneClass: 'text-muted-foreground' };
+    return {
+      text: '—',
+      pillClass: 'border-border bg-surface-subtle text-muted-foreground',
+      direction: 'flat',
+    };
   }
   if (delta > 0) {
-    return { text: `+${toPersianDigits(delta)}٪`, toneClass: 'text-success' };
+    return {
+      text: `+${toPersianDigits(delta)}٪`,
+      pillClass: 'border-success-border bg-success-surface text-success',
+      direction: 'up',
+    };
   }
   if (delta < 0) {
-    return { text: `-${toPersianDigits(Math.abs(delta))}٪`, toneClass: 'text-destructive' };
+    return {
+      text: `-${toPersianDigits(Math.abs(delta))}٪`,
+      pillClass: 'border-destructive-border bg-destructive-surface text-destructive',
+      direction: 'down',
+    };
   }
-  return { text: '۰٪', toneClass: 'text-muted-foreground' };
+  return {
+    text: '۰٪',
+    pillClass: 'border-border bg-surface-subtle text-muted-foreground',
+    direction: 'flat',
+  };
 }
 
 const growthIndicators = computed(() => {
@@ -173,10 +195,10 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
     </header>
 
     <div v-if="isLoading" class="space-y-5">
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <div v-for="i in 4" :key="i" class="h-24 animate-pulse rounded-2xl bg-muted" />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div v-for="i in 4" :key="i" class="h-30 animate-pulse rounded-2xl bg-muted" />
       </div>
-      <div class="h-11 animate-pulse rounded-2xl bg-muted" />
+      <div class="h-12 animate-pulse rounded-2xl bg-muted" />
       <div class="grid grid-cols-12 gap-5">
         <div class="col-span-12 h-80 animate-pulse rounded-2xl bg-muted lg:col-span-7" />
         <div class="col-span-12 h-80 animate-pulse rounded-2xl bg-muted lg:col-span-5" />
@@ -190,7 +212,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
     />
 
     <div v-else-if="data" class="grid grid-cols-12 gap-5">
-      <div class="col-span-12 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="col-span-12 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStatKpiCard
           title="بازدید سایت امروز"
           :value="data.kpis.todayViews"
@@ -198,7 +220,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
           to="/admin/statistics/list"
         >
           <template #icon>
-            <Clock class="h-4.5 w-4.5" />
+            <Clock class="h-3.5 w-3.5" />
           </template>
         </AdminStatKpiCard>
 
@@ -210,7 +232,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
           to="/admin/statistics/funnel"
         >
           <template #icon>
-            <MousePointerClick class="h-4.5 w-4.5" />
+            <MousePointerClick class="h-3.5 w-3.5" />
           </template>
         </AdminStatKpiCard>
 
@@ -222,40 +244,50 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
           to="/admin/inquiries?status=new"
         >
           <template #icon>
-            <MailQuestion class="h-4.5 w-4.5" />
+            <MailQuestion class="h-3.5 w-3.5" />
           </template>
         </AdminStatKpiCard>
 
         <AdminStatKpiCard
           title="دیدگاه‌های در انتظار"
           :value="data.kpis.pendingComments"
-          subtitle="`تاییدشده کل: ${formatPersianNumber(data.kpis.approvedComments)}`"
+          :subtitle="`تاییدشده کل: ${formatPersianNumber(data.kpis.approvedComments)}`"
           :tone="data.kpis.pendingComments > 0 ? 'warning' : 'default'"
           to="/admin/comments?status=pending"
         >
           <template #icon>
-            <MessageSquare class="h-4.5 w-4.5" />
+            <MessageSquare class="h-3.5 w-3.5" />
           </template>
         </AdminStatKpiCard>
       </div>
 
-      <div class="col-span-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border border-border bg-surface px-4 py-2.5 text-xs shadow-card">
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-          <div
-            v-for="item in growthIndicators"
-            :key="item.label"
-            class="inline-flex items-center gap-1.5"
-          >
-            <span class="font-medium text-muted-foreground">{{ item.label }}:</span>
-            <strong class="font-bold tabular-nums" :class="item.toneClass">
-              {{ item.text }}
-            </strong>
+      <div class="col-span-12 overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+        <div class="flex flex-col divide-y divide-border lg:flex-row lg:items-stretch lg:divide-x lg:divide-x-reverse lg:divide-y-0">
+          <div class="flex items-center justify-between gap-2 bg-surface-subtle/60 px-4 py-2.5 text-[11px] font-bold text-muted-foreground lg:w-52 lg:shrink-0 lg:justify-center">
+            <span>روند دوره‌های کامل</span>
+            <span class="rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              بدون امروز
+            </span>
+          </div>
+
+          <div class="grid flex-1 grid-cols-2 divide-x divide-x-reverse divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+            <div
+              v-for="item in growthIndicators"
+              :key="item.label"
+              class="flex items-center justify-between gap-2 px-4 py-2.5 sm:justify-center"
+            >
+              <span class="text-xs font-medium text-muted-foreground">{{ item.label }}</span>
+              <span
+                class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums"
+                :class="item.pillClass"
+              >
+                <TrendingUp v-if="item.direction === 'up'" class="h-3 w-3" />
+                <TrendingDown v-else-if="item.direction === 'down'" class="h-3 w-3" />
+                <span>{{ item.text }}</span>
+              </span>
+            </div>
           </div>
         </div>
-
-        <span class="text-[11px] text-muted-foreground">
-          مقایسه بازه‌های کامل (بدون احتساب امروز)
-        </span>
       </div>
 
       <div class="col-span-12 flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-7">
