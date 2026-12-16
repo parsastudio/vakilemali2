@@ -10,7 +10,7 @@ import {
   STAR_ARTICLE_CTA_PRESETS,
 } from '~/core/ctaContent';
 import { CtaConfigSchema, NullableCtaConfigSchema } from '~/domain/cta';
-import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
+import { extractAparatWatchUrl, parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 
 describe('core/videoEmbed', () => {
   it('parses Aparat script embed safely', () => {
@@ -20,6 +20,20 @@ describe('core/videoEmbed', () => {
       containerId: 'aparat-99',
       src: 'https://www.aparat.com/embed/abc123?data[rnddiv]=aparat-99',
     });
+    expect(extractAparatWatchUrl('https://www.aparat.com/embed/abc123?data[rnddiv]=aparat-99')).toBe(
+      'https://www.aparat.com/v/abc123',
+    );
+  });
+
+  it('parses Aparat iframe embed and extracts direct watch URL', () => {
+    const html = '<div class="h_iframe-aparat_embed_frame"><span style="display: block;padding-top: 57%"></span><iframe src="https://www.aparat.com/video/video/embed/videohash/pkm37z5/vt/frame" allowFullScreen="true"></iframe></div>';
+    expect(parseVideoEmbedDescriptor(html)).toEqual({
+      kind: 'iframe',
+      src: 'https://www.aparat.com/video/video/embed/videohash/pkm37z5/vt/frame',
+    });
+    expect(
+      extractAparatWatchUrl('https://www.aparat.com/video/video/embed/videohash/pkm37z5/vt/frame'),
+    ).toBe('https://www.aparat.com/v/pkm37z5');
   });
 
   it('rejects non-Aparat script embeds', () => {
