@@ -41,6 +41,17 @@ export function normalizePhoneNumber(input: string): string {
   return digits;
 }
 
+export function toIranianE164Digits(phoneNumber: string): string {
+  const digits = toEnglishDigits(phoneNumber).replace(/\D/g, '');
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `98${digits.slice(1)}`;
+  }
+  if (digits.startsWith('0098') && digits.length === 14) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
 export function normalizeSlug(input: string, maxLength = 60): string {
   const normalized = normalizeInput(input)
     .toLowerCase()

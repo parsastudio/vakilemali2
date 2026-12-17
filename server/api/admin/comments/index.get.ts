@@ -86,8 +86,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const total = countRow?.total ?? 0;
-
   return {
     comments: rows.map((row) => {
       const parentInfo = row.parentId !== null ? parentMap.get(row.parentId) : undefined;
@@ -106,12 +104,7 @@ export default defineEventHandler(async (event) => {
         postSlug: row.postSlug,
       };
     }),
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-    },
+    pagination: buildPaginationMeta(page, limit, countRow?.total ?? 0),
     summary: {
       all: summaryRow?.all ?? 0,
       pending: summaryRow?.pending ?? 0,

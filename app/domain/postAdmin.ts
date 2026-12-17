@@ -14,11 +14,14 @@ import {
 } from '~/domain/common';
 import { CommentStatusSchema } from '~/domain/commentAdmin';
 import { CtaConfigSchema, CtaModeSchema, NullableCtaConfigSchema } from '~/domain/cta';
+import { POST_STATUS_VALUES } from '~/domain/enums';
 
-export const AdminPostStatusSchema = z.enum(['published', 'draft', 'archived']);
+export const AdminPostStatusSchema = z.enum(POST_STATUS_VALUES);
 export type AdminPostStatus = z.infer<typeof AdminPostStatusSchema>;
 
-export const AdminPostStatusFilterSchema = z.enum(['all', 'published', 'draft', 'archived']).default('all');
+export const AdminPostStatusFilterSchema = z
+  .enum(['all', ...POST_STATUS_VALUES] as const)
+  .default('all');
 export type AdminPostStatusFilter = z.infer<typeof AdminPostStatusFilterSchema>;
 
 export const AdminPostSortSchema = z
@@ -78,7 +81,6 @@ export const AdminPostDetailDtoSchema = z.object({
   redirectUrl: z.string().nullable(),
   ctaMode: CtaModeSchema,
   ctaOverride: CtaConfigSchema.nullable(),
-  createdAt: z.string(),
   updatedAt: z.string(),
   categoryIds: z.array(z.number().int().positive()),
   comments: z.array(AdminPostInlineCommentDtoSchema),
@@ -126,6 +128,6 @@ export const QuickEditPostInputSchema = z.object({
 export type QuickEditPostInput = z.infer<typeof QuickEditPostInputSchema>;
 
 export const BulkPostActionSchema = z.object({
-  action: z.enum(['published', 'draft', 'archived', 'delete']),
+  action: z.enum([...POST_STATUS_VALUES, 'delete'] as const),
   postIds: z.array(z.number().int().positive()).min(1, 'حداقل یک نوشته را انتخاب کنید.').max(200),
 });

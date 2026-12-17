@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, X } from 'lucide-vue-next';
+import { FileText } from 'lucide-vue-next';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ContactSubject } from '~/domain/contact';
 import type { ResolvedCtaCopy } from '~/domain/cta';
@@ -33,29 +33,19 @@ const emit = defineEmits<{
     :is-open="isOpen"
     max-width="max-w-lg"
     panel-class="flex max-h-[90vh] flex-col"
+    header-class="border-b border-border bg-surface-subtle px-5 py-4"
     aria-label="ثبت رسمی خلاصه پرونده"
     @close="emit('close')"
   >
-    <template #header>
-      <div class="flex items-start justify-between gap-3 border-b border-border bg-surface-subtle px-5 py-4">
-        <div class="min-w-0 space-y-1">
-          <p class="text-[11px] font-bold text-accent-text">ثبت رسمی درخواست • دفتر {{ lawyerName }}</p>
-          <h3 class="truncate text-base font-bold text-primary sm:text-lg">
-            ثبت خلاصه پرونده و هماهنگی تماس
-          </h3>
-          <p class="line-clamp-1 text-[11px] text-muted-foreground">
-            موضوع: {{ ctaCopy.hook }} • {{ articleTitle }}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          aria-label="بستن"
-          class="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="emit('close')"
-        >
-          <X class="h-5 w-5" />
-        </button>
+    <template #header-content>
+      <div class="min-w-0 space-y-1">
+        <p class="text-[11px] font-bold text-accent-text">ثبت رسمی درخواست • دفتر {{ lawyerName }}</p>
+        <h3 class="truncate text-base font-bold text-primary sm:text-lg">
+          ثبت خلاصه پرونده و هماهنگی تماس
+        </h3>
+        <p class="line-clamp-1 text-[11px] text-muted-foreground">
+          موضوع: {{ ctaCopy.hook }} • {{ articleTitle }}
+        </p>
       </div>
     </template>
 

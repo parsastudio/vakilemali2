@@ -45,7 +45,6 @@ export default defineEventHandler(async (event) => {
         status: schema.contactInquiries.status,
         leadQuality: schema.contactInquiries.leadQuality,
         placement: schema.contactInquiries.placement,
-        sourcePostId: schema.contactInquiries.sourcePostId,
         sourcePostTitle: schema.posts.title,
         sourcePostSlug: schema.posts.slug,
         sourceChannel: schema.contactInquiries.sourceChannel,
@@ -74,8 +73,6 @@ export default defineEventHandler(async (event) => {
       .from(schema.contactInquiries),
   ]);
 
-  const total = countRow?.total ?? 0;
-
   return {
     inquiries: rows.map((r) => ({
       id: r.id,
@@ -86,18 +83,12 @@ export default defineEventHandler(async (event) => {
       status: r.status,
       leadQuality: r.leadQuality,
       placement: r.placement ?? null,
-      sourcePostId: r.sourcePostId ?? null,
       sourcePostTitle: r.sourcePostTitle ?? null,
       sourcePostSlug: r.sourcePostSlug ?? null,
       sourceChannel: r.sourceChannel ?? null,
       createdAt: r.createdAt.toISOString(),
     })),
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-    },
+    pagination: buildPaginationMeta(page, limit, countRow?.total ?? 0),
     summary: {
       all: summaryRow?.all ?? 0,
       new: summaryRow?.new ?? 0,

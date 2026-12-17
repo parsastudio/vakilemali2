@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 
-export interface CachedHtmlPage {
+interface CachedHtmlPage {
   html: string;
   etag: string;
   generatedAt: number;
@@ -62,7 +62,7 @@ async function removeByPrefix(prefix: string): Promise<void> {
   await Promise.all(keys.map((key) => storage.removeItem(key)));
 }
 
-export async function invalidatePostSlugs(slugs: readonly string[]): Promise<void> {
+async function invalidatePostSlugs(slugs: readonly string[]): Promise<void> {
   const storage = useStorage('isr');
   const uniqueSlugs = Array.from(new Set(slugs.map((s) => s.trim()).filter(Boolean)));
   if (uniqueSlugs.length === 0) return;
@@ -75,7 +75,7 @@ export async function invalidatePostSlugs(slugs: readonly string[]): Promise<voi
   );
 }
 
-export async function invalidateGlobalListCaches(): Promise<void> {
+async function invalidateGlobalListCaches(): Promise<void> {
   const storage = useStorage('isr');
   await Promise.all([
     storage.removeItem(ISR_KEYS.homePage),
@@ -100,25 +100,36 @@ async function findSlugsForCategories(categoryIds: readonly number[]): Promise<s
   return rows.map((r) => r.slug);
 }
 
+async function invalidatePostTargets(options: {
+  postIds?: readonly number[];
+  slugs?: readonly string[];
+  categoryIds?: readonly number[];
+}): Promise<void> {
+  const storage = useStorage('isr');
+  const uniquePostIds = Array.from(new Set((options.postIds ?? []).filter((id) => id > 0)));
+  const relatedSlugs = await findSlugsForCategories(options.categoryIds ?? []);
+
+  await Promise.all([
+    ...uniquePostIds.map((id) => storage.removeItem(buildShortlinkIsrKey(id))),
+    invalidatePostSlugs([...(options.slugs ?? []), ...relatedSlugs]),
+    invalidateGlobalListCaches(),
+  ]);
+}
+
 export async function invalidateForPostMutation(options: {
   postId?: number;
   oldSlug?: string | null;
   newSlug?: string | null;
   categoryIds?: readonly number[];
 }): Promise<void> {
-  const storage = useStorage('isr');
-  const relatedSlugs = await findSlugsForCategories(options.categoryIds ?? []);
-  const allSlugs = [
-    ...(options.oldSlug ? [options.oldSlug] : []),
-    ...(options.newSlug ? [options.newSlug] : []),
-    ...relatedSlugs,
-  ];
-
-  await Promise.all([
-    ...(options.postId ? [storage.removeItem(buildShortlinkIsrKey(options.postId))] : []),
-    invalidatePostSlugs(allSlugs),
-    invalidateGlobalListCaches(),
-  ]);
+  await invalidatePostTargets({
+    postIds: options.postId ? [options.postId] : [],
+    slugs: [
+      ...(options.oldSlug ? [options.oldSlug] : []),
+      ...(options.newSlug ? [options.newSlug] : []),
+    ],
+    categoryIds: options.categoryIds,
+  });
 }
 
 export async function invalidateForPostsBulk(
@@ -126,15 +137,7 @@ export async function invalidateForPostsBulk(
   categoryIds: readonly number[],
   postIds: readonly number[] = [],
 ): Promise<void> {
-  const storage = useStorage('isr');
-  const relatedSlugs = await findSlugsForCategories(categoryIds);
-  const uniquePostIds = Array.from(new Set(postIds.filter((id) => id > 0)));
-
-  await Promise.all([
-    ...uniquePostIds.map((id) => storage.removeItem(buildShortlinkIsrKey(id))),
-    invalidatePostSlugs([...slugs, ...relatedSlugs]),
-    invalidateGlobalListCaches(),
-  ]);
+  await invalidatePostTargets({ postIds, slugs, categoryIds });
 }
 
 export async function invalidateForTermMutation(affectedPostSlugs: readonly string[] = []): Promise<void> {
@@ -157,4 +160,11 @@ export async function invalidateForCommentMutation(
     ...uniquePostIds.map((postId) => storage.removeItem(buildCommentsDataIsrKey(postId))),
     invalidatePostSlugs(uniqueSlugs),
   ]);
+}
+
+export async function invalidateCommentByPostId(postId: number): Promise<void> {
+  const postSlug = await getPostSlugById(postId);
+  if (postSlug) {
+    await invalidateForCommentMutation([{ postId, slug: postSlug }]);
+  }
 }

@@ -9,7 +9,8 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-vue-next';
-import { calculateRatePercent, formatDurationSecondsFa } from '~/core/statsUtils';
+import { FUNNEL_DAYS_OPTIONS } from '~/core/adminMeta';
+import { formatDurationSecondsFa, formatRatePercentFa } from '~/core/statsUtils';
 import type { FunnelDays, FunnelStatsDto } from '~/domain/stats';
 
 definePageMeta({
@@ -67,26 +68,11 @@ const highQualityInquiriesCount = computed(() => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <div class="flex items-center gap-1 rounded-xl border border-border bg-surface p-1 text-xs font-bold shadow-card">
-          <button
-            v-for="opt in [
-              { id: '7', label: '۷ روز' },
-              { id: '30', label: '۳۰ روز' },
-              { id: '90', label: '۹۰ روز' },
-            ] as const"
-            :key="opt.id"
-            type="button"
-            class="rounded-lg px-3 py-1.5 transition-colors"
-            :class="
-              selectedDays === opt.id
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="selectedDays = opt.id"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
+        <UiSegmentedTabs
+          v-model="selectedDays"
+          bordered
+          :options="FUNNEL_DAYS_OPTIONS"
+        />
 
         <NuxtLink
           to="/admin/statistics"
@@ -254,7 +240,7 @@ const highQualityInquiriesCount = computed(() => {
                       v-if="row.intents > 0"
                       class="inline-block rounded-md bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent-text"
                     >
-                      {{ toPersianDigits(calculateRatePercent(row.conversions, row.intents, 0)) }}٪
+                      {{ formatRatePercentFa(row.conversions, row.intents, 0) }}
                     </span>
                     <span v-else class="text-xs text-muted-foreground">کلیک مستقیم</span>
                   </td>
@@ -315,7 +301,7 @@ const highQualityInquiriesCount = computed(() => {
           <div v-if="ratedInquiriesCount > 0" class="mt-3 rounded-xl bg-surface-subtle px-3.5 py-2 text-xs font-bold text-foreground">
             نرخ کیفیت لیدهای ارزیابی‌شده:
             <span class="tabular-nums text-primary">
-              {{ toPersianDigits(calculateRatePercent(highQualityInquiriesCount, ratedInquiriesCount, 0)) }}٪
+              {{ formatRatePercentFa(highQualityInquiriesCount, ratedInquiriesCount, 0) }}
             </span>
           </div>
         </div>
@@ -380,7 +366,7 @@ const highQualityInquiriesCount = computed(() => {
                   <span class="rounded-md bg-accent/15 px-2 py-0.5 font-bold text-accent-text">
                     {{ toPersianDigits(item.conversions) }} تبدیل
                     <template v-if="item.views > 0">
-                      ({{ toPersianDigits(calculateRatePercent(item.conversions, item.views, 1)) }}٪)
+                      ({{ formatRatePercentFa(item.conversions, item.views, 1) }})
                     </template>
                   </span>
                 </div>

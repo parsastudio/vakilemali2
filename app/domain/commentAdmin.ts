@@ -5,12 +5,13 @@ import {
   optionalEmailSchema,
   PaginationMetaSchema,
 } from '~/domain/common';
+import { COMMENT_STATUS_VALUES } from '~/domain/enums';
 
-export const CommentStatusSchema = z.enum(['pending', 'approved', 'spam']);
+export const CommentStatusSchema = z.enum(COMMENT_STATUS_VALUES);
 export type CommentStatus = z.infer<typeof CommentStatusSchema>;
 
 export const AdminCommentStatusFilterSchema = z
-  .enum(['all', 'pending', 'approved', 'spam'])
+  .enum(['all', ...COMMENT_STATUS_VALUES] as const)
   .default('all');
 export type AdminCommentStatusFilter = z.infer<typeof AdminCommentStatusFilterSchema>;
 
@@ -76,6 +77,6 @@ export const ReplyCommentInputSchema = z.object({
 export type ReplyCommentInput = z.infer<typeof ReplyCommentInputSchema>;
 
 export const BulkCommentsActionSchema = z.object({
-  action: z.enum(['approved', 'pending', 'spam', 'delete']),
+  action: z.enum([...COMMENT_STATUS_VALUES, 'delete'] as const),
   commentIds: z.array(z.number().int().positive()).min(1, 'حداقل یک دیدگاه را انتخاب کنید.').max(200),
 });

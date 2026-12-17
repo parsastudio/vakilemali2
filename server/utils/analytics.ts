@@ -47,7 +47,7 @@ function tryParseJsonObject(raw: string): Record<string, unknown> | null {
   return null;
 }
 
-export async function parseAnalyticsBody(event: H3Event): Promise<Record<string, unknown> | null> {
+async function parseAnalyticsBody(event: H3Event): Promise<Record<string, unknown> | null> {
   const body = await readBody<unknown>(event).catch(() => null);
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     return body as Record<string, unknown>;
@@ -55,17 +55,19 @@ export async function parseAnalyticsBody(event: H3Event): Promise<Record<string,
   return typeof body === 'string' ? tryParseJsonObject(body) : null;
 }
 
+async function isTrackablePublicVisitor(event: H3Event): Promise<boolean> {
+  const session = await getAdminSession(event);
+  if (session.authenticated) return false;
+
+  const userAgent = getHeader(event, 'user-agent') || '';
+  return !isKnownBotUserAgent(userAgent);
+}
+
 export async function preparePublicAnalyticsPayload<TSchema extends z.ZodTypeAny>(
   event: H3Event,
   schema: TSchema,
 ): Promise<{ ok: true; data: z.infer<TSchema> } | { ok: false; response: { recorded: false } }> {
-  const session = await getAdminSession(event);
-  if (session.authenticated) {
-    return { ok: false, response: { recorded: false } };
-  }
-
-  const userAgent = getHeader(event, 'user-agent') || '';
-  if (isKnownBotUserAgent(userAgent)) {
+  if (!(await isTrackablePublicVisitor(event))) {
     return { ok: false, response: { recorded: false } };
   }
 
@@ -258,11 +260,7 @@ export async function recordSearchQueryLog(
   rawQuery: string,
   resultCount: number,
 ): Promise<void> {
-  const session = await getAdminSession(event);
-  if (session.authenticated) return;
-
-  const userAgent = getHeader(event, 'user-agent') || '';
-  if (isKnownBotUserAgent(userAgent)) return;
+  if (!(await isTrackablePublicVisitor(event))) return;
 
   const cleanQuery = normalizeText(rawQuery).toLowerCase().slice(0, 120);
   if (cleanQuery.length < 2) return;

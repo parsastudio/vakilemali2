@@ -2,7 +2,7 @@ import type { CommentTreeNode, PublicCommentDto } from '~/domain/comment';
 import type { AdminCommentItemDto, AdminCommentTreeNode } from '~/domain/commentAdmin';
 import type { TermPublicDto } from '~/domain/term';
 
-export type TermTreeItem<T extends TermPublicDto = TermPublicDto> = T & {
+type TermTreeItem<T extends TermPublicDto = TermPublicDto> = T & {
   depth: number;
   children: TermTreeItem<T>[];
 };

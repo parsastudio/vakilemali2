@@ -9,9 +9,9 @@ import { normalizeSlug } from '~/core/normalize';
 import { safeDecodeUriComponent } from '~/core/routeUtils';
 import type { MediaFileDto } from '~/domain/media';
 
-export type DetectedImageFormat = 'jpeg' | 'png' | 'gif' | 'webp';
+type DetectedImageFormat = 'jpeg' | 'png' | 'gif' | 'webp';
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_EXT_REGEX = /\.(jpg|jpeg|png|gif|webp)$/i;
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -87,10 +87,10 @@ export function resolveSafeSubpath(rootDir: string, unsafeRelativePath: string):
   return candidate;
 }
 
-export async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]> {
+async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]> {
   const resolvedRoot = path.resolve(uploadsRoot);
 
-  async function walk(dir: string): Promise<MediaFileDto[]> {
+  async function walk(dir: string): Promise<Array<{ file: MediaFileDto; mtimeMs: number }>> {
     const resolvedDir = path.resolve(dir);
     if (resolvedDir !== resolvedRoot && !resolvedDir.startsWith(`${resolvedRoot}${path.sep}`)) {
       return [];
@@ -109,11 +109,13 @@ export async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFi
             const rel = path.relative(resolvedRoot, fullPath).split(path.sep).join('/');
             return [
               {
-                url: `/uploads/${rel}`,
-                relativePath: rel,
-                name: entry.name,
-                sizeBytes: info.size,
-                createdAt: info.mtime.toISOString(),
+                file: {
+                  url: `/uploads/${rel}`,
+                  relativePath: rel,
+                  name: entry.name,
+                  sizeBytes: info.size,
+                },
+                mtimeMs: info.mtimeMs,
               },
             ];
           } catch {
@@ -127,9 +129,9 @@ export async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFi
     return nested.flat();
   }
 
-  const files = await walk(resolvedRoot);
-  files.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  return files;
+  const entries = await walk(resolvedRoot);
+  entries.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return entries.map((entry) => entry.file);
 }
 
 const MEDIA_INDEX_CACHE_KEY = 'media:files-index';
@@ -225,58 +227,15 @@ export function normalizeMediaRefPath(rawRef: string): string | null {
   return decoded.slice(uploadsMarkerIndex + 'uploads/'.length).replace(/^\/+/, '');
 }
 
-export async function collectUsedMediaRefs(): Promise<{
-  usedThumbnails: Set<string>;
-  usedRelativePaths: Set<string>;
-}> {
-  const db = getDb();
-  const [thumbRows, contentRefRows] = await Promise.all([
-    db
-      .selectDistinct({ thumbnail: schema.posts.thumbnail })
-      .from(schema.posts)
-      .where(and(isNotNull(schema.posts.thumbnail), ne(schema.posts.thumbnail, ''))),
-    db.execute<{ ref: string }>(sql`
-      SELECT DISTINCT m[1] AS ref
-      FROM ${schema.posts},
-      LATERAL regexp_matches(${schema.posts.content}, 'uploads/([^"''\\s<>?#)]+)', 'gi') AS m
-      WHERE ${schema.posts.content} ILIKE '%uploads/%'
-    `),
-  ]);
-
-  const usedThumbnails = new Set<string>();
-  const usedRelativePaths = new Set<string>();
-
-  for (const row of thumbRows) {
-    const rawThumb = row.thumbnail?.trim();
-    if (!rawThumb) continue;
-    usedThumbnails.add(rawThumb);
-    const rel = normalizeMediaRefPath(rawThumb);
-    if (rel) {
-      usedRelativePaths.add(rel);
-    }
-  }
-
-  for (const row of contentRefRows) {
-    const rawRef = typeof row.ref === 'string' ? row.ref.trim() : '';
-    if (!rawRef) continue;
-    const rel = normalizeMediaRefPath(rawRef);
-    if (rel) {
-      usedRelativePaths.add(rel);
-      usedThumbnails.add(`/uploads/${rel}`);
-    }
-  }
-
-  return { usedThumbnails, usedRelativePaths };
+interface PostMediaUsageEntry {
+  id: number;
+  title: string;
+  usedIn: 'thumbnail' | 'content';
+  rawRef: string;
+  relativePath: string;
 }
 
-export async function findPostUsingMedia(
-  relativePath: string,
-): Promise<{ id: number; title: string; usedIn: 'thumbnail' | 'content' } | null> {
-  const normalizedTarget = normalizeMediaRefPath(relativePath);
-  if (!normalizedTarget) {
-    return null;
-  }
-
+async function fetchAllPostMediaUsage(): Promise<PostMediaUsageEntry[]> {
   const db = getDb();
   const [thumbRows, contentRefRows] = await Promise.all([
     db
@@ -295,23 +254,66 @@ export async function findPostUsingMedia(
     `),
   ]);
 
+  const entries: PostMediaUsageEntry[] = [];
+
   for (const row of thumbRows) {
     const rawThumb = row.thumbnail?.trim();
-    if (!rawThumb) continue;
-    if (normalizeMediaRefPath(rawThumb) === normalizedTarget) {
-      return { id: row.id, title: row.title, usedIn: 'thumbnail' };
+    const rel = rawThumb ? normalizeMediaRefPath(rawThumb) : null;
+    if (rawThumb && rel) {
+      entries.push({
+        id: row.id,
+        title: row.title,
+        usedIn: 'thumbnail',
+        rawRef: rawThumb,
+        relativePath: rel,
+      });
     }
   }
 
   for (const row of contentRefRows) {
     const rawRef = typeof row.ref === 'string' ? row.ref.trim() : '';
-    if (!rawRef) continue;
-    if (normalizeMediaRefPath(rawRef) === normalizedTarget) {
-      return { id: Number(row.id), title: String(row.title), usedIn: 'content' };
+    const rel = rawRef ? normalizeMediaRefPath(rawRef) : null;
+    if (rel) {
+      entries.push({
+        id: Number(row.id),
+        title: String(row.title),
+        usedIn: 'content',
+        rawRef: `/uploads/${rel}`,
+        relativePath: rel,
+      });
     }
   }
 
-  return null;
+  return entries;
+}
+
+export async function collectUsedMediaRefs(): Promise<{
+  usedThumbnails: Set<string>;
+  usedRelativePaths: Set<string>;
+}> {
+  const entries = await fetchAllPostMediaUsage();
+  const usedThumbnails = new Set<string>();
+  const usedRelativePaths = new Set<string>();
+
+  for (const entry of entries) {
+    usedThumbnails.add(entry.rawRef);
+    usedRelativePaths.add(entry.relativePath);
+  }
+
+  return { usedThumbnails, usedRelativePaths };
+}
+
+export async function findPostUsingMedia(
+  relativePath: string,
+): Promise<{ id: number; title: string; usedIn: 'thumbnail' | 'content' } | null> {
+  const normalizedTarget = normalizeMediaRefPath(relativePath);
+  if (!normalizedTarget) {
+    return null;
+  }
+
+  const entries = await fetchAllPostMediaUsage();
+  const match = entries.find((entry) => entry.relativePath === normalizedTarget);
+  return match ? { id: match.id, title: match.title, usedIn: match.usedIn } : null;
 }
 
 export async function deleteUploadedFile(uploadsRoot: string, relativePath: string): Promise<boolean> {

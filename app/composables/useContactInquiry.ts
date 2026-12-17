@@ -5,7 +5,7 @@ import {
   type InquiryCreatedDto,
 } from '~/domain/contact';
 
-export interface ContactFormState {
+interface ContactFormState {
   name: string;
   phone: string;
   subject: ContactSubject;

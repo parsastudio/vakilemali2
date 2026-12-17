@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event);
   const lawyerName = (config.public.lawyerName || 'مرضیه توانگر').trim();
 
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
 
   return getTimelessCached(buildCommentsDataIsrKey(postId), async () => {
     const db = getDb();

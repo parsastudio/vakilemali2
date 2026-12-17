@@ -107,7 +107,6 @@ export function useAuth() {
   }
 
   return {
-    session: readonly(session),
     isAuthenticated,
     isHydrated: readonly(isHydrated),
     isSubmitting: readonly(isSubmitting),

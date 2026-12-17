@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, FileText, X } from 'lucide-vue-next';
+import { ArrowLeft, FileText } from 'lucide-vue-next';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
@@ -32,38 +32,28 @@ function handleClose(): void {
   <UiAppModal
     :is-open="isOpen"
     max-width="max-w-md"
+    header-class="border-b border-border bg-surface-subtle px-5 py-4"
     aria-label="ارسال مدارک و ارتباط با دفتر"
     @close="handleClose"
   >
-    <template #header>
-      <div class="flex items-start justify-between gap-3 border-b border-border bg-surface-subtle px-5 py-4">
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-surface">
-            <UiAppImage
-              src="/lawyer-avatar.webp"
-              :alt="lawyerName"
-              img-class="h-full w-full object-cover"
-            />
-          </div>
-          <div class="min-w-0">
-            <p class="truncate text-sm font-bold text-primary">{{ ctaCopy.hook }}</p>
-            <p v-if="articleTitle" class="truncate text-[11px] text-muted-foreground">
-              مطلب: {{ articleTitle }}
-            </p>
-            <p v-else class="truncate text-[11px] text-muted-foreground">
-              {{ lawyerName }} • وکیل پایه یک دادگستری
-            </p>
-          </div>
+    <template #header-content>
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-surface">
+          <UiAppImage
+            src="/lawyer-avatar.webp"
+            :alt="lawyerName"
+            img-class="h-full w-full object-cover"
+          />
         </div>
-
-        <button
-          type="button"
-          aria-label="بستن"
-          class="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="handleClose"
-        >
-          <X class="h-5 w-5" />
-        </button>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold text-primary">{{ ctaCopy.hook }}</p>
+          <p v-if="articleTitle" class="truncate text-[11px] text-muted-foreground">
+            مطلب: {{ articleTitle }}
+          </p>
+          <p v-else class="truncate text-[11px] text-muted-foreground">
+            {{ lawyerName }} • وکیل پایه یک دادگستری
+          </p>
+        </div>
       </div>
     </template>
 

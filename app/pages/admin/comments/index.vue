@@ -35,7 +35,8 @@ const router = useRouter();
 const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
 const badges = useAdminBadges();
-const { adminRequest, onAdminResponseError } = useAdminApi();
+const { onAdminResponseError } = useAdminApi();
+const { isMutating, adminRequest, run } = useAdminMutation();
 
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
@@ -63,25 +64,12 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const flatComments = computed(() => data.value?.comments ?? []);
-
-watch(
-  [data, status, currentPage],
-  ([nextData, nextStatus, page]) => {
-    if (!import.meta.client || nextStatus === 'pending' || !nextData) return;
-    const totalPages = nextData.pagination.totalPages;
-    if (page > 1 && (totalPages === 0 || page > totalPages)) {
-      goToPage(Math.max(1, totalPages));
-    }
-  },
-  { immediate: true },
-);
 const summary = computed(() => data.value?.summary ?? null);
 const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));
 const shiftSelect = useShiftSelect(orderedIds);
 
 const replyTarget = ref<AdminCommentItemDto | null>(null);
-const isMutating = ref(false);
 
 interface PendingDeleteEntry {
   timer: ReturnType<typeof setTimeout>;
@@ -151,6 +139,8 @@ function goToPage(page: number): void {
   pushCommentsRoute({ page });
 }
 
+useOutOfRangePageRedirect(data, status, currentPage, goToPage);
+
 async function runBulkAction(
   action: 'approved' | 'pending' | 'spam' | 'delete',
   ids: readonly number[] = shiftSelect.selectedIds.value,
@@ -196,25 +186,27 @@ async function runBulkAction(
   }
   shiftSelect.clearSelection();
 
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>('/api/admin/comments/bulk', {
-      method: 'POST',
-      body: { action, commentIds: [...ids] },
-    });
-    toast.success(res.message);
-    void badges.refresh();
-    if (data.value && data.value.comments.length === 0 && currentPage.value > 1) {
-      await refresh();
-    }
-  } catch (err: unknown) {
-    if (previousSnapshot) {
-      data.value = previousSnapshot;
-    }
-    toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات روی دیدگاه‌ها.'));
-  } finally {
-    isMutating.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>('/api/admin/comments/bulk', {
+        method: 'POST',
+        body: { action, commentIds: [...ids] },
+      }),
+    {
+      fallbackError: 'خطا در اجرای عملیات روی دیدگاه‌ها.',
+      onError: () => {
+        if (previousSnapshot) {
+          data.value = previousSnapshot;
+        }
+      },
+      onSuccess: async () => {
+        void badges.refresh();
+        if (data.value && data.value.comments.length === 0 && currentPage.value > 1) {
+          await refresh();
+        }
+      },
+    },
+  );
 }
 
 function handleSingleDelete(commentId: number): void {
@@ -322,51 +314,50 @@ onBeforeUnmount(() => {
 });
 
 async function handleReplyOrEditSubmit(payload: CommentReplyModalSubmitPayload): Promise<void> {
-  if (isMutating.value) return;
-  isMutating.value = true;
+  await run(
+    async () => {
+      let message = '';
 
-  try {
-    let message = '';
+      if (payload.edit) {
+        const editRes = await adminRequest<{ message: string }>(
+          `/api/admin/comments/${payload.edit.id}`,
+          {
+            method: 'PATCH',
+            body: { ...payload.edit.payload },
+          },
+        );
+        message = editRes.message;
 
-    if (payload.edit) {
-      const editRes = await adminRequest<{ message: string }>(
-        `/api/admin/comments/${payload.edit.id}`,
-        {
-          method: 'PATCH',
-          body: { ...payload.edit.payload },
-        },
-      );
-      message = editRes.message;
-
-      if (data.value) {
-        const target = data.value.comments.find((c) => c.id === payload.edit?.id);
-        if (target) {
-          target.authorName = payload.edit.payload.authorName;
-          target.authorEmail = payload.edit.payload.authorEmail;
-          target.content = payload.edit.payload.content;
+        if (data.value) {
+          const target = data.value.comments.find((c) => c.id === payload.edit?.id);
+          if (target) {
+            target.authorName = payload.edit.payload.authorName;
+            target.authorEmail = payload.edit.payload.authorEmail;
+            target.content = payload.edit.payload.content;
+          }
         }
       }
-    }
 
-    if (payload.reply) {
-      const replyRes = await adminRequest<{ message: string }>('/api/admin/comments/reply', {
-        method: 'POST',
-        body: { ...payload.reply },
-      });
-      message = payload.edit ? 'تغییرات دیدگاه و پاسخ شما با موفقیت ثبت شد.' : replyRes.message;
-    }
+      if (payload.reply) {
+        const replyRes = await adminRequest<{ message: string }>('/api/admin/comments/reply', {
+          method: 'POST',
+          body: { ...payload.reply },
+        });
+        message = payload.edit ? 'تغییرات دیدگاه و پاسخ شما با موفقیت ثبت شد.' : replyRes.message;
+      }
 
-    toast.success(message || 'تغییرات با موفقیت ذخیره شد.');
-    replyTarget.value = null;
-
-    if (payload.reply) {
-      await Promise.all([refresh(), badges.refresh()]);
-    }
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره تغییرات دیدگاه.'));
-  } finally {
-    isMutating.value = false;
-  }
+      return { message: message || 'تغییرات با موفقیت ذخیره شد.' };
+    },
+    {
+      fallbackError: 'خطا در ذخیره تغییرات دیدگاه.',
+      onSuccess: async () => {
+        replyTarget.value = null;
+        if (payload.reply) {
+          await Promise.all([refresh(), badges.refresh()]);
+        }
+      },
+    },
+  );
 }
 
 async function handleQuickStatusChange(commentId: number, nextStatus: CommentStatus): Promise<void> {
@@ -441,66 +432,53 @@ async function handleQuickStatusChange(commentId: number, nextStatus: CommentSta
     />
 
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-      <div
+      <AdminBulkActionBar
         v-if="shiftSelect.selectedIds.value.length > 0"
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/5 px-4 py-3"
+        variant="banner"
+        :selected-count="shiftSelect.selectedIds.value.length"
+        @clear="shiftSelect.clearSelection"
       >
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            class="rounded-full p-1 text-primary hover:bg-primary/10"
-            @click="shiftSelect.clearSelection"
-          >
-            <X class="h-4 w-4" />
-          </button>
-          <span class="text-sm font-bold text-primary">
-            {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} مورد انتخاب شده
-          </span>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            title="تایید"
-            :disabled="isMutating"
-            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
-            @click="runBulkAction('approved')"
-          >
-            <CheckCircle class="h-4 w-4" />
-            <span>تایید</span>
-          </button>
-          <button
-            type="button"
-            title="در انتظار"
-            :disabled="isMutating"
-            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
-            @click="runBulkAction('pending')"
-          >
-            <Clock class="h-4 w-4" />
-            <span>انتظار</span>
-          </button>
-          <button
-            type="button"
-            title="اسپم"
-            :disabled="isMutating"
-            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive-surface"
-            @click="runBulkAction('spam')"
-          >
-            <ShieldAlert class="h-4 w-4" />
-            <span>اسپم</span>
-          </button>
-          <button
-            type="button"
-            title="حذف"
-            :disabled="isMutating"
-            class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
-            @click="runBulkAction('delete')"
-          >
-            <Trash2 class="h-4 w-4" />
-            <span>حذف</span>
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          title="تایید"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
+          @click="runBulkAction('approved')"
+        >
+          <CheckCircle class="h-4 w-4" />
+          <span>تایید</span>
+        </button>
+        <button
+          type="button"
+          title="در انتظار"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
+          @click="runBulkAction('pending')"
+        >
+          <Clock class="h-4 w-4" />
+          <span>انتظار</span>
+        </button>
+        <button
+          type="button"
+          title="اسپم"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive-surface"
+          @click="runBulkAction('spam')"
+        >
+          <ShieldAlert class="h-4 w-4" />
+          <span>اسپم</span>
+        </button>
+        <button
+          type="button"
+          title="حذف"
+          :disabled="isMutating"
+          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
+          @click="runBulkAction('delete')"
+        >
+          <Trash2 class="h-4 w-4" />
+          <span>حذف</span>
+        </button>
+      </AdminBulkActionBar>
 
       <div v-if="isLoading" class="space-y-3 p-6">
         <div v-for="i in 6" :key="i" class="h-16 animate-pulse rounded-xl bg-muted" />

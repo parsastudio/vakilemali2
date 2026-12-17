@@ -1,4 +1,4 @@
-import { normalizeWordPressHtml } from '#server/utils/htmlProcessor';
+import { sanitizeAndRequirePostContent } from '#server/utils/htmlProcessor';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -11,13 +11,7 @@ export default defineEventHandler(async (event) => {
     'اطلاعات نوشته نامعتبر است.',
   );
 
-  const cleanContent = sanitizeArticleHtml(normalizeWordPressHtml(data.content));
-  if (!cleanContent.trim()) {
-    throw createError({
-      statusCode: 400,
-      message: 'محتوای اصلی نوشته نمی‌تواند خالی باشد.',
-    });
-  }
+  const cleanContent = sanitizeAndRequirePostContent(data.content);
 
   await ensureUniqueEntitySlug(
     'post',

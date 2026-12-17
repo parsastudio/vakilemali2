@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
 
   const db = getDb();
   const [post] = await db
-    .select({ id: schema.posts.id, title: schema.posts.title })
+    .select({ id: schema.posts.id })
     .from(schema.posts)
     .where(eq(schema.posts.id, postId))
     .limit(1);
@@ -69,8 +69,6 @@ export default defineEventHandler(async (event) => {
   );
 
   return {
-    postId: post.id,
-    title: post.title,
     totalViews,
     totalEngagedReads,
     avgEngagedSeconds:

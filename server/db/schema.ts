@@ -13,50 +13,33 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import type { CtaConfig } from '~/domain/cta';
+import {
+  ANALYTICS_DEVICE_VALUES,
+  ANALYTICS_SOURCE_VALUES,
+  COMMENT_STATUS_VALUES,
+  CTA_CHANNEL_VALUES,
+  CTA_INTENT_ACTION_VALUES,
+  CTA_MODE_VALUES,
+  CTA_PLACEMENT_VALUES,
+  INQUIRY_STATUS_VALUES,
+  LEAD_QUALITY_VALUES,
+  POST_STATUS_VALUES,
+  POST_TYPE_VALUES,
+  STATIC_PAGE_KEY_VALUES,
+} from '../../app/domain/enums';
 
-export const postStatusEnum = pgEnum('post_status', ['published', 'draft', 'archived']);
-export const postTypeEnum = pgEnum('post_type', ['post', 'page']);
-export const commentStatusEnum = pgEnum('comment_status', ['pending', 'approved', 'spam']);
-export const inquiryStatusEnum = pgEnum('inquiry_status', ['new', 'reviewed', 'archived']);
-export const leadQualityEnum = pgEnum('lead_quality', [
-  'unrated',
-  'qualified',
-  'converted',
-  'low_quality',
-]);
-export const ctaModeEnum = pgEnum('cta_mode', ['auto', 'early_stage', 'general']);
-export const pageKeyEnum = pgEnum('page_key', ['home', 'articles', 'about-us', 'contact']);
-export const analyticsSourceEnum = pgEnum('analytics_source', [
-  'google',
-  'social',
-  'referral',
-  'direct',
-]);
-export const analyticsDeviceEnum = pgEnum('analytics_device', ['mobile', 'desktop']);
-export const ctaChannelEnum = pgEnum('cta_channel', [
-  'phone',
-  'eitaa',
-  'whatsapp',
-  'contact_form',
-]);
-export const ctaIntentActionEnum = pgEnum('cta_intent_action', [
-  'modal_open',
-  'phone_reveal',
-]);
-export const ctaPlacementEnum = pgEnum('cta_placement', [
-  'header',
-  'footer',
-  'mobile_drawer',
-  'article_cta',
-  'article_inline',
-  'article_sidebar',
-  'floating_cta',
-  'home_hero',
-  'home_bottom',
-  'about_hero',
-  'about_cta',
-  'contact_page',
-]);
+export const postStatusEnum = pgEnum('post_status', POST_STATUS_VALUES);
+export const postTypeEnum = pgEnum('post_type', POST_TYPE_VALUES);
+export const commentStatusEnum = pgEnum('comment_status', COMMENT_STATUS_VALUES);
+export const inquiryStatusEnum = pgEnum('inquiry_status', INQUIRY_STATUS_VALUES);
+export const leadQualityEnum = pgEnum('lead_quality', LEAD_QUALITY_VALUES);
+export const ctaModeEnum = pgEnum('cta_mode', CTA_MODE_VALUES);
+export const pageKeyEnum = pgEnum('page_key', STATIC_PAGE_KEY_VALUES);
+export const analyticsSourceEnum = pgEnum('analytics_source', ANALYTICS_SOURCE_VALUES);
+export const analyticsDeviceEnum = pgEnum('analytics_device', ANALYTICS_DEVICE_VALUES);
+export const ctaChannelEnum = pgEnum('cta_channel', CTA_CHANNEL_VALUES);
+export const ctaIntentActionEnum = pgEnum('cta_intent_action', CTA_INTENT_ACTION_VALUES);
+export const ctaPlacementEnum = pgEnum('cta_placement', CTA_PLACEMENT_VALUES);
 
 export const posts = pgTable(
   'posts',

@@ -24,6 +24,24 @@ export default defineEventHandler(async (event) => {
   const rangeStart = shiftTehranDateKey(tehranToday, -daysCount);
   const rangeStartTimestamp = new Date(`${rangeStart}T00:00:00+03:30`);
 
+  function querySearchTerms(zeroResultOnly: boolean) {
+    const conditions = [gte(schema.searchQueries.searchDate, rangeStart)];
+    if (zeroResultOnly) {
+      conditions.push(eq(schema.searchQueries.lastResultCount, 0));
+    }
+    return db
+      .select({
+        query: schema.searchQueries.query,
+        searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
+        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
+      })
+      .from(schema.searchQueries)
+      .where(and(...conditions))
+      .groupBy(schema.searchQueries.query)
+      .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
+      .limit(10);
+  }
+
   const [
     ctaByChannelRows,
     ctaByPlacementRows,
@@ -73,47 +91,11 @@ export default defineEventHandler(async (event) => {
       .where(gte(schema.ctaIntents.eventDate, rangeStart))
       .groupBy(schema.ctaIntents.placement)
       .orderBy(desc(sql`COUNT(*)`)),
-    db
-      .select({
-        targetPostId: sql<number>`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})::int`,
-        conversions: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(
-        and(
-          gte(schema.ctaEvents.eventDate, rangeStart),
-          sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId}) IS NOT NULL`,
-        ),
-      )
-      .groupBy(sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})`)
-      .orderBy(desc(sql`COUNT(*)`))
-      .limit(8),
-    db
-      .select({
-        query: schema.searchQueries.query,
-        searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
-        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
-      })
-      .from(schema.searchQueries)
-      .where(gte(schema.searchQueries.searchDate, rangeStart))
-      .groupBy(schema.searchQueries.query)
-      .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
-      .limit(10),
-    db
-      .select({
-        query: schema.searchQueries.query,
-        searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
-      })
-      .from(schema.searchQueries)
-      .where(
-        and(
-          gte(schema.searchQueries.searchDate, rangeStart),
-          eq(schema.searchQueries.lastResultCount, 0),
-        ),
-      )
-      .groupBy(schema.searchQueries.query)
-      .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
-      .limit(10),
+    queryAttributedPostCounts('ctaEvents', rangeStart, undefined, 8),
+    querySearchTerms(false),
+    querySearchTerms(true).then((rows) =>
+      rows.map(({ query, searchCount }) => ({ query, searchCount })),
+    ),
     db
       .select({
         id: schema.terms.id,
@@ -257,7 +239,6 @@ export default defineEventHandler(async (event) => {
     .slice(0, 10);
 
   return {
-    days: daysCount,
     ctaByChannel: ctaByChannelRows.map((row) => ({
       channel: row.channel as CtaChannel,
       label: CTA_CHANNEL_LABELS[row.channel as CtaChannel],
@@ -278,7 +259,7 @@ export default defineEventHandler(async (event) => {
           title: meta.title,
           slug: meta.slug,
           views: meta.views,
-          conversions: row.conversions,
+          conversions: row.count,
           avgEngagedSeconds: meta.avgEngagedSeconds,
         };
       })

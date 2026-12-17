@@ -1,5 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
-import { collectDescendantIds } from '~/core/treeBuilder';
+import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -16,12 +15,7 @@ export default defineEventHandler(async (event) => {
       return null;
     }
 
-    const affectedTermIds = Array.from(collectDescendantIds(allTerms, [termId]));
-    const connectedPosts = await tx
-      .selectDistinct({ slug: schema.posts.slug })
-      .from(schema.posts)
-      .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
-      .where(inArray(schema.postTerms.termId, affectedTermIds));
+    const affectedPostSlugs = await findDescendantTermPostSlugs(tx, allTerms, termId);
 
     await tx
       .update(schema.terms)
@@ -37,7 +31,7 @@ export default defineEventHandler(async (event) => {
       return null;
     }
 
-    return connectedPosts.map((p) => p.slug);
+    return affectedPostSlugs;
   });
 
   if (affectedSlugs === null) {

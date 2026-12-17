@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { normalizeWordPressHtml } from '#server/utils/htmlProcessor';
+import { sanitizeAndRequirePostContent } from '#server/utils/htmlProcessor';
 import { hasPostChanged } from '~/core/postDirtyCheck';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
@@ -13,14 +13,7 @@ export default defineEventHandler(async (event) => {
     'اطلاعات نوشته نامعتبر است.',
   );
 
-  const cleanContent = sanitizeArticleHtml(normalizeWordPressHtml(data.content));
-  if (!cleanContent.trim()) {
-    throw createError({
-      statusCode: 400,
-      message: 'محتوای اصلی نوشته نمی‌تواند خالی باشد.',
-    });
-  }
-  const normalizedData = { ...data, content: cleanContent };
+  const normalizedData = { ...data, content: sanitizeAndRequirePostContent(data.content) };
 
   await ensureUniqueEntitySlug(
     'post',
@@ -91,13 +84,17 @@ export default defineEventHandler(async (event) => {
       })
       .where(eq(schema.posts.id, postId));
 
-    await tx.delete(schema.postTerms).where(eq(schema.postTerms.postId, postId));
-    const uniqueCats = await insertUniquePostTerms(tx, postId, data.categoryIds);
+    const affectedCategoryIds = await replacePostTerms(
+      tx,
+      postId,
+      currentCategoryIds,
+      data.categoryIds,
+    );
 
     return {
       changed: true,
       oldSlug: current.slug,
-      affectedCategoryIds: Array.from(new Set([...currentCategoryIds, ...uniqueCats])),
+      affectedCategoryIds,
     };
   });
 

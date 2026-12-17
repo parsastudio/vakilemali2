@@ -17,9 +17,7 @@ export default defineEventHandler(async (event) => {
     conditions.push(eq(schema.posts.status, status));
   }
   if (categoryId !== null) {
-    conditions.push(
-      sql`EXISTS (SELECT 1 FROM post_terms pt WHERE pt.post_id = ${schema.posts.id} AND pt.term_id = ${categoryId})`,
-    );
+    conditions.push(postHasTermWhere(categoryId));
   }
 
   const hasSearch = q.length > 0;
@@ -90,8 +88,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const total = countRow?.total ?? 0;
-
   return {
     posts: postRows.map((p) => {
       const termMeta = termsMap.get(p.id);
@@ -109,11 +105,6 @@ export default defineEventHandler(async (event) => {
         categoryIds: termMeta?.ids ?? [],
       };
     }),
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-    },
+    pagination: buildPaginationMeta(page, limit, countRow?.total ?? 0),
   } satisfies AdminPostListResponseDto;
 });

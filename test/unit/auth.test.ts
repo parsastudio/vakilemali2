@@ -22,15 +22,12 @@ describe('core/rateLimit', () => {
 
     const r1 = evaluateRateLimit(null, policy, t0);
     expect(r1.allowed).toBe(true);
-    expect(r1.remaining).toBe(2);
 
     const r2 = evaluateRateLimit(r1.nextRecord, policy, t0 + 1000);
     expect(r2.allowed).toBe(true);
-    expect(r2.remaining).toBe(1);
 
     const r3 = evaluateRateLimit(r2.nextRecord, policy, t0 + 2000);
     expect(r3.allowed).toBe(true);
-    expect(r3.remaining).toBe(0);
 
     const r4 = evaluateRateLimit(r3.nextRecord, policy, t0 + 3000);
     expect(r4.allowed).toBe(false);
@@ -38,7 +35,6 @@ describe('core/rateLimit', () => {
 
     const afterReset = evaluateRateLimit(r4.nextRecord, policy, t0 + 60_001);
     expect(afterReset.allowed).toBe(true);
-    expect(afterReset.remaining).toBe(2);
   });
 });
 

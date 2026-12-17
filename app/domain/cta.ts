@@ -1,8 +1,17 @@
 import { z } from 'zod';
 import { normalizeText } from '~/core/normalize';
+import { CTA_MODE_VALUES } from '~/domain/enums';
 
-export const CtaModeSchema = z.enum(['auto', 'early_stage', 'general']).default('auto');
+export const CtaModeSchema = z.enum(CTA_MODE_VALUES).default('auto');
 export type CtaMode = z.infer<typeof CtaModeSchema>;
+
+export const CTA_CONFIG_FIELDS = [
+  'hook',
+  'inlineTitle',
+  'inlineSub',
+  'title',
+  'sub',
+] as const;
 
 function optionalCtaField(maxLength: number, label: string) {
   return z.preprocess(

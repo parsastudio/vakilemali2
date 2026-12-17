@@ -102,7 +102,6 @@ export default defineEventHandler(async (event) => {
     db
       .select({
         id: schema.comments.id,
-        postId: schema.comments.postId,
         authorName: schema.comments.authorName,
         content: schema.comments.content,
         createdAt: schema.comments.createdAt,
@@ -122,12 +121,8 @@ export default defineEventHandler(async (event) => {
         subject: schema.contactInquiries.subject,
         message: schema.contactInquiries.message,
         sourceChannel: schema.contactInquiries.sourceChannel,
-        sourcePostTitle: schema.posts.title,
-        sourcePostSlug: schema.posts.slug,
-        createdAt: schema.contactInquiries.createdAt,
       })
       .from(schema.contactInquiries)
-      .leftJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
       .where(eq(schema.contactInquiries.status, 'new'))
       .orderBy(desc(schema.contactInquiries.createdAt))
       .limit(5),
@@ -204,7 +199,6 @@ export default defineEventHandler(async (event) => {
     },
     pendingCommentsList: pendingCommentRows.map((c) => ({
       id: c.id,
-      postId: c.postId,
       authorName: c.authorName,
       contentSnippet: c.content.length > 90 ? `${c.content.slice(0, 90)}...` : c.content,
       postTitle: c.postTitle,
@@ -218,9 +212,6 @@ export default defineEventHandler(async (event) => {
       subject: item.subject,
       messageSnippet: item.message.length > 100 ? `${item.message.slice(0, 100)}...` : item.message,
       sourceChannel: item.sourceChannel ?? null,
-      sourcePostTitle: item.sourcePostTitle ?? null,
-      sourcePostSlug: item.sourcePostSlug ?? null,
-      createdAt: item.createdAt.toISOString(),
     })),
   } satisfies DashboardOverviewDto;
 });

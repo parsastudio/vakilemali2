@@ -1,7 +1,7 @@
 import { buildCanonicalUrl } from '~/core/routeUtils';
 import { buildLegalServiceJsonLd, type SiteSchemaConfig } from '~/core/schemaOrg';
 
-export interface PageSeoOptions {
+interface PageSeoOptions {
   title: MaybeRefOrGetter<string>;
   description: MaybeRefOrGetter<string>;
   pathname: MaybeRefOrGetter<string>;
@@ -13,14 +13,19 @@ export interface PageSeoOptions {
   extraJsonLd?: MaybeRefOrGetter<Array<Record<string, unknown>>>;
 }
 
-export function usePageSeo(options: PageSeoOptions): void {
+export function useSiteSchemaConfig(): SiteSchemaConfig {
   const config = useRuntimeConfig();
-  const siteSchemaConfig: SiteSchemaConfig = {
+  return {
     siteUrl: config.public.siteUrl,
     siteName: config.public.siteName,
     lawyerName: config.public.lawyerName,
     lawyerPhone: config.public.lawyerPhone,
   };
+}
+
+export function usePageSeo(options: PageSeoOptions): void {
+  const config = useRuntimeConfig();
+  const siteSchemaConfig = useSiteSchemaConfig();
 
   const canonicalUrl = computed(() =>
     buildCanonicalUrl(

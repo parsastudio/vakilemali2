@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Library, Loader2, Search, Trash2, UploadCloud, X } from 'lucide-vue-next';
+import { Library, Loader2, Trash2, UploadCloud } from 'lucide-vue-next';
 import type { MediaFileDto } from '~/domain/media';
 
 const props = withDefaults(
@@ -130,44 +130,25 @@ onBeforeUnmount(() => {
       <div class="flex-1 overflow-y-auto p-5">
         <div v-if="activeTab === 'library'" class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="relative w-full max-w-sm">
-              <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                :value="searchQuery"
-                type="text"
-                placeholder="جستجو در نام فایل..."
-                class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-16 text-xs text-foreground outline-none focus:border-primary"
-                @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
-              >
-              <button
-                v-if="searchQuery"
-                type="button"
-                aria-label="پاک کردن جستجو"
-                class="absolute top-1/2 left-8 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-destructive"
-                @click="emit('update:searchQuery', '')"
-              >
-                <X class="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <AdminSearchInputForm
+              :model-value="searchQuery"
+              placeholder="جستجو در نام فایل..."
+              wrapper-class="relative w-full max-w-sm"
+              width-class="w-full"
+              input-class="h-10 rounded-xl border border-input-border bg-surface-subtle pr-3 text-xs text-foreground outline-none focus:border-primary"
+              show-clear
+              @update:model-value="emit('update:searchQuery', $event)"
+            />
 
-            <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
-              <button
-                type="button"
-                class="rounded-lg px-3 py-1.5 transition-colors"
-                :class="!unusedOnly ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-                @click="emit('update:unusedOnly', false)"
-              >
-                همه تصاویر
-              </button>
-              <button
-                type="button"
-                class="rounded-lg px-3 py-1.5 transition-colors"
-                :class="unusedOnly ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-                @click="emit('update:unusedOnly', true)"
-              >
-                بلااستفاده
-              </button>
-            </div>
+            <UiSegmentedTabs
+              :model-value="unusedOnly ? 'unused' : 'all'"
+              variant="surface"
+              :options="[
+                { value: 'all', label: 'همه تصاویر' },
+                { value: 'unused', label: 'بلااستفاده' },
+              ]"
+              @update:model-value="emit('update:unusedOnly', $event === 'unused')"
+            />
           </div>
 
           <div v-if="isLoading" class="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5">
@@ -184,20 +165,12 @@ onBeforeUnmount(() => {
             v-else-if="files.length === 0"
             title="تصویری یافت نشد"
             description="عبارت جستجو را تغییر دهید یا تصویر جدیدی آپلود کنید."
-          >
-            <template v-if="searchQuery || unusedOnly" #action>
-              <button
-                type="button"
-                class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
-                @click="
-                  emit('update:searchQuery', '');
-                  emit('update:unusedOnly', false);
-                "
-              >
-                نمایش همه تصاویر
-              </button>
-            </template>
-          </UiAppEmptyState>
+            :action-label="searchQuery || unusedOnly ? 'نمایش همه تصاویر' : undefined"
+            @action="
+              emit('update:searchQuery', '');
+              emit('update:unusedOnly', false);
+            "
+          />
 
           <template v-else>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5">

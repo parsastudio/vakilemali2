@@ -2,7 +2,7 @@ import { MediaListQuerySchema, type MediaListResponseDto } from '~/domain/media'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
-  setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
 
   const { page, limit, q, unusedOnly } = validateWithSchema(
     MediaListQuerySchema,
@@ -29,7 +29,6 @@ export default defineEventHandler(async (event) => {
 
   const filtered = unusedOnly && isFileUsed ? searchFiltered.filter((f) => !isFileUsed(f)) : searchFiltered;
   const total = filtered.length;
-  const totalPages = Math.ceil(total / limit);
   const offset = (page - 1) * limit;
   const pagedFiles = filtered.slice(offset, offset + limit).map((file) => ({
     ...file,
@@ -38,11 +37,6 @@ export default defineEventHandler(async (event) => {
 
   return {
     files: pagedFiles,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-    },
+    pagination: buildPaginationMeta(page, limit, total),
   } satisfies MediaListResponseDto;
 });

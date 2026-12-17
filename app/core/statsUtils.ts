@@ -15,7 +15,7 @@ import type {
   TrafficTrendPoint,
 } from '~/domain/stats';
 
-export interface DailyTrafficBreakdownRow {
+interface DailyTrafficBreakdownRow {
   viewDate: string;
   views: number;
   google: number;
@@ -25,12 +25,12 @@ export interface DailyTrafficBreakdownRow {
   desktop: number;
 }
 
-export interface DailyPostTrafficBreakdownRow extends DailyTrafficBreakdownRow {
+interface DailyPostTrafficBreakdownRow extends DailyTrafficBreakdownRow {
   engagedReads: number;
   totalEngagedSeconds: number;
 }
 
-export interface ResolvedStatsRange {
+interface ResolvedStatsRange {
   startDate: string;
   endDate: string;
   chartStartDate: string;
@@ -135,6 +135,22 @@ export function aggregateJalaliContentTrend(
     }));
 }
 
+function buildTrafficTrendPoint(
+  dateKey: string,
+  agg?: { views: number; engagedReads: number; totalEngagedSeconds: number },
+): TrafficTrendPoint {
+  const views = agg?.views ?? 0;
+  const engagedReads = agg?.engagedReads ?? 0;
+  const totalEngagedSeconds = agg?.totalEngagedSeconds ?? 0;
+  return {
+    dateKey,
+    jalaliLabel: formatShortJalaliDayMonth(dateKey),
+    views,
+    engagedReads,
+    avgEngagedSeconds: engagedReads > 0 ? Math.round(totalEngagedSeconds / engagedReads) : 0,
+  };
+}
+
 export function mergeDailyTrafficTrends(
   primaryRows: ReadonlyArray<{
     viewDate: string;
@@ -177,19 +193,7 @@ export function mergeDailyTrafficTrends(
 
     for (let i = 0; i <= totalDays; i++) {
       const dateKey = shiftTehranDateKey(dateRange.startDateKey, i);
-      const agg = byDate.get(dateKey) ?? {
-        views: 0,
-        engagedReads: 0,
-        totalEngagedSeconds: 0,
-      };
-      points.push({
-        dateKey,
-        jalaliLabel: formatShortJalaliDayMonth(dateKey),
-        views: agg.views,
-        engagedReads: agg.engagedReads,
-        avgEngagedSeconds:
-          agg.engagedReads > 0 ? Math.round(agg.totalEngagedSeconds / agg.engagedReads) : 0,
-      });
+      points.push(buildTrafficTrendPoint(dateKey, byDate.get(dateKey)));
     }
 
     return points;
@@ -197,14 +201,7 @@ export function mergeDailyTrafficTrends(
 
   return Array.from(byDate.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([dateKey, agg]) => ({
-      dateKey,
-      jalaliLabel: formatShortJalaliDayMonth(dateKey),
-      views: agg.views,
-      engagedReads: agg.engagedReads,
-      avgEngagedSeconds:
-        agg.engagedReads > 0 ? Math.round(agg.totalEngagedSeconds / agg.engagedReads) : 0,
-    }));
+    .map(([dateKey, agg]) => buildTrafficTrendPoint(dateKey, agg));
 }
 
 export function formatDurationSecondsFa(totalSeconds: number): string {
@@ -225,6 +222,10 @@ export function calculateRatePercent(part: number, total: number, decimals = 1):
   if (total <= 0 || part <= 0) return 0;
   const factor = 10 ** decimals;
   return Math.round((part / total) * 100 * factor) / factor;
+}
+
+export function formatRatePercentFa(part: number, total: number, decimals = 1): string {
+  return `${toPersianDigits(calculateRatePercent(part, total, decimals))}٪`;
 }
 
 export function calculateDeltaPercent(current: number, previous: number): number | null {
@@ -277,11 +278,16 @@ export function summarizeMonthlyTrafficBreakdowns(params: {
   let todayPageViews = 0;
   let monthEngagedReads = 0;
   let monthTotalSeconds = 0;
-  let google = 0;
-  let social = 0;
-  let direct = 0;
-  let mobile = 0;
-  let desktop = 0;
+  const channelBreakdown = { google: 0, social: 0, direct: 0 };
+  const deviceBreakdown = { mobile: 0, desktop: 0 };
+
+  const addBreakdowns = (row: DailyTrafficBreakdownRow) => {
+    channelBreakdown.google += row.google;
+    channelBreakdown.social += row.social;
+    channelBreakdown.direct += row.direct;
+    deviceBreakdown.mobile += row.mobile;
+    deviceBreakdown.desktop += row.desktop;
+  };
 
   for (const row of params.postDailyRows) {
     if (row.viewDate === params.tehranToday) {
@@ -290,11 +296,7 @@ export function summarizeMonthlyTrafficBreakdowns(params: {
     if (row.viewDate >= params.monthStart) {
       monthEngagedReads += row.engagedReads;
       monthTotalSeconds += row.totalEngagedSeconds;
-      google += row.google;
-      social += row.social;
-      direct += row.direct;
-      mobile += row.mobile;
-      desktop += row.desktop;
+      addBreakdowns(row);
     }
   }
 
@@ -303,11 +305,7 @@ export function summarizeMonthlyTrafficBreakdowns(params: {
       todayPageViews = row.views;
     }
     if (row.viewDate >= params.monthStart) {
-      google += row.google;
-      social += row.social;
-      direct += row.direct;
-      mobile += row.mobile;
-      desktop += row.desktop;
+      addBreakdowns(row);
     }
   }
 
@@ -317,8 +315,8 @@ export function summarizeMonthlyTrafficBreakdowns(params: {
     todayViews: todayPostViews + todayPageViews,
     monthAvgEngagedSeconds:
       monthEngagedReads > 0 ? Math.round(monthTotalSeconds / monthEngagedReads) : 0,
-    channelBreakdown: { google, social, direct },
-    deviceBreakdown: { mobile, desktop },
+    channelBreakdown,
+    deviceBreakdown,
   };
 }
 

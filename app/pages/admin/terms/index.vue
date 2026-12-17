@@ -3,7 +3,6 @@ import {
   Edit2,
   FileText,
   FolderTree,
-  Search,
   Trash2,
 } from 'lucide-vue-next';
 import { resolveArticleCtaCopy, resolveTermCtaSource } from '~/core/ctaContent';
@@ -22,9 +21,9 @@ useSeoMeta({
   robots: 'noindex, nofollow',
 });
 
-const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
-const { adminRequest, onAdminResponseError } = useAdminApi();
+const { onAdminResponseError } = useAdminApi();
+const { isMutating: isSubmitting, adminRequest, run } = useAdminMutation();
 const searchQuery = ref('');
 
 const { data, status, error, refresh } = await useFetch<{ terms: AdminTermItemDto[] }>(
@@ -52,7 +51,6 @@ const form = reactive({
   parentId: null as number | null,
   ctaConfig: null as CtaConfig | null,
 });
-const isSubmitting = ref(false);
 
 const resolvedTermCtaPreview = computed(() => {
   const virtualTerm = {
@@ -110,40 +108,35 @@ function handleNameInput(value: string): void {
 }
 
 async function handleSubmit(): Promise<void> {
-  if (isSubmitting.value) return;
-  isSubmitting.value = true;
+  const isEditing = editingTermId.value !== null;
+  const body = {
+    name: form.name,
+    slug: form.slug,
+    parentId: form.parentId,
+    ctaConfig: form.ctaConfig,
+  };
 
-  try {
-    if (editingTermId.value !== null) {
-      const res = await adminRequest<{ message: string }>(`/api/admin/terms/${editingTermId.value}`, {
-        method: 'PUT',
-        body: {
-          name: form.name,
-          slug: form.slug,
-          parentId: form.parentId,
-          ctaConfig: form.ctaConfig,
-        },
-      });
-      toast.success(res.message);
-    } else {
-      const res = await adminRequest<{ message: string }>('/api/admin/terms', {
-        method: 'POST',
-        body: {
-          name: form.name,
-          slug: form.slug,
-          parentId: form.parentId,
-          ctaConfig: form.ctaConfig,
-        },
-      });
-      toast.success(res.message);
-      startCreate();
-    }
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ذخیره دسته‌بندی.'));
-  } finally {
-    isSubmitting.value = false;
-  }
+  await run(
+    () =>
+      isEditing
+        ? adminRequest<{ message: string }>(`/api/admin/terms/${editingTermId.value}`, {
+            method: 'PUT',
+            body,
+          })
+        : adminRequest<{ message: string }>('/api/admin/terms', {
+            method: 'POST',
+            body,
+          }),
+    {
+      fallbackError: 'خطا در ذخیره دسته‌بندی.',
+      onSuccess: async () => {
+        if (!isEditing) {
+          startCreate();
+        }
+        await refresh();
+      },
+    },
+  );
 }
 
 async function handleDelete(id: number): Promise<void> {
@@ -156,21 +149,21 @@ async function handleDelete(id: number): Promise<void> {
   });
   if (!confirmed) return;
 
-  isSubmitting.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/terms/${id}`, {
-      method: 'DELETE',
-    });
-    toast.success(res.message);
-    if (editingTermId.value === id) {
-      startCreate();
-    }
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در حذف دسته‌بندی.'));
-  } finally {
-    isSubmitting.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>(`/api/admin/terms/${id}`, {
+        method: 'DELETE',
+      }),
+    {
+      fallbackError: 'خطا در حذف دسته‌بندی.',
+      onSuccess: async () => {
+        if (editingTermId.value === id) {
+          startCreate();
+        }
+        await refresh();
+      },
+    },
+  );
 }
 </script>
 
@@ -233,15 +226,13 @@ async function handleDelete(id: number): Promise<void> {
               </div>
             </div>
 
-            <div class="relative w-full sm:w-64">
-              <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                v-model="searchQuery"
-                type="text"
-                placeholder="جستجو در نام و اسلاگ..."
-                class="h-10 w-full rounded-xl border border-input-border bg-input-bg pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-              >
-            </div>
+            <AdminSearchInputForm
+              v-model="searchQuery"
+              placeholder="جستجو در نام و اسلاگ..."
+              wrapper-class="relative w-full sm:w-64"
+              width-class="w-full"
+              input-class="h-10 rounded-xl border border-input-border bg-input-bg pr-3 text-xs text-foreground outline-none focus:border-primary"
+            />
           </div>
 
           <div v-if="isLoading" class="space-y-3 p-6">
@@ -256,17 +247,9 @@ async function handleDelete(id: number): Promise<void> {
             <UiAppEmptyState
               title="دسته‌بندی‌ای یافت نشد"
               description="عبارت جستجو را تغییر دهید یا فیلتر را پاک کنید."
-            >
-              <template v-if="searchQuery" #action>
-                <button
-                  type="button"
-                  class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
-                  @click="searchQuery = ''"
-                >
-                  پاک کردن جستجو
-                </button>
-              </template>
-            </UiAppEmptyState>
+              :action-label="searchQuery ? 'پاک کردن جستجو' : undefined"
+              @action="searchQuery = ''"
+            />
           </div>
 
           <div v-else class="overflow-x-auto">

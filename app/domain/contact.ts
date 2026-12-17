@@ -2,15 +2,9 @@ import { z } from 'zod';
 import { normalizePhoneNumber } from '~/core/normalize';
 import { AnalyticsSourceSchema, CtaPlacementSchema } from '~/domain/analytics';
 import { normalizedInputSchema, normalizedTextSchema } from '~/domain/common';
+import { CONTACT_SUBJECT_VALUES } from '~/domain/enums';
 
-export const ContactSubjectSchema = z.enum([
-  'check',
-  'family',
-  'real-estate',
-  'contracts',
-  'criminal',
-  'other',
-]);
+export const ContactSubjectSchema = z.enum(CONTACT_SUBJECT_VALUES);
 export type ContactSubject = z.infer<typeof ContactSubjectSchema>;
 
 export const CONTACT_SUBJECT_LABELS: Record<ContactSubject, string> = {

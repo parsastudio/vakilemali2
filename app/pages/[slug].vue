@@ -2,10 +2,7 @@
 import { useIntersectionObserver } from '@vueuse/core';
 import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-next';
 import { LEGAL_SERVICES, resolveArticleCtaCopy } from '~/core/ctaContent';
-import {
-  estimateReadingTimeMinutes,
-  stripHtmlToText,
-} from '~/core/htmlProcessor';
+import { stripHtmlToText } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
 import { buildCommentTree } from '~/core/treeBuilder';
 import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
@@ -65,7 +62,6 @@ const ctaCopy = computed(() =>
     ctaOverride: post.value?.ctaOverride,
     categorySlug: resolvedCtaCategorySlug.value,
     categoryCtaConfig: data.value?.categoryCtaConfig,
-    articleTitle: post.value?.title,
   }),
 );
 const defaultContactSubject = computed<ContactSubject>(() => {
@@ -75,16 +71,14 @@ const defaultContactSubject = computed<ContactSubject>(() => {
 const processed = computed<ProcessedArticleHtml>(
   () =>
     data.value?.processed ?? {
-      html: post.value?.content ?? '',
-      htmlBeforeInline: post.value?.content ?? '',
+      html: '',
+      htmlBeforeInline: '',
       htmlAfterInline: '',
       hasInlineSplit: false,
       toc: [],
     },
 );
-const readingMinutes = computed(
-  () => data.value?.readingMinutes ?? estimateReadingTimeMinutes(post.value?.content),
-);
+const readingMinutes = computed(() => data.value?.readingMinutes ?? 1);
 const hasValidVideoEmbed = computed(
   () => parseVideoEmbedDescriptor(post.value?.videoLink) !== null,
 );
@@ -100,12 +94,7 @@ const description = computed(
   () => post.value?.excerpt?.trim() || stripHtmlToText(post.value?.content, 155) || post.value?.title || '',
 );
 
-const siteSchemaConfig = {
-  siteUrl: config.public.siteUrl,
-  siteName: config.public.siteName,
-  lawyerName: config.public.lawyerName,
-  lawyerPhone: config.public.lawyerPhone,
-};
+const siteSchemaConfig = useSiteSchemaConfig();
 
 usePageSeo({
   title: () => post.value?.title ?? config.public.siteName,
@@ -357,7 +346,6 @@ onBeforeUnmount(() => {
                 :eitaa-id="config.public.eitaaId"
                 :lawyer-name="config.public.lawyerName"
                 :cta-copy="ctaCopy"
-                :category-slug="resolvedCtaCategorySlug"
                 placement="article_cta"
                 @open-triage="openTriageModal('article_cta')"
                 @track-cta="analytics.trackCta"
@@ -401,7 +389,6 @@ onBeforeUnmount(() => {
               :eitaa-id="config.public.eitaaId"
               :lawyer-name="config.public.lawyerName"
               :cta-copy="ctaCopy"
-              :category-slug="resolvedCtaCategorySlug"
               @open-triage="openTriageModal('article_sidebar')"
               @track-cta="analytics.trackCta"
               @track-intent="analytics.trackCtaIntent"
@@ -416,7 +403,6 @@ onBeforeUnmount(() => {
         :eitaa-id="config.public.eitaaId"
         :lawyer-name="config.public.lawyerName"
         :cta-copy="ctaCopy"
-        :category-slug="resolvedCtaCategorySlug"
         :current-path="route.path"
         :suppressed="isFloatingCtaSuppressed"
         @track-cta="analytics.trackCta"

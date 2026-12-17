@@ -13,7 +13,6 @@ import {
   getJalaliYear,
   getPracticeYears,
   getTehranDateKey,
-  isJalaliLeapYear,
   jalaliToGregorianDateKey,
 } from '~/core/date';
 
@@ -61,9 +60,6 @@ describe('core/date (Asia/Tehran)', () => {
   });
 
   it('validates Jalali leap years and converts Jalali dates to Gregorian', () => {
-    expect(isJalaliLeapYear(1403)).toBe(true);
-    expect(isJalaliLeapYear(1404)).toBe(false);
-
     expect(jalaliToGregorianDateKey('۱۴۰۵/۰۱/۰۱')).toBe('2026-03-21');
     expect(jalaliToGregorianDateKey('1403/12/30')).toBe('2025-03-20');
     expect(jalaliToGregorianDateKey('1404/12/30')).toBeNull();

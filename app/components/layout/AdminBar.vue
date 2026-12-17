@@ -22,12 +22,12 @@ const emit = defineEmits<{
 
 const showEditLink = computed(() => props.editPostId !== null && !props.currentPath.startsWith('/admin'));
 
-function getBadgeCount(href: string): number {
-  if (href === '/admin/inquiries') return props.newInquiries;
-  if (href === '/admin/comments') return props.pendingComments;
-  return 0;
+function badgeCountFor(href: string): number {
+  return getAdminNavBadgeCount(href, {
+    pendingComments: props.pendingComments,
+    newInquiries: props.newInquiries,
+  });
 }
-
 </script>
 
 <template>
@@ -75,10 +75,10 @@ function getBadgeCount(href: string): number {
         >
           <component :is="item.icon" class="h-4 w-4" />
           <span
-            v-if="getBadgeCount(item.href) > 0"
+            v-if="badgeCountFor(item.href) > 0"
             class="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none tabular-nums text-primary-foreground"
           >
-            {{ toPersianDigits(getBadgeCount(item.href) > 99 ? '99+' : getBadgeCount(item.href)) }}
+            {{ toPersianDigits(badgeCountFor(item.href) > 99 ? '99+' : badgeCountFor(item.href)) }}
           </span>
         </NuxtLink>
       </div>

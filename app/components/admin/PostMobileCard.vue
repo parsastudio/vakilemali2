@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Edit, Eye, Trash2, Zap } from 'lucide-vue-next';
-import { POST_STATUS_META } from '~/core/adminMeta';
+import { buildPostPreviewPath, POST_STATUS_META } from '~/core/adminMeta';
 import type { AdminPostListItemDto } from '~/domain/postAdmin';
 
-const props = defineProps<{
+defineProps<{
   post: AdminPostListItemDto;
   selected: boolean;
 }>();
@@ -13,17 +13,6 @@ const emit = defineEmits<{
   quickEdit: [id: number];
   delete: [id: number];
 }>();
-
-function handleCheckboxClick(e: MouseEvent): void {
-  if (e.shiftKey && typeof window !== 'undefined') {
-    window.getSelection()?.removeAllRanges();
-  }
-  const target = e.currentTarget as HTMLInputElement;
-  emit('toggleSelect', props.post.id, e.shiftKey);
-  void nextTick(() => {
-    target.checked = props.selected;
-  });
-}
 </script>
 
 <template>
@@ -32,13 +21,12 @@ function handleCheckboxClick(e: MouseEvent): void {
     :class="selected ? 'border-primary' : 'border-border'"
   >
     <div class="flex items-start gap-3 p-4">
-      <input
-        type="checkbox"
+      <AdminSelectionCheckbox
         :checked="selected"
-        :aria-label="`انتخاب نوشته ${post.title}`"
-        class="mt-1 h-5 w-5 cursor-pointer accent-primary"
-        @click="handleCheckboxClick"
-      >
+        :label="`انتخاب نوشته ${post.title}`"
+        input-class="mt-1 h-5 w-5 cursor-pointer accent-primary"
+        @toggle="emit('toggleSelect', post.id, $event)"
+      />
       <div class="min-w-0 flex-1">
         <NuxtLink :to="`/admin/posts/${post.id}`" class="block font-bold text-foreground hover:text-primary">
           {{ post.title }}
@@ -79,7 +67,7 @@ function handleCheckboxClick(e: MouseEvent): void {
         <span>ویرایش</span>
       </NuxtLink>
       <NuxtLink
-        :to="post.status === 'published' ? `/${post.slug}` : `/${post.slug}?preview=true`"
+        :to="buildPostPreviewPath(post.slug, post.status)"
         target="_blank"
         class="flex flex-col items-center gap-1 py-2.5 text-success"
       >

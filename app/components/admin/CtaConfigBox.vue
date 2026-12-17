@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { useClipboard } from '@vueuse/core';
 import {
   Braces,
   Check,
-  ChevronDown,
   Copy,
   Eye,
   RotateCcw,
@@ -15,6 +13,7 @@ import {
   STAR_ARTICLE_CTA_PRESETS,
 } from '~/core/ctaContent';
 import {
+  CTA_CONFIG_FIELDS,
   NullableCtaConfigSchema,
   type CtaConfig,
   type CtaMode,
@@ -65,8 +64,7 @@ const visualStep = ref<'sidebar' | 'inline' | 'bottom'>('sidebar');
 const showResolvedPreview = ref(false);
 const jsonDraft = ref('');
 const jsonError = ref<string | null>(null);
-const { copy: copyClipboardText, copied: isClipboardCopied } = useClipboard({ copiedDuring: 2000 });
-const copiedKey = ref<'prompt' | 'json' | null>(null);
+const clipboard = useKeyedClipboard();
 const selectedPresetId = ref<string>('');
 
 const hasSidebarOverride = computed(() => Boolean(props.modelValue?.hook));
@@ -119,15 +117,8 @@ const statusBadge = computed(() => {
 function updateField(key: keyof CtaConfig, rawValue: string): void {
   const current = props.modelValue ?? {};
   const next: CtaConfig = {};
-  const fields: ReadonlyArray<keyof CtaConfig> = [
-    'hook',
-    'inlineTitle',
-    'inlineSub',
-    'title',
-    'sub',
-  ];
 
-  for (const field of fields) {
+  for (const field of CTA_CONFIG_FIELDS) {
     const value = field === key ? rawValue : current[field];
     if (typeof value === 'string' && value.trim().length > 0) {
       next[field] = value;
@@ -179,11 +170,6 @@ function applyJsonDraft(): void {
   activeTab.value = 'visual';
 }
 
-function copyText(key: 'prompt' | 'json', content: string): void {
-  copiedKey.value = key;
-  void copyClipboardText(content);
-}
-
 function handleCopyAiPrompt(): void {
   const promptText = buildCtaAiPromptPayload({
     targetType: props.aiTargetType,
@@ -191,7 +177,7 @@ function handleCopyAiPrompt(): void {
     categoryName: props.aiCategoryName,
     currentEffective: props.resolvedPreview,
   });
-  void copyText('prompt', promptText);
+  clipboard.copyValue(promptText, 'prompt');
 }
 
 function handleCopyEffectiveJson(): void {
@@ -202,38 +188,29 @@ function handleCopyEffectiveJson(): void {
     title: props.resolvedPreview.title,
     sub: props.resolvedPreview.sub,
   };
-  void copyText('json', JSON.stringify(effective, null, 2));
+  clipboard.copyValue(JSON.stringify(effective, null, 2), 'json');
 }
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-    <button
-      type="button"
-      class="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-right transition-colors hover:bg-surface-subtle/60"
-      :aria-expanded="isExpanded"
-      @click="isExpanded = !isExpanded"
-    >
-      <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-primary">
-        <Sparkles class="h-4 w-4 shrink-0 text-accent" />
-        <span class="truncate">{{ heading }}</span>
-      </span>
+  <UiCollapsibleCard
+    :is-open="isExpanded"
+    body-class="space-y-4 p-4"
+    @toggle="isExpanded = !isExpanded"
+  >
+    <template #title>
+      <Sparkles class="h-4 w-4 shrink-0 text-accent" />
+      <span class="truncate">{{ heading }}</span>
+    </template>
 
-      <span class="flex shrink-0 items-center gap-2">
-        <span
-          class="rounded-md border px-2 py-0.5 text-[10px] font-bold"
-          :class="statusBadge.classes"
-        >
-          {{ statusBadge.label }}
-        </span>
-        <ChevronDown
-          class="h-4 w-4 text-muted-foreground transition-transform"
-          :class="isExpanded ? 'rotate-180' : ''"
-        />
+    <template #meta>
+      <span
+        class="rounded-md border px-2 py-0.5 text-[10px] font-bold"
+        :class="statusBadge.classes"
+      >
+        {{ statusBadge.label }}
       </span>
-    </button>
-
-    <div v-show="isExpanded" class="space-y-4 border-t border-border p-4">
+    </template>
       <div v-if="showModeSelector" class="space-y-1.5">
         <label class="block text-xs font-bold text-muted-foreground">حالت نمایش قیف در مقاله</label>
         <UiAppSelect
@@ -296,37 +273,16 @@ function handleCopyEffectiveJson(): void {
       </div>
 
       <div v-if="activeTab === 'visual'" class="space-y-3">
-        <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-subtle p-1 text-[11px] font-bold">
-          <button
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
-            :class="visualStep === 'sidebar' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-            @click="visualStep = 'sidebar'"
-          >
-            <span v-if="hasSidebarOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span>۱. سایدبار</span>
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
-            :class="visualStep === 'inline' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-            @click="visualStep = 'inline'"
-          >
-            <span v-if="hasInlineOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span>۲. میانه مقاله</span>
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors"
-            :class="visualStep === 'bottom' ? 'bg-surface text-primary shadow-card' : 'text-muted-foreground'"
-            @click="visualStep = 'bottom'"
-          >
-            <span v-if="hasBottomOverride" class="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span>۳. انتهای مقاله</span>
-          </button>
-        </div>
+        <UiSegmentedTabs
+          v-model="visualStep"
+          variant="surface"
+          full-width
+          :options="[
+            { value: 'sidebar', label: '۱. سایدبار', dot: hasSidebarOverride },
+            { value: 'inline', label: '۲. میانه مقاله', dot: hasInlineOverride },
+            { value: 'bottom', label: '۳. انتهای مقاله', dot: hasBottomOverride },
+          ]"
+        />
 
         <div v-if="visualStep === 'sidebar'" class="space-y-2 rounded-xl border border-border bg-surface-subtle/50 p-3">
           <label class="block text-[11px] font-bold text-primary">
@@ -413,9 +369,9 @@ function handleCopyEffectiveJson(): void {
             class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-[11px] font-bold text-accent-text transition-colors hover:bg-accent/20"
             @click="handleCopyAiPrompt"
           >
-            <Check v-if="isClipboardCopied && copiedKey === 'prompt'" class="h-3.5 w-3.5 text-success" />
+            <Check v-if="clipboard.isCopied('prompt')" class="h-3.5 w-3.5 text-success" />
             <Sparkles v-else class="h-3.5 w-3.5" />
-            <span>{{ isClipboardCopied && copiedKey === 'prompt' ? 'پرامپت کپی شد' : 'کپی پرامپت برای AI' }}</span>
+            <span>{{ clipboard.isCopied('prompt') ? 'پرامپت کپی شد' : 'کپی پرامپت برای AI' }}</span>
           </button>
 
           <button
@@ -423,9 +379,9 @@ function handleCopyEffectiveJson(): void {
             class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2 text-[11px] font-bold text-foreground transition-colors hover:border-primary"
             @click="handleCopyEffectiveJson"
           >
-            <Check v-if="isClipboardCopied && copiedKey === 'json'" class="h-3.5 w-3.5 text-success" />
+            <Check v-if="clipboard.isCopied('json')" class="h-3.5 w-3.5 text-success" />
             <Copy v-else class="h-3.5 w-3.5" />
-            <span>{{ isClipboardCopied && copiedKey === 'json' ? 'JSON کپی شد' : 'کپی مقادیر فعلی' }}</span>
+            <span>{{ clipboard.isCopied('json') ? 'JSON کپی شد' : 'کپی مقادیر فعلی' }}</span>
           </button>
         </div>
 
@@ -456,6 +412,5 @@ function handleCopyEffectiveJson(): void {
           <span>اعمال JSON به فرم</span>
         </button>
       </div>
-    </div>
-  </div>
+  </UiCollapsibleCard>
 </template>

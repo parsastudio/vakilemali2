@@ -75,7 +75,6 @@ describe('core/ctaContent', () => {
       categorySlug: resolvedSource.ctaCategorySlug,
       categoryCtaConfig: resolvedSource.categoryCtaConfig,
       ctaOverride: { hook: 'ابطال چک تضمینی' },
-      articleTitle: 'ابطال چک تضمین شده',
     });
     expect(finalAuto.hook).toBe('ابطال چک تضمینی');
     expect(finalAuto.title).toBe('تیتر زیرشاخه چک صیادی');

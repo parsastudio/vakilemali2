@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useClipboard } from '@vueuse/core';
 import {
   CheckCircle2,
   Copy,
@@ -7,9 +6,7 @@ import {
   Phone,
 } from 'lucide-vue-next';
 import {
-  buildEitaaHref,
   buildPhoneHref,
-  buildWhatsappHref,
   formatPhoneDisplay,
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
@@ -35,10 +32,9 @@ function resolveInitialSubject(raw: unknown): ContactSubject {
 
 const initialSubject = computed(() => resolveInitialSubject(route.query.subject));
 
-const { copy: copyOfficeAddress, copied: isCopied } = useClipboard({ copiedDuring: 2000 });
+const clipboard = useKeyedClipboard();
 const inquiry = useContactInquiry();
 const analytics = useAnalytics();
-const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
 
 async function handleSubmit(payload: {
   name: string;
@@ -47,10 +43,6 @@ async function handleSubmit(payload: {
   message: string;
 }): Promise<void> {
   await inquiry.submitInquiry(payload);
-}
-
-function copyAddress(): void {
-  void copyOfficeAddress(OFFICE_ADDRESS);
 }
 </script>
 
@@ -68,38 +60,28 @@ function copyAddress(): void {
 
         <div class="mb-6 rounded-2xl border border-border bg-surface p-4 lg:hidden">
           <p class="mb-3 text-xs font-bold text-muted-foreground">ارتباط فوری بدون نیاز به تکمیل فرم:</p>
-          <div class="grid grid-cols-3 gap-2">
-            <a
-              :href="buildPhoneHref(config.public.lawyerPhone)"
-              class="flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground"
-              @click="analytics.trackCta('phone', 'contact_page')"
-            >
-              <Phone class="h-3.5 w-3.5 text-accent" />
-              <span>تماس</span>
-            </a>
-
-            <a
-              :href="whatsappHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary"
-              @click="analytics.trackCta('whatsapp', 'contact_page')"
-            >
-              <UiWhatsappIcon class="h-3.5 w-3.5 text-secondary" />
-              <span>واتساپ</span>
-            </a>
-
-            <a
-              :href="buildEitaaHref(config.public.eitaaId)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-xs font-bold text-primary"
-              @click="analytics.trackCta('eitaa', 'contact_page')"
-            >
-              <UiEitaaIcon class="h-3.5 w-3.5 text-accent" />
-              <span>ایتا</span>
-            </a>
-          </div>
+          <CtaMessengerActions
+            :phone-number="config.public.lawyerPhone"
+            :eitaa-id="config.public.eitaaId"
+            placement="contact_page"
+            layout="grid-compact"
+            container-class-override="grid grid-cols-3 gap-2"
+            tone="secondary-pair"
+            eitaa-label="ایتا"
+            whatsapp-label="واتساپ"
+            @track-cta="analytics.trackCta"
+          >
+            <template #before>
+              <a
+                :href="buildPhoneHref(config.public.lawyerPhone)"
+                class="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground"
+                @click="analytics.trackCta('phone', 'contact_page')"
+              >
+                <Phone class="h-3.5 w-3.5 text-accent" />
+                <span>تماس</span>
+              </a>
+            </template>
+          </CtaMessengerActions>
         </div>
 
         <div class="grid items-start gap-8 lg:grid-cols-12">
@@ -143,11 +125,11 @@ function copyAddress(): void {
                   <button
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-lg bg-surface-subtle px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                    @click="copyAddress"
+                    @click="clipboard.copyValue(OFFICE_ADDRESS)"
                   >
-                    <CheckCircle2 v-if="isCopied" class="h-3.5 w-3.5 text-success" />
+                    <CheckCircle2 v-if="clipboard.isCopied()" class="h-3.5 w-3.5 text-success" />
                     <Copy v-else class="h-3.5 w-3.5" />
-                    <span>{{ isCopied ? 'کپی شد' : 'کپی آدرس' }}</span>
+                    <span>{{ clipboard.isCopied() ? 'کپی شد' : 'کپی آدرس' }}</span>
                   </button>
                 </div>
                 <p class="text-sm leading-7 text-muted-foreground">{{ OFFICE_ADDRESS }}</p>

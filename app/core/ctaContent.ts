@@ -1,8 +1,9 @@
+import { toIranianE164Digits } from '~/core/normalize';
 import type { ContactSubject } from '~/domain/contact';
 import type { CtaConfig, CtaMode, ResolvedCtaCopy } from '~/domain/cta';
 import type { TermPublicDto } from '~/domain/term';
 
-export const DEFAULT_CTA_SCOPE_NOTE =
+const DEFAULT_CTA_SCOPE_NOTE =
   'پاسخگویی اولیه برای تشخیص مسیر قانونی پرونده است؛ مشاوره تخصصی کامل و مطالعه اسناد با تعیین وقت قبلی انجام می‌شود.';
 
 export const CTA_MODE_OPTIONS: ReadonlyArray<{ value: CtaMode; label: string }> = [
@@ -76,9 +77,7 @@ export function buildEitaaHref(eitaaId: string): string {
 }
 
 export function buildWhatsappHref(phoneNumber: string): string {
-  const digits = phoneNumber.replace(/\D/g, '');
-  const e164 = digits.startsWith('0') ? `98${digits.slice(1)}` : digits;
-  return `https://wa.me/${e164}`;
+  return `https://wa.me/${toIranianE164Digits(phoneNumber)}`;
 }
 
 export function formatPhoneDisplay(phoneNumber: string): string {
@@ -347,7 +346,7 @@ const CTA_COPY_MAP: Record<string, ResolvedCtaCopy> = {
   }),
 };
 
-export const EARLY_STAGE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
+const EARLY_STAGE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
   hook: 'بررسی اختلاف یا تقسیم ارث',
   inlineTitle: 'محاسبه را دیدید؛ آیا در تقسیم یا فروش اموال اختلاف دارید؟',
   inlineSub:
@@ -356,7 +355,7 @@ export const EARLY_STAGE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
   sub: 'بسیاری از پرونده‌های ارث به‌خاطر قولنامه اشتباه یا اختلاف وراث سال‌ها متوقف می‌شوند. تصویر اسناد یا شرح کوتاه وضعیت وراث و اموال را بفرستید تا مسیر قانونی روشن شود.',
 });
 
-export const GENERAL_OFFICE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
+const GENERAL_OFFICE_CTA_DEFAULTS: ResolvedCtaCopy = createCopyEntry({
   hook: 'بررسی پرونده مالی، ملکی و ارث',
   inlineTitle: 'درگیر پرونده مالی، چک، قرارداد، ملک یا ارث هستید؟',
   inlineSub:
@@ -420,14 +419,18 @@ export function resolveTermCtaSource(
   };
 }
 
-function mergeCtaConfig(base: ResolvedCtaCopy, override: CtaConfig | null | undefined): CtaConfig {
-  if (!override) return { ...base };
+function mergeCtaConfig(
+  base: ResolvedCtaCopy,
+  override: CtaConfig | null | undefined,
+): ResolvedCtaCopy {
+  if (!override) return base;
   return {
     hook: override.hook || base.hook,
     inlineTitle: override.inlineTitle || base.inlineTitle,
     inlineSub: override.inlineSub || base.inlineSub,
     title: override.title || base.title,
     sub: override.sub || base.sub,
+    scopeNote: base.scopeNote,
   };
 }
 
@@ -436,37 +439,16 @@ export function resolveArticleCtaCopy(params: {
   ctaOverride?: CtaConfig | null;
   categorySlug?: string | null;
   categoryCtaConfig?: CtaConfig | null;
-  articleTitle?: string;
 }): ResolvedCtaCopy {
   const mode = params.ctaMode ?? 'auto';
-  const categoryBase = getCategoryCtaCopy(params.categorySlug);
+  const modeBase =
+    mode === 'general'
+      ? GENERAL_OFFICE_CTA_DEFAULTS
+      : mode === 'early_stage'
+        ? EARLY_STAGE_CTA_DEFAULTS
+        : mergeCtaConfig(getCategoryCtaCopy(params.categorySlug), params.categoryCtaConfig);
 
-  let modeBase: ResolvedCtaCopy;
-  if (mode === 'general') {
-    modeBase = GENERAL_OFFICE_CTA_DEFAULTS;
-  } else if (mode === 'early_stage') {
-    modeBase = EARLY_STAGE_CTA_DEFAULTS;
-  } else {
-    const withTermConfig = mergeCtaConfig(categoryBase, params.categoryCtaConfig);
-    modeBase = createCopyEntry({
-      hook: withTermConfig.hook ?? categoryBase.hook,
-      inlineTitle: withTermConfig.inlineTitle ?? categoryBase.inlineTitle,
-      inlineSub: withTermConfig.inlineSub ?? categoryBase.inlineSub,
-      title: withTermConfig.title ?? categoryBase.title,
-      sub: withTermConfig.sub ?? categoryBase.sub,
-    });
-  }
-
-  const merged = mergeCtaConfig(modeBase, params.ctaOverride);
-
-  return {
-    hook: merged.hook ?? modeBase.hook,
-    inlineTitle: merged.inlineTitle ?? modeBase.inlineTitle,
-    inlineSub: merged.inlineSub ?? modeBase.inlineSub,
-    title: merged.title ?? modeBase.title,
-    sub: merged.sub ?? modeBase.sub,
-    scopeNote: modeBase.scopeNote,
-  };
+  return mergeCtaConfig(modeBase, params.ctaOverride);
 }
 
 export function buildCtaAiPromptPayload(params: {

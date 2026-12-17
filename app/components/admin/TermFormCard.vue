@@ -65,37 +65,16 @@ function handleParentChange(val: number | ''): void {
       </button>
     </div>
 
-    <div
-      v-if="selectedTerm"
-      class="grid grid-cols-2 gap-1 border-b border-border bg-surface-subtle p-1.5 text-xs font-bold"
-    >
-      <button
-        type="button"
-        class="rounded-xl py-2 transition-colors"
-        :class="
-          activeTab === 'details'
-            ? 'bg-surface text-primary shadow-card'
-            : 'text-muted-foreground hover:text-foreground'
-        "
-        @click="activeTab = 'details'"
-      >
-        مشخصات و CTA
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-1.5 rounded-xl py-2 transition-colors"
-        :class="
-          activeTab === 'posts'
-            ? 'bg-surface text-primary shadow-card'
-            : 'text-muted-foreground hover:text-foreground'
-        "
-        @click="activeTab = 'posts'"
-      >
-        <span>نوشته‌های متصل</span>
-        <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] tabular-nums text-primary">
-          {{ toPersianDigits(selectedTerm.postCount) }}
-        </span>
-      </button>
+    <div v-if="selectedTerm" class="border-b border-border bg-surface-subtle p-1.5">
+      <UiSegmentedTabs
+        v-model="activeTab"
+        variant="surface"
+        full-width
+        :options="[
+          { value: 'details', label: 'مشخصات و CTA' },
+          { value: 'posts', label: 'نوشته‌های متصل', count: selectedTerm.postCount },
+        ]"
+      />
     </div>
 
     <div class="p-5">

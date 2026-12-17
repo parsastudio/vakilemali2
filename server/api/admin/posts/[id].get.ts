@@ -48,7 +48,6 @@ export default defineEventHandler(async (event) => {
     redirectUrl: post.redirectUrl ?? null,
     ctaMode: post.ctaMode,
     ctaOverride: post.ctaOverride ?? null,
-    createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),
     categoryIds: termRows.map((t) => t.termId),
     comments: commentRows.map((c) => ({

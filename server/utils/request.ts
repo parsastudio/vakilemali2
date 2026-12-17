@@ -5,6 +5,18 @@ import { getDb, schema } from '#server/db';
 import { normalizeSlug, normalizeText } from '~/core/normalize';
 import { PositiveIdSchema } from '~/domain/common';
 
+export const CACHE_CONTROL_PUBLIC_REVALIDATE = 'public, max-age=0, must-revalidate';
+export const CACHE_CONTROL_PRIVATE_NO_STORE = 'private, no-cache, no-store, must-revalidate';
+
+export function buildPaginationMeta(page: number, limit: number, total: number) {
+  return {
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
 export async function readJsonBody(event: H3Event): Promise<Record<string, unknown>> {
   const rawBody = await readBody<unknown>(event).catch(() => null);
   if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {

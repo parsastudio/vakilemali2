@@ -1,7 +1,7 @@
 import { ADMIN_HINT_COOKIE_NAME } from '~/domain/auth';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
   const session = await getAdminSession(event);
 
   if (session.authenticated) {

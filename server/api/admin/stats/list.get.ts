@@ -23,8 +23,8 @@ export default defineEventHandler(async (event) => {
   const db = getDb();
 
   const [
-    [postTotalRow],
-    [pageTotalRow],
+    postTotalRow,
+    pageTotalRow,
     pageBreakdownRows,
     [totalConversionRow],
     [totalIntentRow],
@@ -34,26 +34,8 @@ export default defineEventHandler(async (event) => {
     postTrendRows,
     pageTrendRows,
   ] = await Promise.all([
-    db
-      .select({
-        totalViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
-        google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
-        social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
-        mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(and(gte(schema.postViews.viewDate, startDate), lte(schema.postViews.viewDate, endDate))),
-    db
-      .select({
-        totalViews: sql<number>`COALESCE(SUM(${schema.pageViews.viewCount}), 0)::int`,
-        google: sql<number>`COALESCE(SUM(${schema.pageViews.googleViews}), 0)::int`,
-        social: sql<number>`COALESCE(SUM(${schema.pageViews.socialViews}), 0)::int`,
-        mobile: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(and(gte(schema.pageViews.viewDate, startDate), lte(schema.pageViews.viewDate, endDate))),
+    queryTrafficSummaryTotals('postViews', startDate, endDate),
+    queryTrafficSummaryTotals('pageViews', startDate, endDate),
     queryPageViewsBreakdown(startDate, endDate),
     db
       .select({
@@ -67,34 +49,8 @@ export default defineEventHandler(async (event) => {
       })
       .from(schema.ctaIntents)
       .where(and(gte(schema.ctaIntents.eventDate, startDate), lte(schema.ctaIntents.eventDate, endDate))),
-    db
-      .select({
-        targetPostId: sql<number>`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})::int`,
-        conversions: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(
-        and(
-          gte(schema.ctaEvents.eventDate, startDate),
-          lte(schema.ctaEvents.eventDate, endDate),
-          sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId}) IS NOT NULL`,
-        ),
-      )
-      .groupBy(sql`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})`),
-    db
-      .select({
-        targetPostId: sql<number>`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId})::int`,
-        intents: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(
-        and(
-          gte(schema.ctaIntents.eventDate, startDate),
-          lte(schema.ctaIntents.eventDate, endDate),
-          sql`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId}) IS NOT NULL`,
-        ),
-      )
-      .groupBy(sql`COALESCE(${schema.ctaIntents.attributedPostId}, ${schema.ctaIntents.postId})`),
+    queryAttributedPostCounts('ctaEvents', startDate, endDate),
+    queryAttributedPostCounts('ctaIntents', startDate, endDate),
     db
       .select({
         id: schema.posts.id,
@@ -115,8 +71,8 @@ export default defineEventHandler(async (event) => {
     queryDailyPageViews(chartStartDate, endDate),
   ]);
 
-  const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.conversions]));
-  const intentMap = new Map(intentPerPostRows.map((i) => [i.targetPostId, i.intents]));
+  const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.count]));
+  const intentMap = new Map(intentPerPostRows.map((i) => [i.targetPostId, i.count]));
 
   const formattedPosts = postRows.map((row) => ({
     id: row.id,

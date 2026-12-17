@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  ArrowLeft,
   Briefcase,
   ChevronLeft,
   FileText,
@@ -10,12 +9,11 @@ import {
   Users,
 } from 'lucide-vue-next';
 import {
-  buildEitaaHref,
   buildPhoneHref,
   formatPhoneDisplay,
   OFFICE_ADDRESS,
 } from '~/core/ctaContent';
-import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
+import { getPracticeYears } from '~/core/date';
 
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
@@ -55,38 +53,16 @@ const specialties = [
             وکیل پایه یک دادگستری.
           </p>
 
-          <div class="space-y-3">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a
-                :href="buildEitaaHref(config.public.eitaaId)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-                @click="analytics.trackCta('eitaa', 'about_hero')"
-              >
-                <UiEitaaIcon class="h-4 w-4 text-accent" />
-                <span>ارسال مدارک در ایتا</span>
-                <ArrowLeft class="h-4 w-4" />
-              </a>
-
-              <NuxtLink
-                to="/contact"
-                class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-6 py-3.5 text-sm font-bold text-primary transition-colors hover:border-primary"
-              >
-                <span>ثبت درخواست بررسی پرونده</span>
-              </NuxtLink>
-            </div>
-
-            <div>
-              <CtaPhoneRevealButton
-                :phone-number="config.public.lawyerPhone"
-                placement="about_hero"
-                label="هماهنگی تلفنی وقت مشاوره (ساعات اداری)"
-                @track-cta="analytics.trackCta"
-                @track-intent="analytics.trackCtaIntent"
-              />
-            </div>
-          </div>
+          <CtaHeroActions
+            :phone-number="config.public.lawyerPhone"
+            :eitaa-id="config.public.eitaaId"
+            placement="about_hero"
+            eitaa-label="ارسال مدارک در ایتا"
+            contact-label="ثبت درخواست بررسی پرونده"
+            phone-label="هماهنگی تلفنی وقت مشاوره (ساعات اداری)"
+            @track-cta="analytics.trackCta"
+            @track-intent="analytics.trackCtaIntent"
+          />
         </div>
 
         <div class="order-1 lg:order-2 lg:col-span-5">
@@ -98,26 +74,7 @@ const specialties = [
       </div>
     </section>
 
-    <div class="border-b border-border bg-surface-subtle/50">
-      <div class="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-border px-4 sm:grid-cols-3 sm:divide-x sm:divide-x-reverse sm:divide-y-0">
-        <div class="py-5 text-center sm:py-6">
-          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">
-            {{ toPersianDigits(practiceYears) }} سال
-          </div>
-          <div class="text-xs text-muted-foreground md:text-sm">سابقه وکالت مستمر</div>
-        </div>
-        <div class="py-5 text-center sm:py-6">
-          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">
-            از سال {{ toPersianDigits(BAR_ADMISSION_JALALI_YEAR) }}
-          </div>
-          <div class="text-xs text-muted-foreground md:text-sm">عضو کانون وکلای دادگستری</div>
-        </div>
-        <div class="py-5 text-center sm:py-6">
-          <div class="mb-1 text-xl font-bold text-primary md:text-2xl">پایه یک</div>
-          <div class="text-xs text-muted-foreground md:text-sm">وکالت تخصصی مالی، ملکی و قراردادها</div>
-        </div>
-      </div>
-    </div>
+    <HomePracticeStats variant="band" />
 
     <div class="mx-auto max-w-6xl px-4 py-16 md:py-20">
       <div class="grid items-start gap-12 lg:grid-cols-2">

@@ -22,10 +22,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'دیدگاه یافت نشد.' });
   }
 
-  const postSlug = await getPostSlugById(updated.postId);
-  if (postSlug) {
-    await invalidateForCommentMutation([{ postId: updated.postId, slug: postSlug }]);
-  }
+  await invalidateCommentByPostId(updated.postId);
 
   return {
     success: true,

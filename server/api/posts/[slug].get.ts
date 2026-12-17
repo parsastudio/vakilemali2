@@ -154,11 +154,11 @@ export default defineEventHandler(async (event) => {
   }
 
   if (isAdminPreview) {
-    setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
+    setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
     setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow');
     return loadPostData(true);
   }
 
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
   return getTimelessCached(buildPostDataIsrKey(decodedSlug), () => loadPostData(false));
 });

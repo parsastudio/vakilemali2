@@ -8,9 +8,8 @@ export interface RateLimitPolicy {
   windowMs: number;
 }
 
-export interface RateLimitEvaluation {
+interface RateLimitEvaluation {
   allowed: boolean;
-  remaining: number;
   retryAfterSeconds: number;
   nextRecord: RateLimitRecord;
 }
@@ -27,7 +26,6 @@ export function evaluateRateLimit(
     };
     return {
       allowed: true,
-      remaining: Math.max(0, policy.maxAttempts - 1),
       retryAfterSeconds: Math.ceil(policy.windowMs / 1000),
       nextRecord,
     };
@@ -36,7 +34,6 @@ export function evaluateRateLimit(
   if (current.count >= policy.maxAttempts) {
     return {
       allowed: false,
-      remaining: 0,
       retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - nowMs) / 1000)),
       nextRecord: current,
     };
@@ -50,7 +47,6 @@ export function evaluateRateLimit(
 
   return {
     allowed: true,
-    remaining: Math.max(0, policy.maxAttempts - nextCount),
     retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - nowMs) / 1000)),
     nextRecord,
   };

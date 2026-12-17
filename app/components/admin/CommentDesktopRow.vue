@@ -115,16 +115,12 @@ const isLongComment = computed(() => props.comment.content.length > 170);
 
     <td class="w-60 p-4 align-top">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button
-          v-if="comment.status !== 'approved'"
-          type="button"
-          title="تایید دیدگاه"
-          class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1.5 text-xs font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground"
-          @click="emit('changeStatus', comment.id, 'approved')"
-        >
-          <CheckCircle class="h-3.5 w-3.5" />
-          <span>تایید</span>
-        </button>
+        <AdminCommentModerationActions
+          :current-status="comment.status"
+          show-pending
+          icon-only-secondary
+          @change="emit('changeStatus', comment.id, $event)"
+        />
 
         <button
           type="button"
@@ -134,26 +130,6 @@ const isLongComment = computed(() => props.comment.content.length > 170);
         >
           <Reply class="h-3.5 w-3.5" />
           <span>پاسخ</span>
-        </button>
-
-        <button
-          v-if="comment.status !== 'pending'"
-          type="button"
-          title="انتقال به در انتظار"
-          class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface p-1.5 text-warning transition-colors hover:bg-warning hover:text-primary-foreground"
-          @click="emit('changeStatus', comment.id, 'pending')"
-        >
-          <Clock class="h-3.5 w-3.5" />
-        </button>
-
-        <button
-          v-if="comment.status !== 'spam'"
-          type="button"
-          title="علامت‌گذاری به عنوان اسپم"
-          class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface p-1.5 text-destructive transition-colors hover:bg-destructive hover:text-primary-foreground"
-          @click="emit('changeStatus', comment.id, 'spam')"
-        >
-          <ShieldAlert class="h-3.5 w-3.5" />
         </button>
 
         <button

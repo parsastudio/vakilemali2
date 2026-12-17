@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle, Clock, Reply, ShieldAlert, Trash2 } from 'lucide-vue-next';
+import { Reply, Trash2 } from 'lucide-vue-next';
 import { COMMENT_STATUS_META } from '~/core/adminMeta';
 import type { AdminCommentItemDto, CommentStatus } from '~/domain/commentAdmin';
 
@@ -79,35 +79,11 @@ const statusMeta = computed(() => COMMENT_STATUS_META[props.comment.status]);
     </div>
 
     <div class="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5 text-xs">
-      <button
-        v-if="comment.status !== 'approved'"
-        type="button"
-        class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1 font-bold text-success"
-        @click="emit('changeStatus', comment.id, 'approved')"
-      >
-        <CheckCircle class="h-3.5 w-3.5" />
-        <span>تایید</span>
-      </button>
-
-      <button
-        v-if="comment.status !== 'pending'"
-        type="button"
-        class="inline-flex items-center gap-1 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1 font-bold text-warning"
-        @click="emit('changeStatus', comment.id, 'pending')"
-      >
-        <Clock class="h-3.5 w-3.5" />
-        <span>در انتظار</span>
-      </button>
-
-      <button
-        v-if="comment.status !== 'spam'"
-        type="button"
-        class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-1 font-bold text-destructive"
-        @click="emit('changeStatus', comment.id, 'spam')"
-      >
-        <ShieldAlert class="h-3.5 w-3.5" />
-        <span>اسپم</span>
-      </button>
+      <AdminCommentModerationActions
+        :current-status="comment.status"
+        show-pending
+        @change="emit('changeStatus', comment.id, $event)"
+      />
     </div>
   </div>
 </template>

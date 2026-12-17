@@ -2,7 +2,7 @@ import { desc } from 'drizzle-orm';
 import type { HomePostsDto } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
 
   return getTimelessCached(ISR_KEYS.homeData, async () => {
     const db = getDb();

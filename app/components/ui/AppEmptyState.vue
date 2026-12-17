@@ -5,12 +5,18 @@ withDefaults(
   defineProps<{
     title?: string;
     description?: string;
+    actionLabel?: string;
   }>(),
   {
     title: 'موردی یافت نشد',
     description: 'در حال حاضر اطلاعاتی برای نمایش در این بخش وجود ندارد.',
+    actionLabel: undefined,
   },
 );
+
+const emit = defineEmits<{
+  action: [];
+}>();
 </script>
 
 <template>
@@ -20,8 +26,17 @@ withDefaults(
     </div>
     <h3 class="text-lg font-bold text-foreground">{{ title }}</h3>
     <p class="mt-1.5 max-w-md text-sm text-muted-foreground">{{ description }}</p>
-    <div v-if="$slots.action" class="mt-5">
-      <slot name="action" />
+    <div v-if="$slots.action || actionLabel" class="mt-5">
+      <slot name="action">
+        <button
+          v-if="actionLabel"
+          type="button"
+          class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+          @click="emit('action')"
+        >
+          {{ actionLabel }}
+        </button>
+      </slot>
     </div>
   </div>
 </template>

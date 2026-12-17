@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { CheckCircle2, FileText } from 'lucide-vue-next';
-import { getCategoryCtaCopy } from '~/core/ctaContent';
 import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     phoneNumber: string;
     eitaaId: string;
     lawyerName: string;
-    lawyerTitle?: string;
-    ctaCopy?: ResolvedCtaCopy;
-    categorySlug?: string | null;
+    ctaCopy: ResolvedCtaCopy;
     placement?: CtaPlacement;
   }>(),
   {
-    lawyerTitle: '',
-    ctaCopy: undefined,
-    categorySlug: 'default',
     placement: 'article_cta',
   },
 );
@@ -30,12 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const practiceYears = getPracticeYears();
-const resolvedLawyerTitle = computed(
-  () =>
-    props.lawyerTitle ||
-    `وکیل پایه یک دادگستری • ${toPersianDigits(practiceYears)} سال سابقه (از ${toPersianDigits(BAR_ADMISSION_JALALI_YEAR)})`,
-);
-const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
+const lawyerSubtitle = `وکیل پایه یک دادگستری • ${toPersianDigits(practiceYears)} سال سابقه (از ${toPersianDigits(BAR_ADMISSION_JALALI_YEAR)})`;
 </script>
 
 <template>
@@ -51,14 +40,14 @@ const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySl
         </div>
         <div>
           <h3 class="text-base font-bold text-primary">{{ lawyerName }}</h3>
-          <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ resolvedLawyerTitle }}</p>
+          <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ lawyerSubtitle }}</p>
         </div>
       </div>
 
       <div class="flex-1 space-y-4">
         <div>
-          <h2 class="text-xl font-bold leading-snug text-primary sm:text-2xl">{{ copy.title }}</h2>
-          <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ copy.sub }}</p>
+          <h2 class="text-xl font-bold leading-snug text-primary sm:text-2xl">{{ ctaCopy.title }}</h2>
+          <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ ctaCopy.sub }}</p>
         </div>
 
         <ul class="space-y-1.5 border-y border-border/80 py-3 text-xs text-foreground/90">
@@ -77,7 +66,7 @@ const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySl
         </ul>
 
         <p class="text-[11px] leading-5 text-muted-foreground">
-          {{ copy.scopeNote }}
+          {{ ctaCopy.scopeNote }}
         </p>
 
         <CtaMessengerActions

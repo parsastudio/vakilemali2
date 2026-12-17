@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     getQuery(event),
     'پارامترهای جستجو نامعتبر است.',
   );
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
 
   const computeArchive = async (): Promise<ArchivePostsDto> => {
     const offset = (page - 1) * limit;
@@ -34,9 +34,7 @@ export default defineEventHandler(async (event) => {
 
     const conditions: SQL[] = [publishedMainPostWhere()];
     if (termFilterId !== null) {
-      conditions.push(
-        sql`EXISTS (SELECT 1 FROM post_terms pt WHERE pt.post_id = ${schema.posts.id} AND pt.term_id = ${termFilterId})`,
-      );
+      conditions.push(postHasTermWhere(termFilterId));
     }
     const whereExpr = and(...conditions);
 
@@ -61,17 +59,9 @@ export default defineEventHandler(async (event) => {
         .where(whereExpr),
     ]);
 
-    const total = countRow?.total ?? 0;
-    const totalPages = Math.ceil(total / limit);
-
     return {
       posts: rows.map(toPostCardDto),
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages,
-      },
+      pagination: buildPaginationMeta(page, limit, countRow?.total ?? 0),
     };
   };
 

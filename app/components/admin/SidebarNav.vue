@@ -20,10 +20,11 @@ const emit = defineEmits<{
   logout: [];
 }>();
 
-function getBadgeCount(href: string): number {
-  if (href === '/admin/comments') return props.pendingComments;
-  if (href === '/admin/inquiries') return props.newInquiries;
-  return 0;
+function badgeCountFor(href: string): number {
+  return getAdminNavBadgeCount(href, {
+    pendingComments: props.pendingComments,
+    newInquiries: props.newInquiries,
+  });
 }
 </script>
 
@@ -66,7 +67,7 @@ function getBadgeCount(href: string): number {
           <span class="truncate">{{ item.label }}</span>
         </span>
         <span
-          v-if="getBadgeCount(item.href) > 0"
+          v-if="badgeCountFor(item.href) > 0"
           class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
           :class="
             isAdminRouteActive(currentPath, item.href)
@@ -74,7 +75,7 @@ function getBadgeCount(href: string): number {
               : 'bg-accent/20 text-accent'
           "
         >
-          {{ toPersianDigits(getBadgeCount(item.href)) }}
+          {{ toPersianDigits(badgeCountFor(item.href)) }}
         </span>
       </NuxtLink>
     </div>

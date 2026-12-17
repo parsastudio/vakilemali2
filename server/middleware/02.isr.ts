@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const cached = await getIsrHtmlPage(cacheKey);
   if (cached) {
     setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8');
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+    setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
     setResponseHeader(event, 'ETag', cached.etag);
     setResponseHeader(event, 'X-ISR-Cache', 'HIT');
 

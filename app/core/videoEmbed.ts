@@ -1,4 +1,4 @@
-export type VideoEmbedDescriptor =
+type VideoEmbedDescriptor =
   | { kind: 'script'; containerId: string; src: string }
   | { kind: 'iframe'; src: string };
 

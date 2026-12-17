@@ -48,10 +48,7 @@ export default defineEventHandler(async (event) => {
     return { parentApproved: approvedParent };
   });
 
-  const postSlug = await getPostSlugById(data.postId);
-  if (postSlug) {
-    await invalidateForCommentMutation([{ postId: data.postId, slug: postSlug }]);
-  }
+  await invalidateCommentByPostId(data.postId);
 
   return {
     success: true,

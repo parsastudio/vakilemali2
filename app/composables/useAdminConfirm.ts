@@ -1,6 +1,6 @@
-export type AdminConfirmTone = 'danger' | 'warning' | 'primary';
+export type AdminConfirmTone = 'danger' | 'warning';
 
-export interface AdminConfirmOptions {
+interface AdminConfirmOptions {
   title: string;
   message: string;
   confirmLabel?: string;

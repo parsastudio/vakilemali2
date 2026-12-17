@@ -23,26 +23,14 @@ const currentItems = computed(() => props.topPosts[activeTab.value] ?? []);
         <span>پست‌های برتر</span>
       </h2>
 
-      <div class="flex items-center gap-1 rounded-xl bg-surface-subtle p-1 text-xs font-bold">
-        <button
-          v-for="tab in [
-            { id: 'day', label: 'امروز' },
-            { id: 'month', label: 'ماه' },
-            { id: 'allTime', label: 'کل' },
-          ] as const"
-          :key="tab.id"
-          type="button"
-          class="rounded-lg px-3 py-1.5 transition-colors"
-          :class="
-            activeTab === tab.id
-              ? 'bg-primary text-primary-foreground shadow-card'
-              : 'text-muted-foreground hover:text-foreground'
-          "
-          @click="activeTab = tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
+      <UiSegmentedTabs
+        v-model="activeTab"
+        :options="[
+          { value: 'day', label: 'امروز' },
+          { value: 'month', label: 'ماه' },
+          { value: 'allTime', label: 'کل' },
+        ]"
+      />
     </div>
 
     <div class="flex-1 space-y-1.5">

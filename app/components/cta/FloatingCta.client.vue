@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useIntervalFn, useWindowScroll } from '@vueuse/core';
 import { X } from 'lucide-vue-next';
-import { getCategoryCtaCopy } from '~/core/ctaContent';
 import type { CtaChannel, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
@@ -10,14 +9,11 @@ const props = withDefaults(
     phoneNumber: string;
     eitaaId: string;
     lawyerName: string;
-    ctaCopy?: ResolvedCtaCopy;
-    categorySlug?: string | null;
+    ctaCopy: ResolvedCtaCopy;
     currentPath: string;
     suppressed?: boolean;
   }>(),
   {
-    ctaCopy: undefined,
-    categorySlug: 'default',
     suppressed: false,
   },
 );
@@ -34,8 +30,6 @@ const HIDDEN_PREFIXES = ['/contact', '/login', '/admin'];
 const { y: currentScrollY } = useWindowScroll();
 const activeSeconds = ref(0);
 const isClosed = ref(false);
-
-const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 const isHiddenRoute = computed(() =>
   HIDDEN_PREFIXES.some((prefix) => props.currentPath.startsWith(prefix)),
 );
@@ -76,7 +70,7 @@ const { pause: pauseDwell } = useIntervalFn(() => {
   >
     <div class="mx-auto flex max-w-xl items-center justify-between gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-elevated backdrop-blur-md">
       <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-bold text-primary">{{ copy.hook }}</p>
+        <p class="truncate text-xs font-bold text-primary">{{ ctaCopy.hook }}</p>
         <p class="truncate text-[10px] text-muted-foreground">
           ارسال مدرک یا ویس • {{ lawyerName }}
         </p>

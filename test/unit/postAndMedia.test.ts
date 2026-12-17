@@ -117,7 +117,6 @@ describe('server/utils/media magic bytes', () => {
         relativePath: '2026/11/photo.webp',
         name: 'photo.webp',
         sizeBytes: 24500,
-        createdAt: '2026-11-01T10:00:00.000Z',
         isUsed: false,
       }).success,
     ).toBe(true);

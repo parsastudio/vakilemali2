@@ -150,14 +150,12 @@ export type TrafficConversionPoint = z.infer<typeof TrafficConversionPointSchema
 
 export const PendingCommentStatItemSchema = z.object({
   id: z.number().int().positive(),
-  postId: z.number().int().positive(),
   authorName: z.string(),
   contentSnippet: z.string(),
   postTitle: z.string(),
   postSlug: z.string(),
   createdAt: z.string(),
 });
-export type PendingCommentStatItem = z.infer<typeof PendingCommentStatItemSchema>;
 
 export const NewInquiryStatItemSchema = z.object({
   id: z.number().int().positive(),
@@ -166,11 +164,7 @@ export const NewInquiryStatItemSchema = z.object({
   subject: z.string(),
   messageSnippet: z.string(),
   sourceChannel: AnalyticsSourceSchema.nullable(),
-  sourcePostTitle: z.string().nullable(),
-  sourcePostSlug: z.string().nullable(),
-  createdAt: z.string(),
 });
-export type NewInquiryStatItem = z.infer<typeof NewInquiryStatItemSchema>;
 
 export const DashboardOverviewDtoSchema = z.object({
   kpis: DashboardKpisDtoSchema,
@@ -190,7 +184,6 @@ export const DashboardOverviewDtoSchema = z.object({
 export type DashboardOverviewDto = z.infer<typeof DashboardOverviewDtoSchema>;
 
 export const FunnelStatsDtoSchema = z.object({
-  days: z.number().int().positive().default(30),
   ctaByChannel: z.array(CtaChannelStatSchema),
   ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
   placementFunnel: z.array(CtaIntentPlacementStatSchema).default([]),
@@ -250,8 +243,6 @@ export const StatsListDtoSchema = z.object({
 export type StatsListDto = z.infer<typeof StatsListDtoSchema>;
 
 export const PostChartSeriesDtoSchema = z.object({
-  postId: z.number().int().positive(),
-  title: z.string(),
   totalViews: z.number().int().nonnegative().default(0),
   totalEngagedReads: z.number().int().nonnegative().default(0),
   avgEngagedSeconds: z.number().int().nonnegative().default(0),

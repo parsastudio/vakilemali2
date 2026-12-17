@@ -7,12 +7,11 @@ import {
   Eye,
   Layers,
   Plus,
-  Search,
   Trash2,
   X,
   Zap,
 } from 'lucide-vue-next';
-import { POST_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
+import { buildPostPreviewPath, POST_STATUS_META, POST_STATUS_OPTIONS } from '~/core/adminMeta';
 import type {
   AdminPostListResponseDto,
   AdminPostSort,
@@ -33,9 +32,9 @@ useSeoMeta({
 
 const route = useRoute();
 const router = useRouter();
-const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
-const { adminRequest, onAdminResponseError } = useAdminApi();
+const { onAdminResponseError } = useAdminApi();
+const { isMutating, adminRequest, run } = useAdminMutation();
 
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
 const statusInput = ref<AdminPostStatusFilter>(
@@ -106,24 +105,11 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const posts = computed(() => data.value?.posts ?? []);
-
-watch(
-  [data, status, currentPage],
-  ([nextData, nextStatus, page]) => {
-    if (!import.meta.client || nextStatus === 'pending' || !nextData) return;
-    const totalPages = nextData.pagination.totalPages;
-    if (page > 1 && (totalPages === 0 || page > totalPages)) {
-      goToPage(Math.max(1, totalPages));
-    }
-  },
-  { immediate: true },
-);
 const categories = computed(() => termsData.value?.terms ?? []);
 const orderedIds = computed(() => posts.value.map((p) => p.id));
 const shiftSelect = useShiftSelect(orderedIds);
 
 const editingPostId = ref<number | null>(null);
-const isMutating = ref(false);
 
 const statusFilterOptions: ReadonlyArray<{ value: AdminPostStatusFilter; label: string }> = [
   { value: 'all', label: 'همه وضعیت‌ها' },
@@ -183,6 +169,8 @@ function goToPage(page: number): void {
   });
 }
 
+useOutOfRangePageRedirect(data, status, currentPage, goToPage);
+
 async function runBulkAction(
   action: 'published' | 'draft' | 'archived' | 'delete',
   ids: readonly number[] = shiftSelect.selectedIds.value,
@@ -201,38 +189,37 @@ async function runBulkAction(
   });
   if (!confirmed) return;
 
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>('/api/admin/posts/bulk', {
-      method: 'POST',
-      body: { action, postIds: [...ids] },
-    });
-    toast.success(res.message);
-    shiftSelect.clearSelection();
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در اجرای عملیات گروهی.'));
-  } finally {
-    isMutating.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>('/api/admin/posts/bulk', {
+        method: 'POST',
+        body: { action, postIds: [...ids] },
+      }),
+    {
+      fallbackError: 'خطا در اجرای عملیات گروهی.',
+      onSuccess: async () => {
+        shiftSelect.clearSelection();
+        await refresh();
+      },
+    },
+  );
 }
 
 async function handleQuickEditSave(postId: number, payload: QuickEditPostInput): Promise<void> {
-  if (isMutating.value) return;
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/posts/${postId}/quick-edit`, {
-      method: 'PATCH',
-      body: { ...payload },
-    });
-    toast.success(res.message);
-    editingPostId.value = null;
-    await refresh();
-  } catch (err: unknown) {
-    toast.error(extractApiErrorMessage(err, 'خطا در ویرایش سریع.'));
-  } finally {
-    isMutating.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>(`/api/admin/posts/${postId}/quick-edit`, {
+        method: 'PATCH',
+        body: { ...payload },
+      }),
+    {
+      fallbackError: 'خطا در ویرایش سریع.',
+      onSuccess: async () => {
+        editingPostId.value = null;
+        await refresh();
+      },
+    },
+  );
 }
 </script>
 
@@ -255,26 +242,15 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
       </NuxtLink>
     </header>
 
-    <form
-      class="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center"
-      @submit.prevent="applyFilters"
-    >
-      <div class="relative flex-1">
-        <input
-          id="posts-search"
-          v-model="searchInput"
-          type="text"
-          placeholder="جستجو در عنوان و محتوای نوشته‌ها..."
-          class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3.5 pl-10 text-xs text-foreground outline-none focus:border-primary focus:bg-input-bg"
-        >
-        <button
-          type="submit"
-          aria-label="جستجو"
-          class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground hover:text-primary"
-        >
-          <Search class="h-4 w-4" />
-        </button>
-      </div>
+    <div class="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center">
+      <AdminSearchInputForm
+        v-model="searchInput"
+        placeholder="جستجو در عنوان و محتوای نوشته‌ها..."
+        wrapper-class="relative flex-1"
+        width-class="w-full"
+        input-class="h-10 rounded-xl border border-input-border bg-surface-subtle pr-3.5 text-xs text-foreground outline-none focus:border-primary focus:bg-input-bg"
+        @submit="applyFilters"
+      />
 
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:flex lg:items-center">
         <UiAppSelect
@@ -323,64 +299,51 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
         <X class="h-3.5 w-3.5" />
         <span>پاک کردن</span>
       </button>
-    </form>
-
-    <div
-      v-if="shiftSelect.selectedIds.value.length > 0"
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 shadow-card"
-    >
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          class="rounded-full p-1 text-primary hover:bg-primary/10"
-          @click="shiftSelect.clearSelection"
-        >
-          <X class="h-4 w-4" />
-        </button>
-        <span class="text-sm font-bold text-primary">
-          {{ toPersianDigits(shiftSelect.selectedIds.value.length) }} نوشته انتخاب شده
-        </span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          :disabled="isMutating"
-          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
-          @click="runBulkAction('published')"
-        >
-          <CheckCircle class="h-3.5 w-3.5" />
-          <span>انتشار</span>
-        </button>
-        <button
-          type="button"
-          :disabled="isMutating"
-          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
-          @click="runBulkAction('draft')"
-        >
-          <Clock class="h-3.5 w-3.5" />
-          <span>پیش‌نویس</span>
-        </button>
-        <button
-          type="button"
-          :disabled="isMutating"
-          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-foreground shadow-card hover:bg-surface-subtle"
-          @click="runBulkAction('archived')"
-        >
-          <Archive class="h-3.5 w-3.5" />
-          <span>بایگانی</span>
-        </button>
-        <button
-          type="button"
-          :disabled="isMutating"
-          class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
-          @click="runBulkAction('delete')"
-        >
-          <Trash2 class="h-3.5 w-3.5" />
-          <span>حذف</span>
-        </button>
-      </div>
     </div>
+
+    <AdminBulkActionBar
+      v-if="shiftSelect.selectedIds.value.length > 0"
+      :selected-count="shiftSelect.selectedIds.value.length"
+      unit-label="نوشته"
+      @clear="shiftSelect.clearSelection"
+    >
+      <button
+        type="button"
+        :disabled="isMutating"
+        class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-success shadow-card hover:bg-success-surface"
+        @click="runBulkAction('published')"
+      >
+        <CheckCircle class="h-3.5 w-3.5" />
+        <span>انتشار</span>
+      </button>
+      <button
+        type="button"
+        :disabled="isMutating"
+        class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-warning shadow-card hover:bg-warning-surface"
+        @click="runBulkAction('draft')"
+      >
+        <Clock class="h-3.5 w-3.5" />
+        <span>پیش‌نویس</span>
+      </button>
+      <button
+        type="button"
+        :disabled="isMutating"
+        class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-foreground shadow-card hover:bg-surface-subtle"
+        @click="runBulkAction('archived')"
+      >
+        <Archive class="h-3.5 w-3.5" />
+        <span>بایگانی</span>
+      </button>
+      <button
+        type="button"
+        :disabled="isMutating"
+        class="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-xs font-bold text-destructive shadow-card hover:bg-destructive hover:text-primary-foreground"
+        @click="runBulkAction('delete')"
+      >
+        <Trash2 class="h-3.5 w-3.5" />
+        <span>حذف</span>
+      </button>
+    </AdminBulkActionBar>
 
     <div v-else class="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
       <span>
@@ -399,17 +362,9 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
       v-else-if="posts.length === 0"
       title="هیچ نوشته‌ای یافت نشد"
       description="فیلترهای جستجو را تغییر دهید یا نوشته جدیدی بسازید."
-    >
-      <template v-if="hasActiveFilters" #action>
-        <button
-          type="button"
-          class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
-          @click="resetFilters"
-        >
-          پاک کردن فیلترها
-        </button>
-      </template>
-    </UiAppEmptyState>
+      :action-label="hasActiveFilters ? 'پاک کردن فیلترها' : undefined"
+      @action="resetFilters"
+    />
 
     <template v-else>
       <div class="space-y-4 md:hidden">
@@ -561,7 +516,7 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
                       <Zap class="h-4 w-4" />
                     </button>
                     <NuxtLink
-                      :to="post.status === 'published' ? `/${post.slug}` : `/${post.slug}?preview=true`"
+                      :to="buildPostPreviewPath(post.slug, post.status)"
                       target="_blank"
                       :title="post.status === 'published' ? 'مشاهده' : 'پیش‌نمایش پیش‌نویس'"
                       class="rounded-lg border border-success-border bg-success-surface p-2 text-success"

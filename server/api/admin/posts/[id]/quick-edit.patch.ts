@@ -26,11 +26,6 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, message: 'نوشته یافت نشد.' });
     }
 
-    const prevTerms = await tx
-      .select({ termId: schema.postTerms.termId })
-      .from(schema.postTerms)
-      .where(eq(schema.postTerms.postId, postId));
-
     await tx
       .update(schema.posts)
       .set({
@@ -41,12 +36,11 @@ export default defineEventHandler(async (event) => {
       })
       .where(eq(schema.posts.id, postId));
 
-    await tx.delete(schema.postTerms).where(eq(schema.postTerms.postId, postId));
-    const uniqueCats = await insertUniquePostTerms(tx, postId, data.categoryIds);
+    const affectedCategoryIds = await syncPostTerms(tx, postId, data.categoryIds);
 
     return {
       oldSlug: existing.slug,
-      affectedCategoryIds: Array.from(new Set([...prevTerms.map((t) => t.termId), ...uniqueCats])),
+      affectedCategoryIds,
     };
   });
 

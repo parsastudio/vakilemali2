@@ -1,23 +1,30 @@
 import { z } from 'zod';
 import { AnalyticsSourceSchema, CtaPlacementSchema } from '~/domain/analytics';
 import { normalizedInputSchema, PaginationMetaSchema } from '~/domain/common';
+import {
+  CONTACT_SUBJECT_VALUES,
+  INQUIRY_STATUS_VALUES,
+  LEAD_QUALITY_VALUES,
+} from '~/domain/enums';
 
-export const InquiryStatusSchema = z.enum(['new', 'reviewed', 'archived']);
+export const InquiryStatusSchema = z.enum(INQUIRY_STATUS_VALUES);
 export type InquiryStatus = z.infer<typeof InquiryStatusSchema>;
 
-export const InquiryStatusFilterSchema = z.enum(['all', 'new', 'reviewed', 'archived']).default('all');
+export const InquiryStatusFilterSchema = z
+  .enum(['all', ...INQUIRY_STATUS_VALUES] as const)
+  .default('all');
 export type InquiryStatusFilter = z.infer<typeof InquiryStatusFilterSchema>;
 
-export const LeadQualitySchema = z.enum(['unrated', 'qualified', 'converted', 'low_quality']);
+export const LeadQualitySchema = z.enum(LEAD_QUALITY_VALUES);
 export type LeadQuality = z.infer<typeof LeadQualitySchema>;
 
 export const LeadQualityFilterSchema = z
-  .enum(['all', 'unrated', 'qualified', 'converted', 'low_quality'])
+  .enum(['all', ...LEAD_QUALITY_VALUES] as const)
   .default('all');
 export type LeadQualityFilter = z.infer<typeof LeadQualityFilterSchema>;
 
 export const InquirySubjectFilterSchema = z
-  .enum(['all', 'check', 'family', 'real-estate', 'contracts', 'criminal', 'other'])
+  .enum(['all', ...CONTACT_SUBJECT_VALUES] as const)
   .default('all');
 export type InquirySubjectFilter = z.infer<typeof InquirySubjectFilterSchema>;
 
@@ -39,7 +46,6 @@ export const AdminInquiryDtoSchema = z.object({
   status: InquiryStatusSchema,
   leadQuality: LeadQualitySchema,
   placement: CtaPlacementSchema.nullable(),
-  sourcePostId: z.number().int().positive().nullable(),
   sourcePostTitle: z.string().nullable(),
   sourcePostSlug: z.string().nullable(),
   sourceChannel: AnalyticsSourceSchema.nullable(),
@@ -55,7 +61,6 @@ export const AdminInquiriesSummaryDtoSchema = z.object({
   qualified: z.number().int().nonnegative(),
   converted: z.number().int().nonnegative(),
 });
-export type AdminInquiriesSummaryDto = z.infer<typeof AdminInquiriesSummaryDtoSchema>;
 
 export const AdminInquiriesResponseDtoSchema = z.object({
   inquiries: z.array(AdminInquiryDtoSchema),

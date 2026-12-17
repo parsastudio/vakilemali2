@@ -48,3 +48,12 @@ export function isAdminRouteActive(currentPath: string, href: string): boolean {
   }
   return currentPath === href || currentPath.startsWith(`${href}/`);
 }
+
+export function getAdminNavBadgeCount(
+  href: string,
+  badges: { pendingComments: number; newInquiries: number },
+): number {
+  if (href === '/admin/inquiries') return badges.newInquiries;
+  if (href === '/admin/comments') return badges.pendingComments;
+  return 0;
+}

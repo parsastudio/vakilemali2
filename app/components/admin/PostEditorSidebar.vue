@@ -3,14 +3,12 @@ import {
   BarChart2,
   Check,
   CheckCircle2,
-  ChevronDown,
   Circle,
   Clock,
   Copy,
   Image as ImageIcon,
   LayoutList,
   MessageSquare,
-  Search,
   Settings,
   X,
 } from 'lucide-vue-next';
@@ -59,16 +57,9 @@ const emit = defineEmits<{
   updateCommentStatus: [commentId: number, status: CommentStatus];
 }>();
 
-const categorySearch = ref('');
 const showSeoChecklist = ref(false);
 const showManualThumbInput = ref(false);
 const showCommentsList = ref(false);
-
-const filteredCategories = computed(() => {
-  const q = categorySearch.value.trim().toLowerCase();
-  if (!q) return props.allCategories;
-  return props.allCategories.filter((c) => c.name.toLowerCase().includes(q));
-});
 
 const selectedTerms = computed(() =>
   props.allCategories.filter((c) => props.categoryIds.includes(c.id)),
@@ -88,7 +79,6 @@ const resolvedCtaPreview = computed(() => {
     ctaOverride: props.ctaOverride,
     categorySlug: ctaCategorySlug,
     categoryCtaConfig,
-    articleTitle: props.title,
   });
 });
 
@@ -204,46 +194,12 @@ const seoChecklist = computed(() => {
         </span>
       </div>
 
-      <div v-if="selectedTerms.length > 0" class="mb-3 flex flex-wrap gap-1.5">
-        <button
-          v-for="term in selectedTerms"
-          :key="term.id"
-          type="button"
-          class="inline-flex items-center gap-1 rounded-lg border border-primary/25 bg-primary/10 px-2 py-1 text-[11px] font-bold text-primary hover:bg-destructive-surface hover:text-destructive"
-          @click="emit('toggleCategory', term.id)"
-        >
-          <span>{{ term.name }}</span>
-          <X class="h-3 w-3" />
-        </button>
-      </div>
-
-      <div class="relative mb-2.5">
-        <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          v-model="categorySearch"
-          type="text"
-          placeholder="جستجو در دسته‌بندی‌ها..."
-          class="w-full rounded-xl border border-input-border bg-surface-subtle py-2 pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-        >
-      </div>
-
-      <div class="max-h-52 space-y-1 overflow-y-auto">
-        <label
-          v-for="cat in filteredCategories"
-          :key="cat.id"
-          class="flex cursor-pointer items-center gap-2.5 rounded-lg p-2 text-xs transition-colors hover:bg-surface-subtle"
-        >
-          <input
-            type="checkbox"
-            :checked="categoryIds.includes(cat.id)"
-            class="h-4 w-4 accent-primary"
-            @change="emit('toggleCategory', cat.id)"
-          >
-          <span :class="categoryIds.includes(cat.id) ? 'font-bold text-primary' : 'text-foreground'">
-            {{ cat.name }}
-          </span>
-        </label>
-      </div>
+      <AdminCategoryChecklist
+        :categories="allCategories"
+        :selected-ids="categoryIds"
+        show-selected-chips
+        @toggle="emit('toggleCategory', $event)"
+      />
     </div>
 
     <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
@@ -304,33 +260,25 @@ const seoChecklist = computed(() => {
       >
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-right transition-colors hover:bg-surface-subtle/60"
-        :aria-expanded="showSeoChecklist"
-        @click="showSeoChecklist = !showSeoChecklist"
-      >
-        <span class="text-sm font-bold text-primary">چک‌لیست سئو و قیف</span>
-        <span class="flex items-center gap-2">
-          <span
-            class="rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
-            :class="
-              seoChecklist.completedCount === seoChecklist.totalCount
-                ? 'border-success-border bg-success-surface text-success'
-                : 'border-border bg-surface-subtle text-muted-foreground'
-            "
-          >
-            {{ toPersianDigits(seoChecklist.completedCount) }} از {{ toPersianDigits(seoChecklist.totalCount) }}
-          </span>
-          <ChevronDown
-            class="h-4 w-4 text-muted-foreground transition-transform"
-            :class="showSeoChecklist ? 'rotate-180' : ''"
-          />
-        </span>
-      </button>
+    <UiCollapsibleCard :is-open="showSeoChecklist" @toggle="showSeoChecklist = !showSeoChecklist">
+      <template #title>
+        <span>چک‌لیست سئو و قیف</span>
+      </template>
 
-      <ul v-show="showSeoChecklist" class="space-y-2 border-t border-border p-4 text-xs">
+      <template #meta>
+        <span
+          class="rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+          :class="
+            seoChecklist.completedCount === seoChecklist.totalCount
+              ? 'border-success-border bg-success-surface text-success'
+              : 'border-border bg-surface-subtle text-muted-foreground'
+          "
+        >
+          {{ toPersianDigits(seoChecklist.completedCount) }} از {{ toPersianDigits(seoChecklist.totalCount) }}
+        </span>
+      </template>
+
+      <ul class="space-y-2 text-xs">
         <li
           v-for="item in seoChecklist.items"
           :key="item.id"
@@ -342,7 +290,7 @@ const seoChecklist = computed(() => {
           <span>{{ item.label }}</span>
         </li>
       </ul>
-    </div>
+    </UiCollapsibleCard>
 
     <AdminCtaConfigBox
       :model-value="ctaOverride"
@@ -357,78 +305,57 @@ const seoChecklist = computed(() => {
       @update:cta-mode="emit('update:ctaMode', $event)"
     />
 
-    <div v-if="!isNewPost" class="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-right transition-colors hover:bg-surface-subtle/60"
-        :aria-expanded="showCommentsList"
-        @click="showCommentsList = !showCommentsList"
-      >
-        <span class="flex items-center gap-2 text-sm font-bold text-primary">
-          <MessageSquare class="h-4 w-4 text-accent" />
-          <span>دیدگاه‌های این نوشته</span>
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span
-            v-if="pendingCommentsCount > 0"
-            class="rounded-md border border-warning-border bg-warning-surface px-2 py-0.5 text-[10px] font-bold text-warning"
-          >
-            {{ toPersianDigits(pendingCommentsCount) }} منتظر
-          </span>
-          <span class="rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-bold tabular-nums text-foreground">
-            {{ toPersianDigits(comments.length) }}
-          </span>
-          <ChevronDown
-            class="h-4 w-4 text-muted-foreground transition-transform"
-            :class="showCommentsList ? 'rotate-180' : ''"
-          />
-        </span>
-      </button>
+    <UiCollapsibleCard
+      v-if="!isNewPost"
+      :is-open="showCommentsList"
+      @toggle="showCommentsList = !showCommentsList"
+    >
+      <template #title>
+        <MessageSquare class="h-4 w-4 text-accent" />
+        <span>دیدگاه‌های این نوشته</span>
+      </template>
 
-      <div v-show="showCommentsList" class="border-t border-border p-4">
-        <div v-if="comments.length === 0" class="py-3 text-center text-xs text-muted-foreground">
-          هنوز دیدگاهی ثبت نشده است.
-        </div>
+      <template #meta>
+        <span
+          v-if="pendingCommentsCount > 0"
+          class="rounded-md border border-warning-border bg-warning-surface px-2 py-0.5 text-[10px] font-bold text-warning"
+        >
+          {{ toPersianDigits(pendingCommentsCount) }} منتظر
+        </span>
+        <span class="rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-bold tabular-nums text-foreground">
+          {{ toPersianDigits(comments.length) }}
+        </span>
+      </template>
 
-        <div v-else class="max-h-72 space-y-2.5 overflow-y-auto">
-          <div
-            v-for="c in comments"
-            :key="c.id"
-            class="rounded-xl border border-border bg-surface-subtle p-3 text-xs"
-          >
-            <div class="mb-1.5 flex items-center justify-between">
-              <strong class="text-foreground">{{ c.authorName }}</strong>
-              <span
-                class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
-                :class="COMMENT_STATUS_META[c.status].classes"
-              >
-                {{ COMMENT_STATUS_META[c.status].label }}
-              </span>
-            </div>
-            <p class="mb-2 line-clamp-2 text-muted-foreground">{{ c.content }}</p>
-            <div class="flex justify-end gap-1.5">
-              <button
-                v-if="c.status !== 'approved'"
-                type="button"
-                class="rounded-md bg-success-surface p-1 text-success"
-                title="تایید"
-                @click="emit('updateCommentStatus', c.id, 'approved')"
-              >
-                <Check class="h-3.5 w-3.5" />
-              </button>
-              <button
-                v-if="c.status !== 'spam'"
-                type="button"
-                class="rounded-md bg-destructive-surface p-1 text-destructive"
-                title="اسپم"
-                @click="emit('updateCommentStatus', c.id, 'spam')"
-              >
-                <X class="h-3.5 w-3.5" />
-              </button>
-            </div>
+      <div v-if="comments.length === 0" class="py-3 text-center text-xs text-muted-foreground">
+        هنوز دیدگاهی ثبت نشده است.
+      </div>
+
+      <div v-else class="max-h-72 space-y-2.5 overflow-y-auto">
+        <div
+          v-for="c in comments"
+          :key="c.id"
+          class="rounded-xl border border-border bg-surface-subtle p-3 text-xs"
+        >
+          <div class="mb-1.5 flex items-center justify-between">
+            <strong class="text-foreground">{{ c.authorName }}</strong>
+            <span
+              class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+              :class="COMMENT_STATUS_META[c.status].classes"
+            >
+              {{ COMMENT_STATUS_META[c.status].label }}
+            </span>
+          </div>
+          <p class="mb-2 line-clamp-2 text-muted-foreground">{{ c.content }}</p>
+          <div class="flex justify-end gap-1.5">
+            <AdminCommentModerationActions
+              :current-status="c.status"
+              icon-only-all
+              @change="emit('updateCommentStatus', c.id, $event)"
+            />
           </div>
         </div>
       </div>
-    </div>
+    </UiCollapsibleCard>
   </aside>
 </template>

@@ -1,4 +1,4 @@
-import { and, desc, ilike, sql } from 'drizzle-orm';
+import { and, desc, ilike } from 'drizzle-orm';
 import { normalizeText } from '~/core/normalize';
 import { PositiveIdSchema, type SimplePostItemDto } from '~/domain/common';
 
@@ -24,10 +24,7 @@ export default defineEventHandler(async (event) => {
     .where(
       and(
         ilike(schema.posts.title, `%${q}%`),
-        sql`NOT EXISTS (
-          SELECT 1 FROM post_terms pt
-          WHERE pt.post_id = ${schema.posts.id} AND pt.term_id = ${termIdParsed.data}
-        )`,
+        postMissingTermWhere(termIdParsed.data),
       ),
     )
     .orderBy(desc(schema.posts.createdAt))

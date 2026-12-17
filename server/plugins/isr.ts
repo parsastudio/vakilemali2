@@ -22,7 +22,7 @@ export default defineNitroPlugin((nitroApp) => {
 
     response.headers = {
       ...response.headers,
-      'cache-control': 'public, max-age=0, must-revalidate',
+      'cache-control': CACHE_CONTROL_PUBLIC_REVALIDATE,
     };
 
     await saveIsrHtmlPage(targetKey, response.body);

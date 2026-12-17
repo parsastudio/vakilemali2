@@ -10,16 +10,19 @@ import {
   MessageSquare,
   MousePointerClick,
   Phone,
-  ShieldAlert,
   Smartphone,
   TrendingDown,
   TrendingUp,
 } from 'lucide-vue-next';
+import { getInquirySubjectLabel } from '~/core/adminMeta';
 import { SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { buildWhatsappHref } from '~/core/ctaContent';
-import { calculateRatePercent, formatDurationSecondsFa } from '~/core/statsUtils';
+import {
+  calculateRatePercent,
+  formatDurationSecondsFa,
+  formatRatePercentFa,
+} from '~/core/statsUtils';
 import type { CommentStatus } from '~/domain/commentAdmin';
-import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
 import type { DashboardOverviewDto } from '~/domain/stats';
 
 definePageMeta({
@@ -121,10 +124,6 @@ const growthIndicators = computed(() => {
   ];
 });
 
-function subjectLabel(key: string): string {
-  return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد';
-}
-
 async function handlePendingCommentStatus(commentId: number, nextStatus: CommentStatus): Promise<void> {
   if (updatingCommentId.value !== null) return;
   updatingCommentId.value = commentId;
@@ -222,7 +221,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
         <AdminStatKpiCard
           title="تبدیل CTA امروز"
           :value="data.kpis.todayConversions"
-          :subtitle="`نرخ تبدیل امروز: ${toPersianDigits(calculateRatePercent(data.kpis.todayConversions, data.kpis.todayViews, 1))}٪`"
+          :subtitle="`نرخ تبدیل امروز: ${formatRatePercentFa(data.kpis.todayConversions, data.kpis.todayViews, 1)}`"
           :tone="data.kpis.todayConversions > 0 ? 'accent' : 'default'"
           to="/admin/statistics/funnel"
         >
@@ -287,32 +286,13 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
 
       <div class="col-span-12 flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-7">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-1 rounded-xl bg-surface-subtle p-1 text-xs font-bold">
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 transition-colors"
-              :class="
-                chartTab === 'traffic'
-                  ? 'bg-primary text-primary-foreground shadow-card'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              @click="chartTab = 'traffic'"
-            >
-              روند بازدید و تبدیل (۳۰ روز)
-            </button>
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 transition-colors"
-              :class="
-                chartTab === 'content'
-                  ? 'bg-primary text-primary-foreground shadow-card'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              @click="chartTab = 'content'"
-            >
-              روند انتشار مقالات
-            </button>
-          </div>
+          <UiSegmentedTabs
+            v-model="chartTab"
+            :options="[
+              { value: 'traffic', label: 'روند بازدید و تبدیل (۳۰ روز)' },
+              { value: 'content', label: 'روند انتشار مقالات' },
+            ]"
+          />
 
           <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-muted-foreground tabular-nums">
             <span>قصد اولیه امروز: <strong class="text-primary">{{ toPersianDigits(data.kpis.todayIntents) }}</strong></span>
@@ -400,7 +380,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                   <div class="flex flex-wrap items-center gap-2">
                     <strong class="text-foreground">{{ inq.name }}</strong>
                     <span class="rounded-md bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent-text">
-                      {{ subjectLabel(inq.subject) }}
+                      {{ getInquirySubjectLabel(inq.subject, 'سایر موارد') }}
                     </span>
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
@@ -473,24 +453,12 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                 </div>
 
                 <div class="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
+                  <AdminCommentModerationActions
+                    current-status="pending"
+                    compact
                     :disabled="updatingCommentId === comment.id"
-                    class="inline-flex items-center gap-1 rounded-lg border border-success-border bg-success-surface px-2.5 py-1 text-[11px] font-bold text-success transition-colors hover:bg-success hover:text-primary-foreground disabled:opacity-50"
-                    @click="handlePendingCommentStatus(comment.id, 'approved')"
-                  >
-                    <CheckCircle class="h-3.5 w-3.5" />
-                    <span>تایید</span>
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="updatingCommentId === comment.id"
-                    class="inline-flex items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2 py-1 text-[11px] font-bold text-destructive transition-colors hover:bg-destructive hover:text-primary-foreground disabled:opacity-50"
-                    @click="handlePendingCommentStatus(comment.id, 'spam')"
-                  >
-                    <ShieldAlert class="h-3.5 w-3.5" />
-                    <span>اسپم</span>
-                  </button>
+                    @change="handlePendingCommentStatus(comment.id, $event)"
+                  />
                 </div>
               </div>
 
@@ -509,32 +477,13 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
             <span>منابع و صفحات (۳۰ روز)</span>
           </h2>
 
-          <div class="flex items-center gap-1 rounded-xl bg-surface-subtle p-1 text-xs font-bold">
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 transition-colors"
-              :class="
-                breakdownTab === 'sources'
-                  ? 'bg-primary text-primary-foreground shadow-card'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              @click="breakdownTab = 'sources'"
-            >
-              منابع و دستگاه
-            </button>
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 transition-colors"
-              :class="
-                breakdownTab === 'pages'
-                  ? 'bg-primary text-primary-foreground shadow-card'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              @click="breakdownTab = 'pages'"
-            >
-              صفحات سایت
-            </button>
-          </div>
+          <UiSegmentedTabs
+            v-model="breakdownTab"
+            :options="[
+              { value: 'sources', label: 'منابع و دستگاه' },
+              { value: 'pages', label: 'صفحات سایت' },
+            ]"
+          />
         </div>
 
         <div v-if="breakdownTab === 'sources'" class="space-y-4">
@@ -551,7 +500,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
               <div class="flex items-center justify-between text-xs font-bold">
                 <span class="text-foreground">{{ ch.label }}</span>
                 <span class="tabular-nums text-muted-foreground">
-                  {{ formatPersianNumber(ch.val) }} ({{ toPersianDigits(calculateRatePercent(ch.val, totalChannelViews, 0)) }}٪)
+                  {{ formatPersianNumber(ch.val) }} ({{ formatRatePercentFa(ch.val, totalChannelViews, 0) }})
                 </span>
               </div>
               <div class="h-2 overflow-hidden rounded-full bg-surface-subtle">
@@ -571,14 +520,14 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                 <span>موبایل</span>
               </span>
               <span class="tabular-nums text-primary">
-                {{ toPersianDigits(calculateRatePercent(data.deviceBreakdown.mobile, totalDeviceViews, 0)) }}٪
+                {{ formatRatePercentFa(data.deviceBreakdown.mobile, totalDeviceViews, 0) }}
               </span>
             </div>
 
             <div class="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2.5 font-bold">
               <span class="text-foreground">دسکتاپ</span>
               <span class="tabular-nums text-primary">
-                {{ toPersianDigits(calculateRatePercent(data.deviceBreakdown.desktop, totalDeviceViews, 0)) }}٪
+                {{ formatRatePercentFa(data.deviceBreakdown.desktop, totalDeviceViews, 0) }}
               </span>
             </div>
           </div>
@@ -596,7 +545,7 @@ async function handleMarkInquiryReviewed(inquiryId: number): Promise<void> {
                 {{ formatPersianNumber(pg.views) }}
               </span>
               <span class="text-[11px] font-bold tabular-nums text-accent-text">
-                {{ toPersianDigits(calculateRatePercent(pg.views, totalPageViewsMonth, 0)) }}٪
+                {{ formatRatePercentFa(pg.views, totalPageViewsMonth, 0) }}
               </span>
             </div>
           </div>

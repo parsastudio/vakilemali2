@@ -8,12 +8,14 @@ const props = withDefaults(
     title?: string;
     maxWidth?: string;
     panelClass?: string;
+    headerClass?: string;
     ariaLabel?: string;
   }>(),
   {
     title: '',
     maxWidth: 'max-w-2xl',
     panelClass: '',
+    headerClass: 'border-b border-border bg-surface-subtle px-6 py-4',
     ariaLabel: '',
   },
 );
@@ -89,12 +91,14 @@ onKeyStroke('Escape', () => {
         @click.stop
       >
         <slot name="header">
-          <div class="flex items-center justify-between border-b border-border bg-surface-subtle px-6 py-4">
-            <h3 class="text-lg font-bold text-primary">{{ title }}</h3>
+          <div class="flex items-start justify-between gap-3" :class="headerClass">
+            <slot name="header-content">
+              <h3 class="text-lg font-bold text-primary">{{ title }}</h3>
+            </slot>
             <button
               type="button"
               aria-label="بستن"
-              class="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              class="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               @click="emit('close')"
             >
               <X class="h-5 w-5" />

@@ -39,6 +39,40 @@ export function useChartThemeColors() {
 
 type ChartThemeColors = ReturnType<typeof useChartThemeColors>;
 
+function wrapRtlTooltipHtml(body: string): string {
+  return `<div dir="rtl" style="text-align:right;line-height:1.8">${body}</div>`;
+}
+
+function buildLineSeriesOption(params: {
+  name: string;
+  values: readonly number[];
+  color: string;
+  pointColor?: string;
+  lineWidth?: number;
+  areaOpacity?: number;
+  yAxisIndex?: number;
+  showSymbol?: boolean;
+}): LineSeriesOption {
+  return {
+    name: params.name,
+    type: 'line',
+    smooth: true,
+    showSymbol: params.showSymbol ?? false,
+    data: [...params.values],
+    lineStyle: {
+      width: params.lineWidth ?? 2.5,
+      color: params.color,
+    },
+    itemStyle: {
+      color: params.pointColor ?? params.color,
+    },
+    ...(params.yAxisIndex !== undefined ? { yAxisIndex: params.yAxisIndex } : {}),
+    ...(params.areaOpacity !== undefined
+      ? { areaStyle: { opacity: params.areaOpacity, color: params.color } }
+      : {}),
+  };
+}
+
 function buildChartTooltip(
   themeColors: ChartThemeColors,
   formatter: TooltipComponentOption['formatter'],
@@ -131,33 +165,22 @@ export function buildLineChartOption(params: {
       if (params.tooltipFormatter) {
         return params.tooltipFormatter(idx, label, value);
       }
-      return `<div dir="rtl" style="text-align:right"><strong>${label}</strong><br/>${params.metricLabel}: ${formatPersianNumber(value)}</div>`;
+      return wrapRtlTooltipHtml(
+        `<strong>${label}</strong><br/>${params.metricLabel}: ${formatPersianNumber(value)}`,
+      );
     }),
     xAxis: buildChartXAxis(themeColors, params.labels),
     yAxis: buildChartYAxis(themeColors, { formatter: params.yAxisFormatter }),
     series: [
-      {
+      buildLineSeriesOption({
         name: params.seriesName,
-        type: 'line',
-        smooth: true,
-        showSymbol: params.showSymbol ?? false,
-        data: [...params.values],
-        lineStyle: {
-          width: 3,
-          color: params.strokeColor,
-        },
-        itemStyle: {
-          color: params.pointColor,
-        },
-        ...(params.areaOpacity !== undefined
-          ? {
-              areaStyle: {
-                opacity: params.areaOpacity,
-                color: params.strokeColor,
-              },
-            }
-          : {}),
-      },
+        values: params.values,
+        color: params.strokeColor,
+        pointColor: params.pointColor,
+        lineWidth: 3,
+        areaOpacity: params.areaOpacity,
+        showSymbol: params.showSymbol,
+      }),
     ],
   };
 }
@@ -198,7 +221,7 @@ export function buildDualLineChartOption(params: {
           return `<div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:${item.color ?? ''}"></span>${item.seriesName ?? ''}: ${formatPersianNumber(Number(item.value ?? 0))}</div>`;
         })
         .join('');
-      return `<div dir="rtl" style="text-align:right;line-height:1.8">${header}${rows}</div>`;
+      return wrapRtlTooltipHtml(`${header}${rows}`);
     }),
     xAxis: buildChartXAxis(themeColors, params.labels),
     yAxis: [
@@ -209,27 +232,19 @@ export function buildDualLineChartOption(params: {
       }),
     ],
     series: [
-      {
+      buildLineSeriesOption({
         name: params.primarySeries.name,
-        type: 'line',
+        values: params.primarySeries.values,
+        color: params.primarySeries.color,
         yAxisIndex: 0,
-        smooth: true,
-        showSymbol: false,
-        data: [...params.primarySeries.values],
-        lineStyle: { width: 2.5, color: params.primarySeries.color },
-        itemStyle: { color: params.primarySeries.color },
-        areaStyle: { opacity: 0.12, color: params.primarySeries.color },
-      },
-      {
+        areaOpacity: 0.12,
+      }),
+      buildLineSeriesOption({
         name: params.secondarySeries.name,
-        type: 'line',
+        values: params.secondarySeries.values,
+        color: params.secondarySeries.color,
         yAxisIndex: 1,
-        smooth: true,
-        showSymbol: false,
-        data: [...params.secondarySeries.values],
-        lineStyle: { width: 2.5, color: params.secondarySeries.color },
-        itemStyle: { color: params.secondarySeries.color },
-      },
+      }),
     ],
   };
 }

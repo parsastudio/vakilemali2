@@ -30,6 +30,14 @@ await useAsyncData('admin-badges-init', async () => {
   return true;
 });
 
+const sidebarNavProps = computed(() => ({
+  currentPath: route.path,
+  pendingComments: badges.value.pendingComments,
+  newInquiries: badges.value.newInquiries,
+  isClearingCache: isClearingCache.value,
+  isLoggingOut: isSubmitting.value,
+}));
+
 watch(
   () => route.fullPath,
   () => {
@@ -52,11 +60,7 @@ watch(
       </div>
 
       <AdminSidebarNav
-        :current-path="route.path"
-        :pending-comments="badges.pendingComments"
-        :new-inquiries="badges.newInquiries"
-        :is-clearing-cache="isClearingCache"
-        :is-logging-out="isSubmitting"
+        v-bind="sidebarNavProps"
         @clear-cache="handleClearIsrCache"
         @logout="logout"
       />
@@ -95,11 +99,7 @@ watch(
 
           <AdminSidebarNav
             mobile
-            :current-path="route.path"
-            :pending-comments="badges.pendingComments"
-            :new-inquiries="badges.newInquiries"
-            :is-clearing-cache="isClearingCache"
-            :is-logging-out="isSubmitting"
+            v-bind="sidebarNavProps"
             @clear-cache="handleClearIsrCache"
             @logout="logout"
           />

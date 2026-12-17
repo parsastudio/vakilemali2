@@ -248,26 +248,17 @@ function updateQuery(next: { category?: string; sort?: PostSort; page?: number }
           </div>
         </div>
 
-        <div class="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
-          <button
-            v-for="opt in [
-              { value: 'newest', label: 'جدیدترین' },
-              { value: 'popular', label: 'پربازدیدترین' },
-              { value: 'random', label: 'تصادفی' },
-            ] as const"
-            :key="opt.value"
-            type="button"
-            class="rounded-md px-4 py-1.5 text-xs font-bold transition-colors sm:text-sm"
-            :class="
-              currentSort === opt.value
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="updateQuery({ sort: opt.value, page: 1 })"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
+        <UiSegmentedTabs
+          :model-value="currentSort"
+          bordered
+          size="sm"
+          :options="[
+            { value: 'newest', label: 'جدیدترین' },
+            { value: 'popular', label: 'پربازدیدترین' },
+            { value: 'random', label: 'تصادفی' },
+          ]"
+          @update:model-value="updateQuery({ sort: $event, page: 1 })"
+        />
       </div>
 
       <div class="mb-9 flex flex-wrap items-center gap-2">

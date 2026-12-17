@@ -1,4 +1,4 @@
-import { isLeapJalaaliYear, isValidJalaaliDate, toGregorian } from 'jalaali-js';
+import { isValidJalaaliDate, toGregorian } from 'jalaali-js';
 import { toEnglishDigits } from '~/core/normalize';
 
 const TEHRAN_TIMEZONE = 'Asia/Tehran';
@@ -101,10 +101,6 @@ export function getJalaliMonthBucket(input: Date | string | number): {
     key: `${year}-${month}`,
     label: tehranJalaliMonthYearFormatter.format(date),
   };
-}
-
-export function isJalaliLeapYear(jy: number): boolean {
-  return isLeapJalaaliYear(jy);
 }
 
 export function jalaliToGregorianDateKey(jalaliInput: string): string | null {

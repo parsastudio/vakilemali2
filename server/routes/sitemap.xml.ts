@@ -1,4 +1,5 @@
 import { desc, eq, max } from 'drizzle-orm';
+import { normalizeBaseUrl } from '~/core/routeUtils';
 
 function escapeXml(value: string): string {
   return value
@@ -9,13 +10,36 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function wrapSitemapXml(entries: ReadonlyArray<{
+  loc: string;
+  lastmod: string;
+  changefreq: string;
+  priority: string;
+}>): string {
+  const urlNodes = entries
+    .map(
+      (entry) => `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <lastmod>${entry.lastmod}</lastmod>
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>
+  </url>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlNodes}
+</urlset>`;
+}
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event);
-  const baseUrl = (config.public.siteUrl || 'https://vakilemali.com').replace(/\/+$/, '');
+  const baseUrl = normalizeBaseUrl(config.public.siteUrl || 'https://vakilemali.com');
   const db = getDb();
 
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8');
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
 
   try {
     return await getTimelessCached(ISR_KEYS.sitemapData, async () => {
@@ -69,31 +93,11 @@ export default defineEventHandler(async (event) => {
       priority: '0.7',
     }));
 
-    const urlNodes = [...staticEntries, ...categoryEntries, ...postEntries]
-      .map(
-        (entry) => `  <url>
-    <loc>${escapeXml(entry.loc)}</loc>
-    <lastmod>${entry.lastmod}</lastmod>
-    <changefreq>${entry.changefreq}</changefreq>
-    <priority>${entry.priority}</priority>
-  </url>`,
-      )
-      .join('\n');
-
-      return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urlNodes}
-</urlset>`;
+      return wrapSitemapXml([...staticEntries, ...categoryEntries, ...postEntries]);
     });
   } catch {
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${escapeXml(baseUrl)}</loc>
-    <lastmod>${new Date().toISOString()}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>`;
+    return wrapSitemapXml([
+      { loc: baseUrl, lastmod: new Date().toISOString(), changefreq: 'daily', priority: '1.0' },
+    ]);
   }
 });

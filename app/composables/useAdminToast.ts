@@ -1,9 +1,9 @@
-export interface AdminToastAction {
+interface AdminToastAction {
   label: string;
   onClick: () => void;
 }
 
-export interface AdminToastOptions {
+interface AdminToastOptions {
   durationMs?: number;
   action?: AdminToastAction;
 }
@@ -27,13 +27,9 @@ export function useAdminToast() {
   function push(
     type: AdminToastItem['type'],
     message: string,
-    optionsOrDuration: number | AdminToastOptions = 4000,
+    options: AdminToastOptions = {},
   ): number {
     const id = nextToastId++;
-    const options =
-      typeof optionsOrDuration === 'number'
-        ? { durationMs: optionsOrDuration }
-        : optionsOrDuration;
     const durationMs = options.durationMs ?? 4000;
 
     toasts.value = [
@@ -58,9 +54,9 @@ export function useAdminToast() {
   return {
     toasts: readonly(toasts),
     dismiss,
-    success: (message: string, options?: number | AdminToastOptions) =>
+    success: (message: string, options?: AdminToastOptions) =>
       push('success', message, options),
-    error: (message: string, options?: number | AdminToastOptions) =>
+    error: (message: string, options?: AdminToastOptions) =>
       push('error', message, options),
   };
 }

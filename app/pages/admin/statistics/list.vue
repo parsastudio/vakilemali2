@@ -5,11 +5,10 @@ import {
   Calendar,
   ChevronDown,
   Eye,
-  Search,
   TrendingUp,
 } from 'lucide-vue-next';
 import { jalaliToGregorianDateKey } from '~/core/date';
-import { calculateRatePercent, formatDurationSecondsFa } from '~/core/statsUtils';
+import { formatDurationSecondsFa, formatRatePercentFa } from '~/core/statsUtils';
 import type { PeriodPostStatItem, PostChartSeriesDto, StatsListDto, StatsPeriod } from '~/domain/stats';
 
 definePageMeta({
@@ -278,7 +277,7 @@ async function fetchPostChart(postId: number): Promise<void> {
           </span>
           <span class="rounded-lg bg-primary-light/30 px-2.5 py-1">
             {{ formatPersianNumber(data.totalConversions) }} تبدیل
-            ({{ toPersianDigits(calculateRatePercent(data.totalConversions, data.totalSiteViews, 1)) }}٪)
+            ({{ formatRatePercentFa(data.totalConversions, data.totalSiteViews, 1) }})
           </span>
         </div>
       </div>
@@ -291,7 +290,7 @@ async function fetchPostChart(postId: number): Promise<void> {
             مطالعه واقعی:
             <strong class="text-secondary">{{ formatPersianNumber(data.totalEngagedReads) }} مورد</strong>
             <template v-if="data.totalViews > 0">
-              ({{ toPersianDigits(calculateRatePercent(data.totalEngagedReads, data.totalViews, 0)) }}٪)
+              ({{ formatRatePercentFa(data.totalEngagedReads, data.totalViews, 0) }})
             </template>
           </span>
           <span class="text-muted-foreground">
@@ -361,32 +360,13 @@ async function fetchPostChart(postId: number): Promise<void> {
           <span>{{ mainChartMetric === 'duration' ? 'روند میانگین زمان مطالعه سایت' : 'روند ترافیک سایت' }}</span>
         </h2>
 
-        <div class="flex rounded-xl bg-surface-subtle p-1 text-xs font-bold">
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1.5 transition-colors"
-            :class="
-              mainChartMetric === 'views'
-                ? 'bg-primary text-primary-foreground shadow-card'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="mainChartMetric = 'views'"
-          >
-            تعداد بازدید
-          </button>
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1.5 transition-colors"
-            :class="
-              mainChartMetric === 'duration'
-                ? 'bg-primary text-primary-foreground shadow-card'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="mainChartMetric = 'duration'"
-          >
-            مدت زمان مطالعه
-          </button>
-        </div>
+        <UiSegmentedTabs
+          v-model="mainChartMetric"
+          :options="[
+            { value: 'views', label: 'تعداد بازدید' },
+            { value: 'duration', label: 'مدت زمان مطالعه' },
+          ]"
+        />
       </div>
 
       <div class="h-[340px]">
@@ -405,15 +385,13 @@ async function fetchPostChart(postId: number): Promise<void> {
 
     <div v-else-if="data" class="space-y-4">
       <div class="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center">
-        <div class="relative flex-1 sm:max-w-sm">
-          <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            v-model="tableSearch"
-            type="text"
-            placeholder="جستجو در عنوان یا نامک مقاله..."
-            class="h-10 w-full rounded-xl border border-input-border bg-surface-subtle pr-3 pl-9 text-xs text-foreground outline-none focus:border-primary"
-          >
-        </div>
+        <AdminSearchInputForm
+          v-model="tableSearch"
+          placeholder="جستجو در عنوان یا نامک مقاله..."
+          wrapper-class="relative flex-1 sm:max-w-sm"
+          width-class="w-full"
+          input-class="h-10 rounded-xl border border-input-border bg-surface-subtle pr-3 text-xs text-foreground outline-none focus:border-primary"
+        />
 
         <div class="flex items-center gap-3">
           <span class="text-xs font-bold text-muted-foreground">
@@ -432,17 +410,9 @@ async function fetchPostChart(postId: number): Promise<void> {
           v-if="pagedPosts.length === 0"
           title="مقاله‌ای با این مشخصات یافت نشد"
           description="عبارت جستجو یا بازه زمانی را تغییر دهید."
-        >
-          <template v-if="tableSearch" #action>
-            <button
-              type="button"
-              class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
-              @click="tableSearch = ''"
-            >
-              پاک کردن جستجو
-            </button>
-          </template>
-        </UiAppEmptyState>
+          :action-label="tableSearch ? 'پاک کردن جستجو' : undefined"
+          @action="tableSearch = ''"
+        />
 
         <template v-else>
           <div class="divide-y divide-border md:hidden">
@@ -468,7 +438,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                 <div>
                   <p class="text-muted-foreground">مطالعه واقعی</p>
                   <p class="mt-0.5 font-bold text-foreground">
-                    {{ toPersianDigits(calculateRatePercent(post.engagedReads, post.periodViews, 0)) }}٪
+                    {{ formatRatePercentFa(post.engagedReads, post.periodViews, 0) }}
                     ({{ formatDurationSecondsFa(post.avgEngagedSeconds) }})
                   </p>
                 </div>
@@ -477,7 +447,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                   <p class="mt-0.5 font-bold text-accent-text">
                     {{ toPersianDigits(post.conversions) }}
                     <template v-if="post.periodViews > 0 && post.conversions > 0">
-                      ({{ toPersianDigits(calculateRatePercent(post.conversions, post.periodViews, 1)) }}٪)
+                      ({{ formatRatePercentFa(post.conversions, post.periodViews, 1) }})
                     </template>
                   </p>
                 </div>
@@ -539,7 +509,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                     <p class="font-bold text-foreground">
                       {{ toPersianDigits(post.engagedReads) }} خواندن
                       <span class="text-[11px] text-secondary">
-                        ({{ toPersianDigits(calculateRatePercent(post.engagedReads, post.periodViews, 0)) }}٪)
+                        ({{ formatRatePercentFa(post.engagedReads, post.periodViews, 0) }})
                       </span>
                     </p>
                     <p class="text-muted-foreground">{{ formatDurationSecondsFa(post.avgEngagedSeconds) }}</p>
@@ -552,7 +522,7 @@ async function fetchPostChart(postId: number): Promise<void> {
                       >
                         {{ toPersianDigits(post.conversions) }} تبدیل
                         <template v-if="post.periodViews > 0 && post.conversions > 0">
-                          ({{ toPersianDigits(calculateRatePercent(post.conversions, post.periodViews, 1)) }}٪)
+                          ({{ formatRatePercentFa(post.conversions, post.periodViews, 1) }})
                         </template>
                       </span>
                       <span v-if="post.intents > 0" class="text-[11px] text-muted-foreground">

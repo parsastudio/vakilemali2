@@ -1,4 +1,4 @@
-export const BYPASS_ROUTE_PREFIXES = [
+const BYPASS_ROUTE_PREFIXES = [
   '/api/',
   '/_nuxt/',
   '/__nuxt',
@@ -8,7 +8,7 @@ export const BYPASS_ROUTE_PREFIXES = [
   '/p/',
 ] as const;
 
-export const BYPASS_EXACT_ROUTES = new Set([
+const BYPASS_EXACT_ROUTES = new Set([
   '/sitemap.xml',
   '/robots.txt',
   '/favicon.ico',
@@ -39,12 +39,29 @@ export function isBypassedRoutePath(pathname: string): boolean {
   );
 }
 
+export function normalizeBaseUrl(siteUrl: string): string {
+  return siteUrl.replace(/\/+$/, '');
+}
+
+export function toAbsoluteUrl(
+  baseUrl: string,
+  pathOrUrl: string | null | undefined,
+  fallbackPath = '/',
+): string {
+  const cleanBase = normalizeBaseUrl(baseUrl);
+  const candidate = pathOrUrl?.trim() || fallbackPath;
+  if (/^https?:\/\//i.test(candidate)) {
+    return candidate;
+  }
+  return `${cleanBase}${candidate.startsWith('/') ? '' : '/'}${candidate}`;
+}
+
 export function buildCanonicalUrl(
   siteUrl: string,
   pathname: string,
   queryParams?: Record<string, string | number | undefined | null>,
 ): string {
-  const cleanBase = siteUrl.replace(/\/+$/, '');
+  const cleanBase = normalizeBaseUrl(siteUrl);
   const cleanPath = pathname === '/' ? '' : pathname.replace(/\/+$/, '');
   const search = new URLSearchParams();
 
@@ -80,7 +97,7 @@ export function resolveTrailingSlashRedirect(
   return `${encodeURI(trimmedDecoded)}${search}`;
 }
 
-export const RESERVED_POST_SLUGS = new Set([
+const RESERVED_POST_SLUGS = new Set([
   'about-us',
   'contact',
   'articles',

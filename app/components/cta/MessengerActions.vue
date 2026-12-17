@@ -11,6 +11,7 @@ const props = withDefaults(
     eitaaLabel?: string;
     whatsappLabel?: string;
     layout?: 'grid' | 'grid-compact' | 'inline' | 'inline-compact';
+    containerClassOverride?: string;
     tone?: 'primary-pair' | 'secondary-pair';
     showArrowOnEitaa?: boolean;
   }>(),
@@ -18,6 +19,7 @@ const props = withDefaults(
     eitaaLabel: 'ارسال مدرک یا ویس در ایتا',
     whatsappLabel: 'ارسال در واتساپ',
     layout: 'grid',
+    containerClassOverride: undefined,
     tone: 'primary-pair',
     showArrowOnEitaa: false,
   },
@@ -31,18 +33,14 @@ const eitaaHref = computed(() => buildEitaaHref(props.eitaaId));
 const whatsappHref = computed(() => buildWhatsappHref(props.phoneNumber));
 
 const containerClass = computed(() => {
+  if (props.containerClassOverride) return props.containerClassOverride;
   if (props.layout === 'grid-compact') return 'grid grid-cols-2 gap-2';
   if (props.layout === 'inline') return 'flex flex-wrap items-center gap-2.5';
   if (props.layout === 'inline-compact') return 'flex shrink-0 items-center gap-1.5';
   return 'grid grid-cols-1 gap-2.5 sm:grid-cols-2';
 });
 
-const eitaaClass = computed(() => {
-  const toneClass =
-    props.tone === 'secondary-pair'
-      ? 'border border-border bg-surface-subtle text-primary hover:border-primary'
-      : 'bg-primary text-primary-foreground hover:bg-primary-light';
-
+function buildActionClass(toneClass: string, isWhatsappCompact = false): string {
   if (props.layout === 'grid-compact') {
     return `inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-colors ${toneClass}`;
   }
@@ -50,28 +48,28 @@ const eitaaClass = computed(() => {
     return `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-bold transition-colors ${toneClass}`;
   }
   if (props.layout === 'inline-compact') {
-    return `inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${toneClass}`;
+    const px = isWhatsappCompact ? 'px-2.5' : 'px-3';
+    return `inline-flex items-center gap-1 rounded-lg ${px} py-2 text-xs font-bold transition-colors ${toneClass}`;
   }
   return `inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors ${toneClass}`;
-});
+}
 
-const whatsappClass = computed(() => {
-  const toneClass =
+const eitaaClass = computed(() =>
+  buildActionClass(
     props.tone === 'secondary-pair'
       ? 'border border-border bg-surface-subtle text-primary hover:border-primary'
-      : 'border border-primary/35 bg-surface-subtle text-primary hover:border-primary';
+      : 'bg-primary text-primary-foreground hover:bg-primary-light',
+  ),
+);
 
-  if (props.layout === 'grid-compact') {
-    return `inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-colors ${toneClass}`;
-  }
-  if (props.layout === 'inline') {
-    return `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-bold transition-colors ${toneClass}`;
-  }
-  if (props.layout === 'inline-compact') {
-    return `inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors ${toneClass}`;
-  }
-  return `inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors ${toneClass}`;
-});
+const whatsappClass = computed(() =>
+  buildActionClass(
+    props.tone === 'secondary-pair'
+      ? 'border border-border bg-surface-subtle text-primary hover:border-primary'
+      : 'border border-primary/35 bg-surface-subtle text-primary hover:border-primary',
+    true,
+  ),
+);
 
 const iconSizeClass = computed(() =>
   props.layout === 'grid-compact' || props.layout === 'inline-compact' ? 'h-3.5 w-3.5' : 'h-4 w-4',
@@ -80,6 +78,8 @@ const iconSizeClass = computed(() =>
 
 <template>
   <div :class="containerClass">
+    <slot name="before" />
+
     <a
       :href="eitaaHref"
       target="_blank"

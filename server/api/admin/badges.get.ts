@@ -3,7 +3,7 @@ import type { AdminBadgesDto } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
-  setResponseHeader(event, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
 
   const db = getDb();
   const [[pendingCommentsRow], [newInquiriesRow]] = await Promise.all([

@@ -1,4 +1,4 @@
-export interface AdminRequestOptions {
+interface AdminRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, string | number | boolean | undefined>;
   body?: Record<string, unknown> | FormData;

@@ -183,7 +183,6 @@ describe('core/statsUtils', () => {
         pendingCommentsList: [
           {
             id: 5,
-            postId: 10,
             authorName: 'کاربر',
             contentSnippet: 'متن دیدگاه',
             postTitle: 'چک برگشتی',
@@ -199,9 +198,6 @@ describe('core/statsUtils', () => {
             subject: 'check',
             messageSnippet: 'چک برگشتی دارم',
             sourceChannel: 'google',
-            sourcePostTitle: 'چک برگشتی',
-            sourcePostSlug: 'check-bounce',
-            createdAt: '2026-03-21T10:00:00.000Z',
           },
         ],
       }).success,
@@ -209,7 +205,6 @@ describe('core/statsUtils', () => {
 
     expect(
       FunnelStatsDtoSchema.safeParse({
-        days: 30,
         ctaByChannel: [{ channel: 'eitaa', label: 'پیام‌رسان ایتا', clicks: 5 }],
         ctaIntentsByAction: [],
         placementFunnel: [

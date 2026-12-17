@@ -37,7 +37,7 @@ export function buildArticlesArchiveQueryHash(params: {
   return hashCacheSegment(normalized);
 }
 
-export function buildArticlesPageIsrKey(searchParams: URLSearchParams): string | null {
+function buildArticlesPageIsrKey(searchParams: URLSearchParams): string | null {
   const sort = searchParams.get('sort') || 'newest';
   if (sort === 'random') {
     return null;

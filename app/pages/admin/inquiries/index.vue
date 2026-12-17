@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useClipboard } from '@vueuse/core';
 import {
   Archive,
   Check,
@@ -12,6 +11,11 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next';
+import {
+  getInquirySubjectLabel,
+  INQUIRY_STATUS_OPTIONS,
+  LEAD_QUALITY_OPTIONS,
+} from '~/core/adminMeta';
 import { CTA_PLACEMENT_LABELS, SOURCE_CHANNEL_LABELS } from '~/core/analyticsUtils';
 import { buildWhatsappHref } from '~/core/ctaContent';
 import { CONTACT_SUBJECT_LABELS, type ContactSubject } from '~/domain/contact';
@@ -36,10 +40,10 @@ useSeoMeta({
 
 const route = useRoute();
 const router = useRouter();
-const toast = useAdminToast();
 const confirmDialog = useAdminConfirm();
 const badges = useAdminBadges();
-const { adminRequest, onAdminResponseError } = useAdminApi();
+const { onAdminResponseError } = useAdminApi();
+const { isMutating, adminRequest, run } = useAdminMutation();
 
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '');
 
@@ -92,22 +96,8 @@ const { data, status, error, refresh } = await useFetch<AdminInquiriesResponseDt
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const inquiries = computed(() => data.value?.inquiries ?? []);
-
-watch(
-  [data, status, currentPage],
-  ([nextData, nextStatus, page]) => {
-    if (!import.meta.client || nextStatus === 'pending' || !nextData) return;
-    const totalPages = nextData.pagination.totalPages;
-    if (page > 1 && (totalPages === 0 || page > totalPages)) {
-      goToPage(Math.max(1, totalPages));
-    }
-  },
-  { immediate: true },
-);
 const summary = computed(() => data.value?.summary ?? null);
-const isMutating = ref(false);
-const { copy: copyPhoneText, copied: isPhoneCopied } = useClipboard({ copiedDuring: 1800 });
-const copiedInquiryId = ref<number | null>(null);
+const phoneClipboard = useKeyedClipboard(1800);
 
 const hasActiveSecondaryFilters = computed(
   () =>
@@ -116,22 +106,9 @@ const hasActiveSecondaryFilters = computed(
     currentSubject.value !== 'all',
 );
 
-const inquiryStatusOptions: ReadonlyArray<{ value: InquiryStatus; label: string }> = [
-  { value: 'new', label: 'جدید' },
-  { value: 'reviewed', label: 'بررسی‌شده' },
-  { value: 'archived', label: 'بایگانی' },
-];
-
-const leadQualityOptions: ReadonlyArray<{ value: LeadQuality; label: string }> = [
-  { value: 'unrated', label: 'ارزیابی‌نشده' },
-  { value: 'qualified', label: 'لید واقعی (پرونده‌دار)' },
-  { value: 'converted', label: 'تبدیل به مشاوره/وکالت' },
-  { value: 'low_quality', label: 'بی‌کیفیت / نامرتبط' },
-];
-
 const leadQualityFilterOptions: ReadonlyArray<{ value: LeadQualityFilter; label: string }> = [
   { value: 'all', label: 'همه کیفیت‌ها' },
-  ...leadQualityOptions,
+  ...LEAD_QUALITY_OPTIONS,
 ];
 
 const subjectFilterOptions: ReadonlyArray<{ value: InquirySubjectFilter; label: string }> = [
@@ -147,10 +124,6 @@ const statusTabs = computed(() => [
   { id: 'archived' as const, label: 'بایگانی', count: summary.value?.archived },
   { id: 'all' as const, label: 'همه', count: summary.value?.all },
 ]);
-
-function subjectLabel(key: string): string {
-  return CONTACT_SUBJECT_LABELS[key as ContactSubject] || 'سایر موارد حقوقی';
-}
 
 function isExpanded(id: number): boolean {
   return expandedInquiryIds.value.includes(id);
@@ -216,38 +189,34 @@ function goToPage(page: number): void {
   pushFilters({ page });
 }
 
+useOutOfRangePageRedirect(data, status, currentPage, goToPage);
+
 async function updateStatus(id: number, nextStatus: InquiryStatus): Promise<void> {
-  if (isMutating.value) return;
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/status`, {
-      method: 'PATCH',
-      body: { status: nextStatus },
-    });
-    toast.success(res.message);
-    await Promise.all([refresh(), badges.refresh()]);
-  } catch {
-    toast.error('خطا در تغییر وضعیت درخواست.');
-  } finally {
-    isMutating.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/status`, {
+        method: 'PATCH',
+        body: { status: nextStatus },
+      }),
+    {
+      fallbackError: 'خطا در تغییر وضعیت درخواست.',
+      onSuccess: () => Promise.all([refresh(), badges.refresh()]),
+    },
+  );
 }
 
 async function updateQuality(id: number, nextQuality: LeadQuality): Promise<void> {
-  if (isMutating.value) return;
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/quality`, {
-      method: 'PATCH',
-      body: { leadQuality: nextQuality },
-    });
-    toast.success(res.message);
-    await refresh();
-  } catch {
-    toast.error('خطا در ثبت کیفیت لید.');
-  } finally {
-    isMutating.value = false;
-  }
+  await run(
+    () =>
+      adminRequest<{ message: string }>(`/api/admin/inquiries/${id}/quality`, {
+        method: 'PATCH',
+        body: { leadQuality: nextQuality },
+      }),
+    {
+      fallbackError: 'خطا در ثبت کیفیت لید.',
+      onSuccess: () => refresh(),
+    },
+  );
 }
 
 async function deleteInquiry(id: number): Promise<void> {
@@ -260,23 +229,16 @@ async function deleteInquiry(id: number): Promise<void> {
   });
   if (!confirmed) return;
 
-  isMutating.value = true;
-  try {
-    const res = await adminRequest<{ message: string }>(`/api/admin/inquiries/${id}`, {
-      method: 'DELETE',
-    });
-    toast.success(res.message);
-    await Promise.all([refresh(), badges.refresh()]);
-  } catch {
-    toast.error('خطا در حذف درخواست.');
-  } finally {
-    isMutating.value = false;
-  }
-}
-
-function copyPhone(inquiryId: number, phone: string): void {
-  copiedInquiryId.value = inquiryId;
-  void copyPhoneText(phone);
+  await run(
+    () =>
+      adminRequest<{ message: string }>(`/api/admin/inquiries/${id}`, {
+        method: 'DELETE',
+      }),
+    {
+      fallbackError: 'خطا در حذف درخواست.',
+      onSuccess: () => Promise.all([refresh(), badges.refresh()]),
+    },
+  );
 }
 </script>
 
@@ -408,7 +370,7 @@ function copyPhone(inquiryId: number, phone: string): void {
             <div class="flex flex-wrap items-center gap-2">
               <strong class="text-base text-primary">{{ item.name }}</strong>
               <span class="rounded-lg bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent-text">
-                {{ subjectLabel(item.subject) }}
+                {{ getInquirySubjectLabel(item.subject) }}
               </span>
               <span class="text-[11px] text-muted-foreground">
                 {{ formatJalaliDate(item.createdAt, { format: 'numeric' }) }}
@@ -429,9 +391,9 @@ function copyPhone(inquiryId: number, phone: string): void {
                 type="button"
                 title="کپی شماره"
                 class="rounded-lg border border-border bg-surface-subtle p-1.5 text-muted-foreground transition-colors hover:text-primary"
-                @click="copyPhone(item.id, item.phone)"
+                @click="phoneClipboard.copyValue(item.phone, item.id)"
               >
-                <Check v-if="isPhoneCopied && copiedInquiryId === item.id" class="h-3.5 w-3.5 text-success" />
+                <Check v-if="phoneClipboard.isCopied(item.id)" class="h-3.5 w-3.5 text-success" />
                 <Copy v-else class="h-3.5 w-3.5" />
               </button>
 
@@ -472,7 +434,7 @@ function copyPhone(inquiryId: number, phone: string): void {
 
             <UiAppSelect
               :model-value="item.leadQuality"
-              :options="leadQualityOptions"
+              :options="LEAD_QUALITY_OPTIONS"
               :disabled="isMutating"
               aria-label="ارزیابی کیفیت لید"
               trigger-class="h-9 w-44 rounded-xl border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"
@@ -527,7 +489,7 @@ function copyPhone(inquiryId: number, phone: string): void {
           <div class="flex items-center gap-2">
             <UiAppSelect
               :model-value="item.status"
-              :options="inquiryStatusOptions"
+              :options="INQUIRY_STATUS_OPTIONS"
               :disabled="isMutating"
               aria-label="تغییر وضعیت درخواست"
               trigger-class="h-8 w-28 rounded-lg border border-input-border bg-surface-subtle px-2.5 text-xs font-bold text-foreground"

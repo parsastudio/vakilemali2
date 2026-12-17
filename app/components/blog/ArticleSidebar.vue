@@ -1,32 +1,22 @@
 <script setup lang="ts">
 import { FileText } from 'lucide-vue-next';
-import { getCategoryCtaCopy } from '~/core/ctaContent';
 import type { TocItem } from '~/core/htmlProcessor';
 import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-const props = withDefaults(
-  defineProps<{
-    tocItems: readonly TocItem[];
-    phoneNumber: string;
-    eitaaId: string;
-    lawyerName: string;
-    ctaCopy?: ResolvedCtaCopy;
-    categorySlug?: string | null;
-  }>(),
-  {
-    ctaCopy: undefined,
-    categorySlug: 'default',
-  },
-);
+defineProps<{
+  tocItems: readonly TocItem[];
+  phoneNumber: string;
+  eitaaId: string;
+  lawyerName: string;
+  ctaCopy: ResolvedCtaCopy;
+}>();
 
 const emit = defineEmits<{
   openTriage: [];
   trackCta: [channel: CtaChannel, placement: CtaPlacement];
   trackIntent: [action: CtaIntentAction, placement: CtaPlacement];
 }>();
-
-const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySlug));
 </script>
 
 <template>
@@ -54,7 +44,7 @@ const copy = computed(() => props.ctaCopy ?? getCategoryCtaCopy(props.categorySl
       </div>
 
       <div class="space-y-1">
-        <p class="text-sm font-bold leading-6 text-primary">{{ copy.hook }}</p>
+        <p class="text-sm font-bold leading-6 text-primary">{{ ctaCopy.hook }}</p>
         <p class="text-xs leading-5 text-muted-foreground">
           ارسال عکس مدرک، ویس یا شرح کوتاه برای تشخیص مسیر پرونده.
         </p>

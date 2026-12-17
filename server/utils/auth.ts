@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { ADMIN_HINT_COOKIE_NAME, type SessionDto } from '~/domain/auth';
 import { toSessionDto } from '#server/utils/dto';
 
-export const AUTH_COOKIE_NAME = 'vakilemali_admin_token';
+const AUTH_COOKIE_NAME = 'vakilemali_admin_token';
 
 function getAuthSecretBytes(event: H3Event): Uint8Array {
   const config = useRuntimeConfig(event);

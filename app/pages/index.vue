@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next';
 import { buildEitaaHref, buildWhatsappHref } from '~/core/ctaContent';
-import { BAR_ADMISSION_JALALI_YEAR, getPracticeYears } from '~/core/date';
 import type { HomePostsDto } from '~/domain/post';
 
 const config = useRuntimeConfig();
@@ -22,7 +20,6 @@ const { data, status, error, refresh } = await useFetch<HomePostsDto>('/api/post
 const isLoading = computed(() => status.value === 'pending');
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت مقالات صفحه اصلی.' : null));
 const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone));
-const practiceYears = getPracticeYears();
 </script>
 
 <template>
@@ -46,58 +43,15 @@ const practiceYears = getPracticeYears();
               <strong class="text-primary">{{ config.public.lawyerName }}</strong>، هر پرونده پیش از هر اقدام قضایی، بند به بند بررسی و استراتژی حقوقی آن تدوین می‌شود.
             </p>
 
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a
-                :href="buildEitaaHref(config.public.eitaaId)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light"
-                @click="analytics.trackCta('eitaa', 'home_hero')"
-              >
-                <UiEitaaIcon class="h-4 w-4 text-accent" />
-                <span>ارسال مدارک یا ویس در ایتا</span>
-                <ArrowLeft class="h-4 w-4" />
-              </a>
+            <CtaHeroActions
+              :phone-number="config.public.lawyerPhone"
+              :eitaa-id="config.public.eitaaId"
+              placement="home_hero"
+              @track-cta="analytics.trackCta"
+              @track-intent="analytics.trackCtaIntent"
+            />
 
-              <NuxtLink
-                to="/contact"
-                class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-6 py-3.5 text-sm font-bold text-primary transition-colors hover:border-primary"
-              >
-                <span>ثبت رسمی شرح پرونده</span>
-              </NuxtLink>
-            </div>
-
-            <div class="mt-4">
-              <CtaPhoneRevealButton
-                :phone-number="config.public.lawyerPhone"
-                placement="home_hero"
-                @track-cta="analytics.trackCta"
-                @track-intent="analytics.trackCtaIntent"
-              />
-            </div>
-
-            <div class="mt-10 grid grid-cols-1 gap-6 border-t border-border pt-7 sm:grid-cols-3">
-              <div>
-                <p class="text-xl font-bold text-primary md:text-2xl">
-                  {{ toPersianDigits(practiceYears) }} سال
-                </p>
-                <p class="mt-1 text-xs leading-5 text-muted-foreground">
-                  سابقه وکالت مستمر (از {{ toPersianDigits(BAR_ADMISSION_JALALI_YEAR) }})
-                </p>
-              </div>
-              <div>
-                <p class="text-xl font-bold text-primary md:text-2xl">پایه یک</p>
-                <p class="mt-1 text-xs leading-5 text-muted-foreground">
-                  عضو رسمی کانون وکلای دادگستری
-                </p>
-              </div>
-              <div>
-                <p class="text-xl font-bold text-primary md:text-2xl">تخصصی</p>
-                <p class="mt-1 text-xs leading-5 text-muted-foreground">
-                  پرونده‌های مالی، ملکی و قراردادها
-                </p>
-              </div>
-            </div>
+            <HomePracticeStats variant="hero" />
           </div>
 
           <div class="lg:col-span-5">

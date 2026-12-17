@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, Trash2, X } from 'lucide-vue-next';
+import { AlertTriangle, Trash2 } from 'lucide-vue-next';
 import type { AdminConfirmTone } from '~/composables/useAdminConfirm';
 
 const props = defineProps<{
@@ -16,55 +16,37 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-const iconBoxClass = computed(() => {
-  if (props.tone === 'danger') {
-    return 'bg-destructive-surface text-destructive border-destructive-border';
-  }
-  if (props.tone === 'warning') {
-    return 'bg-warning-surface text-warning border-warning-border';
-  }
-  return 'bg-primary/10 text-primary border-primary/20';
-});
+const iconBoxClass = computed(() =>
+  props.tone === 'danger'
+    ? 'bg-destructive-surface text-destructive border-destructive-border'
+    : 'bg-warning-surface text-warning border-warning-border',
+);
 
-const confirmButtonClass = computed(() => {
-  if (props.tone === 'danger') {
-    return 'bg-destructive text-primary-foreground hover:opacity-90';
-  }
-  if (props.tone === 'warning') {
-    return 'bg-warning text-primary-foreground hover:opacity-90';
-  }
-  return 'bg-primary text-primary-foreground hover:bg-primary-light';
-});
+const confirmButtonClass = computed(() =>
+  props.tone === 'danger'
+    ? 'bg-destructive text-primary-foreground hover:opacity-90'
+    : 'bg-warning text-primary-foreground hover:opacity-90',
+);
 </script>
 
 <template>
   <UiAppModal
     :is-open="isOpen"
     max-width="max-w-md"
+    header-class="border-b border-border bg-surface-subtle px-5 py-4"
     :aria-label="title"
     @close="emit('cancel')"
   >
-    <template #header>
-      <div class="flex items-start justify-between gap-3 border-b border-border bg-surface-subtle px-5 py-4">
-        <div class="flex items-center gap-3">
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
-            :class="iconBoxClass"
-          >
-            <Trash2 v-if="tone === 'danger'" class="h-5 w-5" />
-            <AlertTriangle v-else class="h-5 w-5" />
-          </div>
-          <h3 class="text-base font-bold text-primary">{{ title }}</h3>
-        </div>
-
-        <button
-          type="button"
-          aria-label="بستن"
-          class="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="emit('cancel')"
+    <template #header-content>
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+          :class="iconBoxClass"
         >
-          <X class="h-4 w-4" />
-        </button>
+          <Trash2 v-if="tone === 'danger'" class="h-5 w-5" />
+          <AlertTriangle v-else class="h-5 w-5" />
+        </div>
+        <h3 class="text-base font-bold text-primary">{{ title }}</h3>
       </div>
     </template>
 

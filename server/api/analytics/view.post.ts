@@ -8,9 +8,11 @@ export default defineEventHandler(async (event) => {
     return prepared.response;
   }
 
-  const { pageKey, postId, sourceChannel, deviceType } = prepared.data;
+  const payload = prepared.data;
+  const { sourceChannel, deviceType } = payload;
   const tehranToday = getTehranDateKey(new Date());
-  const targetKey = pageKey === 'post' && postId !== null ? `post:${postId}` : `page:${pageKey}`;
+  const targetKey =
+    payload.pageKey === 'post' ? `post:${payload.postId}` : `page:${payload.pageKey}`;
 
   const visitedKeys = readVisitedKeysForToday(event, tehranToday);
   if (visitedKeys.includes(targetKey)) {
@@ -26,15 +28,39 @@ export default defineEventHandler(async (event) => {
     return { recorded: false };
   }
 
-  const googleInc = sourceChannel === 'google' ? 1 : 0;
-  const socialInc = sourceChannel === 'social' ? 1 : 0;
-  const directInc = sourceChannel === 'direct' || sourceChannel === 'referral' ? 1 : 0;
-  const mobileInc = deviceType === 'mobile' ? 1 : 0;
-  const desktopInc = deviceType === 'desktop' ? 1 : 0;
+  const trafficCounts = {
+    viewCount: 1,
+    googleViews: sourceChannel === 'google' ? 1 : 0,
+    socialViews: sourceChannel === 'social' ? 1 : 0,
+    directViews: sourceChannel === 'direct' || sourceChannel === 'referral' ? 1 : 0,
+    mobileViews: deviceType === 'mobile' ? 1 : 0,
+    desktopViews: deviceType === 'desktop' ? 1 : 0,
+  };
+
+  function buildTrafficConflictUpdate<
+    TTable extends {
+      viewCount: typeof schema.postViews.viewCount;
+      googleViews: typeof schema.postViews.googleViews;
+      socialViews: typeof schema.postViews.socialViews;
+      directViews: typeof schema.postViews.directViews;
+      mobileViews: typeof schema.postViews.mobileViews;
+      desktopViews: typeof schema.postViews.desktopViews;
+    },
+  >(table: TTable) {
+    return {
+      viewCount: sql`${table.viewCount} + 1`,
+      googleViews: sql`${table.googleViews} + ${trafficCounts.googleViews}`,
+      socialViews: sql`${table.socialViews} + ${trafficCounts.socialViews}`,
+      directViews: sql`${table.directViews} + ${trafficCounts.directViews}`,
+      mobileViews: sql`${table.mobileViews} + ${trafficCounts.mobileViews}`,
+      desktopViews: sql`${table.desktopViews} + ${trafficCounts.desktopViews}`,
+    };
+  }
 
   const db = getDb();
 
-  if (pageKey === 'post' && postId !== null) {
+  if (payload.pageKey === 'post') {
+    const postId = payload.postId;
     const recorded = await db.transaction(async (tx) => {
       const [updatedPost] = await tx
         .update(schema.posts)
@@ -53,25 +79,13 @@ export default defineEventHandler(async (event) => {
         .values({
           postId,
           viewDate: tehranToday,
-          viewCount: 1,
           engagedReads: 0,
           totalEngagedSeconds: 0,
-          googleViews: googleInc,
-          socialViews: socialInc,
-          directViews: directInc,
-          mobileViews: mobileInc,
-          desktopViews: desktopInc,
+          ...trafficCounts,
         })
         .onConflictDoUpdate({
           target: [schema.postViews.postId, schema.postViews.viewDate],
-          set: {
-            viewCount: sql`${schema.postViews.viewCount} + 1`,
-            googleViews: sql`${schema.postViews.googleViews} + ${googleInc}`,
-            socialViews: sql`${schema.postViews.socialViews} + ${socialInc}`,
-            directViews: sql`${schema.postViews.directViews} + ${directInc}`,
-            mobileViews: sql`${schema.postViews.mobileViews} + ${mobileInc}`,
-            desktopViews: sql`${schema.postViews.desktopViews} + ${desktopInc}`,
-          },
+          set: buildTrafficConflictUpdate(schema.postViews),
         });
 
       return true;
@@ -80,32 +94,19 @@ export default defineEventHandler(async (event) => {
     if (!recorded) {
       return { recorded: false };
     }
-  } else if (pageKey !== 'post') {
+  } else {
+    const pageKey = payload.pageKey;
     await db
       .insert(schema.pageViews)
       .values({
         pageKey,
         viewDate: tehranToday,
-        viewCount: 1,
-        googleViews: googleInc,
-        socialViews: socialInc,
-        directViews: directInc,
-        mobileViews: mobileInc,
-        desktopViews: desktopInc,
+        ...trafficCounts,
       })
       .onConflictDoUpdate({
         target: [schema.pageViews.pageKey, schema.pageViews.viewDate],
-        set: {
-          viewCount: sql`${schema.pageViews.viewCount} + 1`,
-          googleViews: sql`${schema.pageViews.googleViews} + ${googleInc}`,
-          socialViews: sql`${schema.pageViews.socialViews} + ${socialInc}`,
-          directViews: sql`${schema.pageViews.directViews} + ${directInc}`,
-          mobileViews: sql`${schema.pageViews.mobileViews} + ${mobileInc}`,
-          desktopViews: sql`${schema.pageViews.desktopViews} + ${desktopInc}`,
-        },
+        set: buildTrafficConflictUpdate(schema.pageViews),
       });
-  } else {
-    return { recorded: false };
   }
 
   saveVisitedKeyForToday(event, tehranToday, visitedKeys, targetKey);

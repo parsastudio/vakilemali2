@@ -1,7 +1,7 @@
 import { asc } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=0, must-revalidate');
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PUBLIC_REVALIDATE);
 
   return getTimelessCached(ISR_KEYS.termsData, async () => {
     const db = getDb();

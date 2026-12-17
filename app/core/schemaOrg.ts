@@ -1,5 +1,7 @@
 import { OFFICE_ADDRESS } from '~/core/ctaContent';
 import { stripHtmlToText } from '~/core/htmlProcessor';
+import { toIranianE164Digits } from '~/core/normalize';
+import { normalizeBaseUrl, toAbsoluteUrl } from '~/core/routeUtils';
 import type { PostDetailDto } from '~/domain/post';
 import type { TermPublicDto } from '~/domain/term';
 
@@ -8,15 +10,6 @@ export interface SiteSchemaConfig {
   siteName: string;
   lawyerName: string;
   lawyerPhone: string;
-}
-
-function toAbsoluteUrl(baseUrl: string, pathOrUrl: string | null | undefined, fallbackPath: string): string {
-  const cleanBase = baseUrl.replace(/\/+$/, '');
-  const candidate = pathOrUrl?.trim() || fallbackPath;
-  if (/^https?:\/\//i.test(candidate)) {
-    return candidate;
-  }
-  return `${cleanBase}${candidate.startsWith('/') ? '' : '/'}${candidate}`;
 }
 
 export function buildBlogPostingJsonLd(
@@ -68,7 +61,7 @@ export function buildBreadcrumbListJsonLd(
   primaryTerm: TermPublicDto | null,
   config: SiteSchemaConfig,
 ): Record<string, unknown> {
-  const cleanBase = config.siteUrl.replace(/\/+$/, '');
+  const cleanBase = normalizeBaseUrl(config.siteUrl);
   const items: Array<Record<string, unknown>> = [
     {
       '@type': 'ListItem',
@@ -108,10 +101,8 @@ export function buildBreadcrumbListJsonLd(
 }
 
 export function buildLegalServiceJsonLd(config: SiteSchemaConfig): Record<string, unknown> {
-  const cleanBase = config.siteUrl.replace(/\/+$/, '');
-  const e164Phone = config.lawyerPhone.startsWith('0')
-    ? `+98${config.lawyerPhone.slice(1)}`
-    : config.lawyerPhone;
+  const cleanBase = normalizeBaseUrl(config.siteUrl);
+  const e164Phone = `+${toIranianE164Digits(config.lawyerPhone)}`;
 
   return {
     '@context': 'https://schema.org',

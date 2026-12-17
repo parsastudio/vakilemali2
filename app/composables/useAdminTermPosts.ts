@@ -1,4 +1,3 @@
-import { useDebounceFn } from '@vueuse/core';
 import type { SimplePostItemDto } from '~/domain/common';
 
 export function useAdminTermPosts(
@@ -6,15 +5,25 @@ export function useAdminTermPosts(
   options?: { onChanged?: () => void | Promise<void> },
 ) {
   const toast = useAdminToast();
-  const { adminRequest } = useAdminApi();
+  const { adminRequest, run } = useAdminMutation();
 
   const connectedPosts = ref<SimplePostItemDto[]>([]);
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
-  const searchText = ref('');
-  const searchResults = ref<SimplePostItemDto[]>([]);
-  const isSearching = ref(false);
-  const isMutating = ref(false);
+
+  const search = useDebouncedAutocomplete<SimplePostItemDto>(
+    async (query) => {
+      if (termId.value === null) return [];
+      const res = await adminRequest<{ posts: SimplePostItemDto[] }>(
+        '/api/admin/terms/search-posts',
+        { query: { termId: termId.value, q: query } },
+      );
+      return res.posts;
+    },
+    {
+      onError: (err) => toast.error(extractApiErrorMessage(err, 'خطا در جستجوی نوشته‌ها.')),
+    },
+  );
 
   async function fetchConnectedPosts(targetTermId: number): Promise<void> {
     isLoading.value = true;
@@ -43,9 +52,7 @@ export function useAdminTermPosts(
   watch(
     termId,
     (id) => {
-      searchText.value = '';
-      searchResults.value = [];
-      isSearching.value = false;
+      search.reset();
       errorMessage.value = null;
       if (id !== null) {
         void fetchConnectedPosts(id);
@@ -56,88 +63,64 @@ export function useAdminTermPosts(
     { immediate: true },
   );
 
-  const debouncedSearchPosts = useDebounceFn(async (currentTermId: number, query: string) => {
-    if (termId.value !== currentTermId || searchText.value.trim() !== query) {
-      return;
-    }
-    try {
-      const res = await adminRequest<{ posts: SimplePostItemDto[] }>(
-        '/api/admin/terms/search-posts',
-        { query: { termId: currentTermId, q: query } },
-      );
-      if (termId.value === currentTermId && searchText.value.trim() === query) {
-        searchResults.value = res.posts;
-      }
-    } catch (err: unknown) {
-      if (termId.value === currentTermId) {
-        toast.error(extractApiErrorMessage(err, 'خطا در جستجوی نوشته‌ها.'));
-      }
-    } finally {
-      isSearching.value = false;
-    }
-  }, 350);
-
   function setSearchText(val: string): void {
-    searchText.value = val;
-    const trimmed = val.trim();
-    if (termId.value === null || trimmed.length < 2) {
-      searchResults.value = [];
-      isSearching.value = false;
+    if (termId.value === null) {
+      search.reset();
       return;
     }
-
-    isSearching.value = true;
-    void debouncedSearchPosts(termId.value, trimmed);
+    search.setQuery(val);
   }
 
   async function attachPost(post: SimplePostItemDto): Promise<void> {
-    if (termId.value === null || isMutating.value) return;
+    if (termId.value === null) return;
     if (connectedPosts.value.some((p) => p.id === post.id)) return;
+    const targetTermId = termId.value;
 
-    isMutating.value = true;
-    try {
-      await adminRequest(`/api/admin/terms/${termId.value}/posts`, {
-        method: 'POST',
-        body: { postId: post.id },
-      });
-      connectedPosts.value = [post, ...connectedPosts.value];
-      searchResults.value = [];
-      searchText.value = '';
-      toast.success('نوشته به این دسته‌بندی متصل شد.');
-      await options?.onChanged?.();
-    } catch (err: unknown) {
-      toast.error(extractApiErrorMessage(err, 'خطا در اتصال نوشته.'));
-    } finally {
-      isMutating.value = false;
-    }
+    await run(
+      () =>
+        adminRequest<{ success: boolean }>(`/api/admin/terms/${targetTermId}/posts`, {
+          method: 'POST',
+          body: { postId: post.id },
+        }),
+      {
+        fallbackError: 'خطا در اتصال نوشته.',
+        successMessage: 'نوشته به این دسته‌بندی متصل شد.',
+        onSuccess: async () => {
+          connectedPosts.value = [post, ...connectedPosts.value];
+          search.reset();
+          await options?.onChanged?.();
+        },
+      },
+    );
   }
 
   async function detachPost(postId: number): Promise<void> {
-    if (termId.value === null || isMutating.value) return;
+    if (termId.value === null) return;
+    const targetTermId = termId.value;
 
-    isMutating.value = true;
-    try {
-      await adminRequest(`/api/admin/terms/${termId.value}/posts/${postId}`, {
-        method: 'DELETE',
-      });
-      connectedPosts.value = connectedPosts.value.filter((p) => p.id !== postId);
-      toast.success('اتصال نوشته حذف شد.');
-      await options?.onChanged?.();
-    } catch (err: unknown) {
-      toast.error(extractApiErrorMessage(err, 'خطا در حذف اتصال.'));
-    } finally {
-      isMutating.value = false;
-    }
+    await run(
+      () =>
+        adminRequest<{ success: boolean }>(`/api/admin/terms/${targetTermId}/posts/${postId}`, {
+          method: 'DELETE',
+        }),
+      {
+        fallbackError: 'خطا در حذف اتصال.',
+        successMessage: 'اتصال نوشته حذف شد.',
+        onSuccess: async () => {
+          connectedPosts.value = connectedPosts.value.filter((p) => p.id !== postId);
+          await options?.onChanged?.();
+        },
+      },
+    );
   }
 
   return {
     connectedPosts: readonly(connectedPosts),
     isLoading: readonly(isLoading),
     errorMessage: readonly(errorMessage),
-    searchText: readonly(searchText),
-    searchResults: readonly(searchResults),
-    isSearching: readonly(isSearching),
-    isMutating: readonly(isMutating),
+    searchText: search.query,
+    searchResults: search.results,
+    isSearching: search.isSearching,
     retryLoad,
     setSearchText,
     attachPost,

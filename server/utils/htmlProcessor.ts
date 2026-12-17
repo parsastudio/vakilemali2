@@ -1,103 +1,29 @@
 import { load } from 'cheerio';
+import {
+  BLOCK_ELEMENT_TAGS,
+  convertSingleNewlinesToBreaks,
+  normalizeInlineNodesToBlocks,
+} from '~/core/htmlProcessor';
 import type { ProcessedArticleHtml, TocItem } from '~/domain/post';
-
-const BLOCK_ELEMENT_TAGS = new Set([
-  'address',
-  'article',
-  'aside',
-  'blockquote',
-  'dd',
-  'details',
-  'div',
-  'dl',
-  'dt',
-  'fieldset',
-  'figcaption',
-  'figure',
-  'footer',
-  'form',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'header',
-  'hgroup',
-  'hr',
-  'li',
-  'main',
-  'nav',
-  'ol',
-  'p',
-  'pre',
-  'section',
-  'table',
-  'ul',
-]);
 
 type CheerioDoc = ReturnType<typeof load>;
 type CheerioNodes = ReturnType<ReturnType<CheerioDoc['root']>['contents']>;
 
-function convertSingleNewlinesToBreaks(fragment: string): string {
-  return fragment
-    .replace(/(<br\s*\/?>)[ \t]*\n+/gi, '$1')
-    .replace(/\n+[ \t]*(<br\s*\/?>)/gi, '$1')
-    .replace(/[ \t]*\n+[ \t]*/g, '<br>');
-}
-
-function normalizeInlineNodesToBlocks($: CheerioDoc, nodes: CheerioNodes): string {
-  const outputParts: string[] = [];
-  let pendingHtml = '';
-
-  const flushPending = (): void => {
-    const trimmed = pendingHtml.trim();
-    pendingHtml = '';
-    if (!trimmed) return;
-
-    const withBreaks = convertSingleNewlinesToBreaks(trimmed);
-    const textCheck = withBreaks.replace(/<br\s*\/?>|&nbsp;|\u00A0|\s/gi, '');
-    if (!textCheck && !/<img\b/i.test(withBreaks)) {
-      return;
-    }
-
-    outputParts.push(`<p>${withBreaks}</p>`);
-  };
-
-  for (const node of nodes.toArray()) {
-    if (node.type === 'text') {
-      const normalizedText = node.data.replace(/\r\n?/g, '\n');
-      const segments = normalizedText.split(/\n{2,}/);
-      pendingHtml += segments[0] ?? '';
-      for (let i = 1; i < segments.length; i++) {
-        flushPending();
-        pendingHtml += segments[i] ?? '';
-      }
-      continue;
-    }
-
-    if (node.type === 'tag') {
-      const tagName = node.name.toLowerCase();
-      if (BLOCK_ELEMENT_TAGS.has(tagName)) {
-        flushPending();
-        outputParts.push($.html(node));
-      } else {
-        pendingHtml += $.html(node);
-      }
-    }
-  }
-
-  flushPending();
-  return outputParts.join('\n');
+function normalizeCheerioBlockNodes($: CheerioDoc, nodes: CheerioNodes): string {
+  return normalizeInlineNodesToBlocks(nodes.toArray(), {
+    getText: (node) => (node.type === 'text' ? node.data : null),
+    getTagName: (node) => (node.type === 'tag' ? node.name : null),
+    serializeNode: (node) => $.html(node),
+  });
 }
 
 function normalizeStructureInCheerio($: CheerioDoc): void {
   $('blockquote').each((_, el) => {
     const node = $(el);
-    node.html(normalizeInlineNodesToBlocks($, node.contents()));
+    node.html(normalizeCheerioBlockNodes($, node.contents()));
   });
 
-  $.root().html(normalizeInlineNodesToBlocks($, $.root().contents()));
+  $.root().html(normalizeCheerioBlockNodes($, $.root().contents()));
 
   $('p, td, th').each((_, el) => {
     const node = $(el);
@@ -133,6 +59,17 @@ export function normalizeWordPressHtml(rawHtml: string | null | undefined): stri
   const $ = load(rawHtml.replace(/\r\n?/g, '\n'), null, false);
   normalizeStructureInCheerio($);
   return $.html();
+}
+
+export function sanitizeAndRequirePostContent(rawContent: string): string {
+  const cleanContent = sanitizeArticleHtml(normalizeWordPressHtml(rawContent));
+  if (!cleanContent.trim()) {
+    throw createError({
+      statusCode: 400,
+      message: 'محتوای اصلی نوشته نمی‌تواند خالی باشد.',
+    });
+  }
+  return cleanContent;
 }
 
 export function processArticleHtml(rawHtml: string | null | undefined): ProcessedArticleHtml {

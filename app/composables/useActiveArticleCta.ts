@@ -1,6 +1,6 @@
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-export interface ActiveArticleCtaContext {
+interface ActiveArticleCtaContext {
   path: string;
   articleTitle: string;
   ctaCopy: ResolvedCtaCopy;
