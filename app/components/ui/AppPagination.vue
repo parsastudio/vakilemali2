@@ -11,16 +11,20 @@ const emit = defineEmits<{
 }>();
 
 function goToPage(page: number): void {
-  if (page < 1 || page > props.totalPages || page === props.currentPage) {
+  if (props.totalPages < 1) {
     return;
   }
-  emit('change', page);
+  const clampedPage = Math.max(1, Math.min(props.totalPages, page));
+  if (clampedPage === props.currentPage) {
+    return;
+  }
+  emit('change', clampedPage);
 }
 </script>
 
 <template>
   <nav
-    v-if="totalPages > 1"
+    v-if="totalPages > 1 || (currentPage > 1 && totalPages >= 1)"
     aria-label="صفحه‌بندی"
     class="mt-12 flex items-center justify-center gap-3"
   >

@@ -42,7 +42,9 @@ const editingTermId = ref<number | null>(null);
 const selectedTerm = computed(
   () => allTerms.value.find((t) => t.id === editingTermId.value) ?? null,
 );
-const termPosts = useAdminTermPosts(editingTermId);
+const termPosts = useAdminTermPosts(editingTermId, {
+  onChanged: () => refresh(),
+});
 
 const form = reactive({
   name: '',
@@ -206,12 +208,14 @@ async function handleDelete(id: number): Promise<void> {
             <AdminTermPostManager
               :connected-posts="termPosts.connectedPosts.value"
               :is-loading="termPosts.isLoading.value"
+              :error-message="termPosts.errorMessage.value"
               :search-text="termPosts.searchText.value"
               :search-results="termPosts.searchResults.value"
               :is-searching="termPosts.isSearching.value"
               @update:search-text="termPosts.setSearchText"
               @attach="termPosts.attachPost"
               @detach="termPosts.detachPost"
+              @retry="termPosts.retryLoad"
             />
           </template>
         </AdminTermFormCard>

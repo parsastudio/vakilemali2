@@ -158,6 +158,9 @@ export default defineEventHandler(async (event) => {
     },
     pageBreakdown: buildStaticPageBreakdown(pageBreakdownRows),
     posts: formattedPosts,
-    overallTrend: mergeDailyTrafficTrends(postTrendRows, pageTrendRows),
+    overallTrend: mergeDailyTrafficTrends(postTrendRows, pageTrendRows, {
+      startDateKey: chartStartDate,
+      endDateKey: endDate,
+    }),
   } satisfies StatsListDto;
 });

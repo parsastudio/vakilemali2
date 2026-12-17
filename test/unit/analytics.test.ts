@@ -72,6 +72,17 @@ describe('core/analyticsUtils', () => {
       engagedReads: 0,
       avgEngagedSeconds: 0,
     });
+
+    const zeroFilled = mergeDailyTrafficTrends(
+      [{ viewDate: '2026-03-21', views: 8, engagedReads: 2, totalEngagedSeconds: 80 }],
+      [],
+      { startDateKey: '2026-03-21', endDateKey: '2026-03-23' },
+    );
+    expect(zeroFilled).toHaveLength(3);
+    expect(zeroFilled[0]).toMatchObject({ dateKey: '2026-03-21', views: 8, avgEngagedSeconds: 40 });
+    expect(zeroFilled[1]).toMatchObject({ dateKey: '2026-03-22', views: 0, avgEngagedSeconds: 0 });
+    expect(zeroFilled[2]).toMatchObject({ dateKey: '2026-03-23', views: 0, avgEngagedSeconds: 0 });
+
     expect(formatDurationSecondsFa(125)).toBe('۲ دقیقه و ۵ ثانیه');
   });
 });

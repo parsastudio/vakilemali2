@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
-import { formatShortJalaliDayMonth, shiftTehranDateKey } from '~/core/statsUtils';
+import { mergeDailyTrafficTrends, shiftTehranDateKey } from '~/core/statsUtils';
 import { type PostChartSeriesDto, StatsPeriodSchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -48,20 +48,25 @@ export default defineEventHandler(async (event) => {
   let totalEngagedReads = 0;
   let totalEngagedSeconds = 0;
 
-  const series = rows.map((row) => {
+  for (const row of rows) {
     totalViews += row.viewCount;
     totalEngagedReads += row.engagedReads;
     totalEngagedSeconds += row.totalEngagedSeconds;
+  }
 
-    return {
-      dateKey: row.viewDate,
-      jalaliLabel: formatShortJalaliDayMonth(row.viewDate),
+  const series = mergeDailyTrafficTrends(
+    rows.map((row) => ({
+      viewDate: row.viewDate,
       views: row.viewCount,
       engagedReads: row.engagedReads,
-      avgEngagedSeconds:
-        row.engagedReads > 0 ? Math.round(row.totalEngagedSeconds / row.engagedReads) : 0,
-    };
-  });
+      totalEngagedSeconds: row.totalEngagedSeconds,
+    })),
+    [],
+    {
+      startDateKey: startDate,
+      endDateKey: tehranToday,
+    },
+  );
 
   return {
     postId: post.id,

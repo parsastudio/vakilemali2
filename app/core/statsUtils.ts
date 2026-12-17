@@ -143,6 +143,7 @@ export function mergeDailyTrafficTrends(
     totalEngagedSeconds?: number;
   }>,
   secondaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
+  dateRange?: { startDateKey: string; endDateKey: string },
 ): TrafficTrendPoint[] {
   const byDate = new Map<
     string,
@@ -168,6 +169,30 @@ export function mergeDailyTrafficTrends(
     };
     current.views += row.views;
     byDate.set(row.viewDate, current);
+  }
+
+  if (dateRange && dateRange.startDateKey <= dateRange.endDateKey) {
+    const totalDays = Math.min(731, diffDateKeysInDays(dateRange.startDateKey, dateRange.endDateKey));
+    const points: TrafficTrendPoint[] = [];
+
+    for (let i = 0; i <= totalDays; i++) {
+      const dateKey = shiftTehranDateKey(dateRange.startDateKey, i);
+      const agg = byDate.get(dateKey) ?? {
+        views: 0,
+        engagedReads: 0,
+        totalEngagedSeconds: 0,
+      };
+      points.push({
+        dateKey,
+        jalaliLabel: formatShortJalaliDayMonth(dateKey),
+        views: agg.views,
+        engagedReads: agg.engagedReads,
+        avgEngagedSeconds:
+          agg.engagedReads > 0 ? Math.round(agg.totalEngagedSeconds / agg.engagedReads) : 0,
+      });
+    }
+
+    return points;
   }
 
   return Array.from(byDate.entries())

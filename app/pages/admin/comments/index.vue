@@ -63,6 +63,18 @@ const { data, status, error, refresh } = await useFetch<AdminCommentsResponseDto
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const flatComments = computed(() => data.value?.comments ?? []);
+
+watch(
+  [data, status, currentPage],
+  ([nextData, nextStatus, page]) => {
+    if (!import.meta.client || nextStatus === 'pending' || !nextData) return;
+    const totalPages = nextData.pagination.totalPages;
+    if (page > 1 && (totalPages === 0 || page > totalPages)) {
+      goToPage(Math.max(1, totalPages));
+    }
+  },
+  { immediate: true },
+);
 const summary = computed(() => data.value?.summary ?? null);
 const commentTree = computed(() => buildAdminCommentTree(flatComments.value));
 const orderedIds = computed(() => flattenAdminCommentTreeIds(commentTree.value));
@@ -192,6 +204,9 @@ async function runBulkAction(
     });
     toast.success(res.message);
     void badges.refresh();
+    if (data.value && data.value.comments.length === 0 && currentPage.value > 1) {
+      await refresh();
+    }
   } catch (err: unknown) {
     if (previousSnapshot) {
       data.value = previousSnapshot;
@@ -244,6 +259,9 @@ function handleSingleDelete(commentId: number): void {
         body: { action: 'delete', commentIds: [commentId] },
       });
       void badges.refresh();
+      if (data.value && data.value.comments.length === 0 && currentPage.value > 1) {
+        await refresh();
+      }
     } catch (err: unknown) {
       restoreRemovedComments();
       toast.error(extractApiErrorMessage(err, 'خطا در حذف دیدگاه.'));

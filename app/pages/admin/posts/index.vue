@@ -106,6 +106,18 @@ const [{ data, status, error, refresh }, { data: termsData }] = await Promise.al
 
 const isLoading = computed(() => status.value === 'pending' && !data.value);
 const posts = computed(() => data.value?.posts ?? []);
+
+watch(
+  [data, status, currentPage],
+  ([nextData, nextStatus, page]) => {
+    if (!import.meta.client || nextStatus === 'pending' || !nextData) return;
+    const totalPages = nextData.pagination.totalPages;
+    if (page > 1 && (totalPages === 0 || page > totalPages)) {
+      goToPage(Math.max(1, totalPages));
+    }
+  },
+  { immediate: true },
+);
 const categories = computed(() => termsData.value?.terms ?? []);
 const orderedIds = computed(() => posts.value.map((p) => p.id));
 const shiftSelect = useShiftSelect(orderedIds);

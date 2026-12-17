@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { TermPostLinkInputSchema } from '~/domain/termAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -11,14 +12,34 @@ export default defineEventHandler(async (event) => {
   );
 
   const db = getDb();
+  const [[term], [post]] = await Promise.all([
+    db
+      .select({ id: schema.terms.id })
+      .from(schema.terms)
+      .where(eq(schema.terms.id, termId))
+      .limit(1),
+    db
+      .select({ id: schema.posts.id, slug: schema.posts.slug })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, postId))
+      .limit(1),
+  ]);
+
+  if (!term) {
+    throw createError({ statusCode: 404, message: 'دسته‌بندی مورد نظر یافت نشد.' });
+  }
+
+  if (!post) {
+    throw createError({ statusCode: 404, message: 'نوشته مورد نظر یافت نشد.' });
+  }
+
   await db
     .insert(schema.postTerms)
     .values({ termId, postId })
     .onConflictDoNothing();
 
-  const postSlug = await getPostSlugById(postId);
   await invalidateForPostMutation({
-    newSlug: postSlug,
+    newSlug: post.slug,
     categoryIds: [termId],
   });
 
