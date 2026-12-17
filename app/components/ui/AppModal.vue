@@ -22,6 +22,50 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const activeModalLockCount = useState<number>('app-modal-scroll-lock-count', () => 0);
+const savedBodyOverflow = useState<string>('app-modal-saved-overflow', () => '');
+let hasLocalLock = false;
+
+function acquireScrollLock(): void {
+  if (!import.meta.client || hasLocalLock) return;
+  hasLocalLock = true;
+  if (activeModalLockCount.value === 0) {
+    savedBodyOverflow.value = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  activeModalLockCount.value += 1;
+}
+
+function releaseScrollLock(): void {
+  if (!import.meta.client || !hasLocalLock) return;
+  hasLocalLock = false;
+  activeModalLockCount.value = Math.max(0, activeModalLockCount.value - 1);
+  if (activeModalLockCount.value === 0) {
+    document.body.style.overflow = savedBodyOverflow.value;
+  }
+}
+
+watch(
+  () => props.isOpen,
+  (open) => {
+    if (open) {
+      acquireScrollLock();
+    } else {
+      releaseScrollLock();
+    }
+  },
+);
+
+onMounted(() => {
+  if (props.isOpen) {
+    acquireScrollLock();
+  }
+});
+
+onBeforeUnmount(() => {
+  releaseScrollLock();
+});
+
 onKeyStroke('Escape', () => {
   if (props.isOpen) {
     emit('close');
@@ -36,7 +80,7 @@ onKeyStroke('Escape', () => {
       role="dialog"
       aria-modal="true"
       :aria-label="ariaLabel || title || undefined"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-shell-dark/60 p-4 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-shell-dark/60 p-4 backdrop-blur-sm"
       @click="emit('close')"
     >
       <div

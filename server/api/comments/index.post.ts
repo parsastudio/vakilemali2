@@ -9,6 +9,14 @@ export default defineEventHandler(async (event) => {
   );
 
   await enforceRateLimit(event, {
+    scope: 'comment-submit-ip',
+    identifier: 'global',
+    maxAttempts: 15,
+    windowSeconds: 600,
+    errorMessage: 'تعداد دیدگاه‌های ارسالی از نشانی شما بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.',
+  });
+
+  await enforceRateLimit(event, {
     scope: 'comment-submit',
     identifier: String(data.postId),
     maxAttempts: 5,

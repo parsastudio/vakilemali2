@@ -233,13 +233,17 @@ export function useAnalytics() {
       lastInteractionAt = Date.now();
     };
 
+    const stopCurrentTracking = (): void => {
+      flushEngagement();
+      clearTimers();
+      trackedSessionKey = '';
+      trackedPostId = null;
+    };
+
     const scheduleForCurrentRoute = (): void => {
       const pageKey = resolvePublicPageKey(route.path);
       if (!pageKey) {
-        flushEngagement();
-        clearTimers();
-        trackedSessionKey = '';
-        trackedPostId = null;
+        stopCurrentTracking();
         return;
       }
 
@@ -251,6 +255,7 @@ export function useAnalytics() {
           : null;
 
       if (pageKey === 'post' && matchingPostId === null) {
+        stopCurrentTracking();
         return;
       }
 

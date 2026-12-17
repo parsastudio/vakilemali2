@@ -11,6 +11,14 @@ export default defineEventHandler(async (event) => {
   );
 
   await enforceRateLimit(event, {
+    scope: 'contact-inquiry-ip',
+    identifier: 'global',
+    maxAttempts: 10,
+    windowSeconds: 900,
+    errorMessage: 'تعداد درخواست‌های ارسالی از نشانی شما بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر مجدداً تلاش کنید.',
+  });
+
+  await enforceRateLimit(event, {
     scope: 'contact-inquiry',
     identifier: data.phone,
     maxAttempts: 4,
