@@ -1,4 +1,4 @@
-import { normalizeWordPressHtml } from '~/core/htmlProcessor';
+import { normalizeWordPressHtml } from '#server/utils/htmlProcessor';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {

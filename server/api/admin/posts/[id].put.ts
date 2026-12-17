@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { normalizeWordPressHtml } from '~/core/htmlProcessor';
+import { normalizeWordPressHtml } from '#server/utils/htmlProcessor';
 import { hasPostChanged } from '~/core/postDirtyCheck';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 

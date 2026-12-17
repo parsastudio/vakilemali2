@@ -22,7 +22,100 @@ import {
   Undo,
   Unlink,
 } from 'lucide-vue-next';
-import { normalizeWordPressHtml } from '~/core/htmlProcessor';
+
+const BLOCK_ELEMENT_TAGS = new Set([
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'dd',
+  'details',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hgroup',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'ul',
+]);
+
+function escapeTextForHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function normalizeEditorHtml(rawHtml: string | null | undefined): string {
+  if (!rawHtml || !rawHtml.trim() || typeof DOMParser === 'undefined') {
+    return rawHtml ?? '';
+  }
+
+  const doc = new DOMParser().parseFromString(rawHtml.replace(/\r\n?/g, '\n'), 'text/html');
+
+  function convertNodeList(container: Element): string {
+    const parts: string[] = [];
+    let pendingHtml = '';
+
+    const flush = (): void => {
+      const trimmed = pendingHtml.trim();
+      pendingHtml = '';
+      if (!trimmed) return;
+      const withBreaks = trimmed
+        .replace(/(<br\s*\/?>)[ \t]*\n+/gi, '$1')
+        .replace(/\n+[ \t]*(<br\s*\/?>)/gi, '$1')
+        .replace(/[ \t]*\n+[ \t]*/g, '<br>');
+      const textCheck = withBreaks.replace(/<br\s*\/?>|&nbsp;|\u00A0|\s/gi, '');
+      if (!textCheck && !/<img\b/i.test(withBreaks)) return;
+      parts.push(`<p>${withBreaks}</p>`);
+    };
+
+    for (const node of Array.from(container.childNodes)) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = (node.textContent ?? '').replace(/\r\n?/g, '\n');
+        const segments = text.split(/\n{2,}/);
+        pendingHtml += escapeTextForHtml(segments[0] ?? '');
+        for (let i = 1; i < segments.length; i++) {
+          flush();
+          pendingHtml += escapeTextForHtml(segments[i] ?? '');
+        }
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const el = node as HTMLElement;
+        if (BLOCK_ELEMENT_TAGS.has(el.tagName.toLowerCase())) {
+          flush();
+          parts.push(el.outerHTML);
+        } else {
+          pendingHtml += el.outerHTML;
+        }
+      }
+    }
+
+    flush();
+    return parts.join('\n');
+  }
+
+  for (const bq of Array.from(doc.body.querySelectorAll('blockquote'))) {
+    bq.innerHTML = convertNodeList(bq);
+  }
+  doc.body.innerHTML = convertNodeList(doc.body);
+  return doc.body.innerHTML;
+}
 
 const props = defineProps<{
   modelValue: string;
@@ -36,7 +129,7 @@ const emit = defineEmits<{
 const lastEmittedHtml = ref<string | null>(null);
 
 const editor = useEditor({
-  content: normalizeWordPressHtml(props.modelValue),
+  content: normalizeEditorHtml(props.modelValue),
   extensions: [
     StarterKit.configure({
       heading: {
@@ -100,7 +193,7 @@ watch(
     const instance = editor.value;
     if (!instance || nextHtml === lastEmittedHtml.value) return;
 
-    const normalized = normalizeWordPressHtml(nextHtml);
+    const normalized = normalizeEditorHtml(nextHtml);
     if (instance.getHTML() !== normalized) {
       instance.commands.setContent(normalized, { emitUpdate: false });
     }

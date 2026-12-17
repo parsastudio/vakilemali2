@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   classifySourceChannel,
   detectDeviceType,
-  isKnownBotUserAgent,
   isQualifyingEngagedRead,
   resolvePublicPageKey,
 } from '~/core/analyticsUtils';
+import { isKnownBotUserAgent } from '#server/utils/analytics';
 import { formatDurationSecondsFa, mergeDailyTrafficTrends } from '~/core/statsUtils';
 import {
   TrackCtaInputSchema,

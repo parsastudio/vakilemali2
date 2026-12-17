@@ -1,9 +1,12 @@
 import { mkdir, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { and, isNotNull, ne, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import sharp from 'sharp';
+import { getDb, schema } from '#server/db';
 import { normalizeSlug } from '~/core/normalize';
+import { safeDecodeUriComponent } from '~/core/routeUtils';
 import type { MediaFileDto } from '~/domain/media';
 
 export type DetectedImageFormat = 'jpeg' | 'png' | 'gif' | 'webp';
@@ -208,6 +211,107 @@ export async function processAndSaveUploadedImage(
     name: finalName,
     sizeBytes: outputBuffer.length,
   };
+}
+
+export function normalizeMediaRefPath(rawRef: string): string | null {
+  const withoutHashQuery = rawRef.split('#')[0]?.split('?')[0]?.trim() ?? '';
+  if (!withoutHashQuery) return null;
+
+  const decoded = safeDecodeUriComponent(withoutHashQuery);
+  const uploadsMarkerIndex = decoded.toLowerCase().indexOf('uploads/');
+  if (uploadsMarkerIndex === -1) {
+    return decoded.replace(/^\/+/, '');
+  }
+  return decoded.slice(uploadsMarkerIndex + 'uploads/'.length).replace(/^\/+/, '');
+}
+
+export async function collectUsedMediaRefs(): Promise<{
+  usedThumbnails: Set<string>;
+  usedRelativePaths: Set<string>;
+}> {
+  const db = getDb();
+  const [thumbRows, contentRefRows] = await Promise.all([
+    db
+      .selectDistinct({ thumbnail: schema.posts.thumbnail })
+      .from(schema.posts)
+      .where(and(isNotNull(schema.posts.thumbnail), ne(schema.posts.thumbnail, ''))),
+    db.execute<{ ref: string }>(sql`
+      SELECT DISTINCT m[1] AS ref
+      FROM ${schema.posts},
+      LATERAL regexp_matches(${schema.posts.content}, 'uploads/([^"''\\s<>?#)]+)', 'gi') AS m
+      WHERE ${schema.posts.content} ILIKE '%uploads/%'
+    `),
+  ]);
+
+  const usedThumbnails = new Set<string>();
+  const usedRelativePaths = new Set<string>();
+
+  for (const row of thumbRows) {
+    const rawThumb = row.thumbnail?.trim();
+    if (!rawThumb) continue;
+    usedThumbnails.add(rawThumb);
+    const rel = normalizeMediaRefPath(rawThumb);
+    if (rel) {
+      usedRelativePaths.add(rel);
+    }
+  }
+
+  for (const row of contentRefRows) {
+    const rawRef = typeof row.ref === 'string' ? row.ref.trim() : '';
+    if (!rawRef) continue;
+    const rel = normalizeMediaRefPath(rawRef);
+    if (rel) {
+      usedRelativePaths.add(rel);
+      usedThumbnails.add(`/uploads/${rel}`);
+    }
+  }
+
+  return { usedThumbnails, usedRelativePaths };
+}
+
+export async function findPostUsingMedia(
+  relativePath: string,
+): Promise<{ id: number; title: string; usedIn: 'thumbnail' | 'content' } | null> {
+  const normalizedTarget = normalizeMediaRefPath(relativePath);
+  if (!normalizedTarget) {
+    return null;
+  }
+
+  const db = getDb();
+  const [thumbRows, contentRefRows] = await Promise.all([
+    db
+      .select({
+        id: schema.posts.id,
+        title: schema.posts.title,
+        thumbnail: schema.posts.thumbnail,
+      })
+      .from(schema.posts)
+      .where(and(isNotNull(schema.posts.thumbnail), ne(schema.posts.thumbnail, ''))),
+    db.execute<{ id: number; title: string; ref: string }>(sql`
+      SELECT ${schema.posts.id} AS id, ${schema.posts.title} AS title, m[1] AS ref
+      FROM ${schema.posts},
+      LATERAL regexp_matches(${schema.posts.content}, 'uploads/([^"''\\s<>?#)]+)', 'gi') AS m
+      WHERE ${schema.posts.content} ILIKE '%uploads/%'
+    `),
+  ]);
+
+  for (const row of thumbRows) {
+    const rawThumb = row.thumbnail?.trim();
+    if (!rawThumb) continue;
+    if (normalizeMediaRefPath(rawThumb) === normalizedTarget) {
+      return { id: row.id, title: row.title, usedIn: 'thumbnail' };
+    }
+  }
+
+  for (const row of contentRefRows) {
+    const rawRef = typeof row.ref === 'string' ? row.ref.trim() : '';
+    if (!rawRef) continue;
+    if (normalizeMediaRefPath(rawRef) === normalizedTarget) {
+      return { id: Number(row.id), title: String(row.title), usedIn: 'content' };
+    }
+  }
+
+  return null;
 }
 
 export async function deleteUploadedFile(uploadsRoot: string, relativePath: string): Promise<boolean> {

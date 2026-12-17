@@ -1,0 +1,216 @@
+import { load } from 'cheerio';
+import type { ProcessedArticleHtml, TocItem } from '~/domain/post';
+
+const BLOCK_ELEMENT_TAGS = new Set([
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'dd',
+  'details',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hgroup',
+  'hr',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'ul',
+]);
+
+type CheerioDoc = ReturnType<typeof load>;
+type CheerioNodes = ReturnType<ReturnType<CheerioDoc['root']>['contents']>;
+
+function convertSingleNewlinesToBreaks(fragment: string): string {
+  return fragment
+    .replace(/(<br\s*\/?>)[ \t]*\n+/gi, '$1')
+    .replace(/\n+[ \t]*(<br\s*\/?>)/gi, '$1')
+    .replace(/[ \t]*\n+[ \t]*/g, '<br>');
+}
+
+function normalizeInlineNodesToBlocks($: CheerioDoc, nodes: CheerioNodes): string {
+  const outputParts: string[] = [];
+  let pendingHtml = '';
+
+  const flushPending = (): void => {
+    const trimmed = pendingHtml.trim();
+    pendingHtml = '';
+    if (!trimmed) return;
+
+    const withBreaks = convertSingleNewlinesToBreaks(trimmed);
+    const textCheck = withBreaks.replace(/<br\s*\/?>|&nbsp;|\u00A0|\s/gi, '');
+    if (!textCheck && !/<img\b/i.test(withBreaks)) {
+      return;
+    }
+
+    outputParts.push(`<p>${withBreaks}</p>`);
+  };
+
+  for (const node of nodes.toArray()) {
+    if (node.type === 'text') {
+      const normalizedText = node.data.replace(/\r\n?/g, '\n');
+      const segments = normalizedText.split(/\n{2,}/);
+      pendingHtml += segments[0] ?? '';
+      for (let i = 1; i < segments.length; i++) {
+        flushPending();
+        pendingHtml += segments[i] ?? '';
+      }
+      continue;
+    }
+
+    if (node.type === 'tag') {
+      const tagName = node.name.toLowerCase();
+      if (BLOCK_ELEMENT_TAGS.has(tagName)) {
+        flushPending();
+        outputParts.push($.html(node));
+      } else {
+        pendingHtml += $.html(node);
+      }
+    }
+  }
+
+  flushPending();
+  return outputParts.join('\n');
+}
+
+function normalizeStructureInCheerio($: CheerioDoc): void {
+  $('blockquote').each((_, el) => {
+    const node = $(el);
+    node.html(normalizeInlineNodesToBlocks($, node.contents()));
+  });
+
+  $.root().html(normalizeInlineNodesToBlocks($, $.root().contents()));
+
+  $('p, td, th').each((_, el) => {
+    const node = $(el);
+    const hasBlockChild = node
+      .children()
+      .toArray()
+      .some((child) => child.type === 'tag' && BLOCK_ELEMENT_TAGS.has(child.name.toLowerCase()));
+    if (hasBlockChild) return;
+
+    const rawInner = (node.html() ?? '').replace(/\r\n?/g, '\n').trim();
+    if (!rawInner) return;
+
+    if (rawInner.includes('\n')) {
+      node.html(convertSingleNewlinesToBreaks(rawInner));
+    }
+  });
+
+  $('p').each((_, el) => {
+    const node = $(el);
+    if (node.find('img').length > 0) return;
+    const text = node.text().replace(/\u00A0/g, ' ').trim();
+    if (!text) {
+      node.remove();
+    }
+  });
+}
+
+export function normalizeWordPressHtml(rawHtml: string | null | undefined): string {
+  if (!rawHtml || !rawHtml.trim()) {
+    return '';
+  }
+
+  const $ = load(rawHtml.replace(/\r\n?/g, '\n'), null, false);
+  normalizeStructureInCheerio($);
+  return $.html();
+}
+
+export function processArticleHtml(rawHtml: string | null | undefined): ProcessedArticleHtml {
+  if (!rawHtml || !rawHtml.trim()) {
+    return {
+      html: '',
+      htmlBeforeInline: '',
+      htmlAfterInline: '',
+      hasInlineSplit: false,
+      toc: [],
+    };
+  }
+
+  const $ = load(rawHtml, null, false);
+
+  $('table').each((_, el) => {
+    const table = $(el);
+    if (!table.parent().hasClass('table-scroll-wrapper')) {
+      table.wrap('<div class="table-scroll-wrapper"></div>');
+    }
+  });
+
+  const toc: TocItem[] = [];
+  $('h2, h3').each((_, el) => {
+    if (el.type !== 'tag') return;
+    const heading = $(el);
+    const text = heading.text().trim();
+    if (!text) return;
+
+    const id = `toc-${toc.length}`;
+    const level: 2 | 3 = el.name.toLowerCase() === 'h2' ? 2 : 3;
+    heading.attr('id', id);
+    toc.push({ id, text, level });
+  });
+
+  const fullHtml = $.html();
+  const topLevelNodes = $.root().children().toArray();
+  const h2Positions: number[] = [];
+  for (let i = 0; i < topLevelNodes.length; i++) {
+    const node = topLevelNodes[i];
+    if (node && node.type === 'tag' && node.name.toLowerCase() === 'h2') {
+      h2Positions.push(i);
+    }
+  }
+
+  const totalWords = $.text().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
+  let htmlBeforeInline = fullHtml;
+  let htmlAfterInline = '';
+  let hasInlineSplit = false;
+
+  if (h2Positions.length >= 3 && totalWords >= 250) {
+    const targetH2Offset = Math.max(1, Math.floor(h2Positions.length * 0.4));
+    const splitNodeIndex = h2Positions[targetH2Offset];
+    if (splitNodeIndex !== undefined && splitNodeIndex > 0 && splitNodeIndex < topLevelNodes.length) {
+      const beforePart = topLevelNodes
+        .slice(0, splitNodeIndex)
+        .map((n) => $.html(n))
+        .join('\n')
+        .trim();
+      const afterPart = topLevelNodes
+        .slice(splitNodeIndex)
+        .map((n) => $.html(n))
+        .join('\n')
+        .trim();
+
+      if (beforePart && afterPart) {
+        htmlBeforeInline = beforePart;
+        htmlAfterInline = afterPart;
+        hasInlineSplit = true;
+      }
+    }
+  }
+
+  return {
+    html: fullHtml,
+    htmlBeforeInline,
+    htmlAfterInline,
+    hasInlineSplit,
+    toc,
+  };
+}

@@ -60,21 +60,6 @@ const archiveDescription = computed(() => {
   return `جدیدترین مقالات حقوقی در حوزه چک و سفته، املاک، قراردادها، ارث و میراث، دعاوی کیفری و خانواده به قلم وکلای پایه یک دادگستری${pageSuffix}.`;
 });
 
-usePageSeo({
-  title: archiveTitle,
-  description: archiveDescription,
-  pathname: '/articles',
-  queryParams: () =>
-    currentSort.value === 'random'
-      ? undefined
-      : {
-          category: currentCategory.value,
-          sort: currentSort.value === 'popular' ? 'popular' : '',
-          page: currentPage.value > 1 ? currentPage.value : '',
-        },
-  robots: () => (currentSort.value === 'random' ? 'noindex, follow' : 'index, follow'),
-});
-
 const { data: archiveData, status, error, refresh } = await useFetch<ArchivePostsDto>('/api/posts', {
   query: computed(() => ({
     page: currentPage.value,
@@ -85,6 +70,53 @@ const { data: archiveData, status, error, refresh } = await useFetch<ArchivePost
 });
 
 const isLoading = computed(() => status.value === 'pending');
+
+const isInvalidOrOutOfRange = computed(() => {
+  if (archiveData.value?.categoryNotFound) {
+    return true;
+  }
+  if (currentCategory.value && termsData.value && !activeCategoryTerm.value) {
+    return true;
+  }
+  if (
+    archiveData.value &&
+    archiveData.value.pagination.totalPages > 0 &&
+    currentPage.value > archiveData.value.pagination.totalPages
+  ) {
+    return true;
+  }
+  return false;
+});
+
+const isEmptyArchive = computed(
+  () => !isLoading.value && !error.value && (archiveData.value?.posts.length ?? 0) === 0,
+);
+
+if (import.meta.server && isInvalidOrOutOfRange.value) {
+  const ssrEvent = useRequestEvent();
+  if (ssrEvent) {
+    ssrEvent.context.isrSkipSave = true;
+    setResponseHeader(ssrEvent, 'Cache-Control', 'no-store');
+  }
+}
+
+usePageSeo({
+  title: archiveTitle,
+  description: archiveDescription,
+  pathname: '/articles',
+  queryParams: () =>
+    currentSort.value === 'random' || isInvalidOrOutOfRange.value
+      ? undefined
+      : {
+          category: currentCategory.value,
+          sort: currentSort.value === 'popular' ? 'popular' : '',
+          page: currentPage.value > 1 ? currentPage.value : '',
+        },
+  robots: () =>
+    currentSort.value === 'random' || isInvalidOrOutOfRange.value || isEmptyArchive.value
+      ? 'noindex, follow'
+      : 'index, follow',
+});
 const errorMessage = computed(() => (error.value ? 'خطا در دریافت لیست مقالات.' : null));
 
 const hierarchicalTerms = computed(() => flattenTermTree(buildTermTree(categories.value)));

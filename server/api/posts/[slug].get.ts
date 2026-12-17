@@ -1,6 +1,7 @@
 import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
 import { resolveTermCtaSource } from '~/core/ctaContent';
-import { normalizeWordPressHtml } from '~/core/htmlProcessor';
+import { normalizeWordPressHtml, processArticleHtml } from '#server/utils/htmlProcessor';
+import { estimateReadingTimeMinutes } from '~/core/htmlProcessor';
 import { safeDecodeUriComponent } from '~/core/routeUtils';
 import type { PostCardDto, PostPageResponseDto } from '~/domain/post';
 
@@ -132,16 +133,22 @@ export default defineEventHandler(async (event) => {
       }
     }
 
+    const sanitizedContent = sanitizeArticleHtml(normalizeWordPressHtml(post.content));
+    const processed = processArticleHtml(sanitizedContent);
+    const readingMinutes = estimateReadingTimeMinutes(sanitizedContent);
+
     return {
       redirectTo: null,
       post: toPostDetailDto({
         ...post,
-        content: sanitizeArticleHtml(normalizeWordPressHtml(post.content)),
+        content: sanitizedContent,
       }),
       terms: termRows.map(toTermPublicDto),
       relatedPosts: relatedList,
       ctaCategorySlug,
       categoryCtaConfig,
+      processed,
+      readingMinutes,
       isPreview: allowUnpublished && post.status !== 'published',
     } satisfies PostPageResponseDto;
   }

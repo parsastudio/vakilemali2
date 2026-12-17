@@ -1,7 +1,7 @@
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:response', async (response, { event }) => {
     const targetKey = event.context.isrTargetKey;
-    if (!targetKey || !isIsrEnabledForRuntime()) {
+    if (!targetKey || event.context.isrSkipSave || !isIsrEnabledForRuntime()) {
       return;
     }
 

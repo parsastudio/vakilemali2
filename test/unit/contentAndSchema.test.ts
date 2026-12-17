@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   estimateReadingTimeMinutes,
-  normalizeWordPressHtml,
-  processArticleHtml,
   stripHtmlToText,
 } from '~/core/htmlProcessor';
+import {
+  normalizeWordPressHtml,
+  processArticleHtml,
+} from '#server/utils/htmlProcessor';
 import { sanitizeArticleHtml } from '#server/utils/htmlSanitizer';
 import {
   buildBlogPostingJsonLd,
@@ -89,6 +91,9 @@ describe('core/htmlProcessor', () => {
 
   it('extracts plain text and estimates reading time cleanly', () => {
     expect(stripHtmlToText('<p>سلام <strong>دنیا</strong></p>', 50)).toBe('سلام دنیا');
+    expect(
+      stripHtmlToText('<script>evil()</script><p>یک&nbsp;&amp;&nbsp;دو</p><p>سه</p>', 50),
+    ).toBe('یک & دو سه');
     expect(estimateReadingTimeMinutes('<p>متن کوتاه</p>')).toBe(1);
     expect(estimateReadingTimeMinutes(`<p>${'کلمه '.repeat(400)}</p>`)).toBe(3);
   });

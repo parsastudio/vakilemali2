@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
+import { isBot } from 'isbot';
 import type { z } from 'zod';
-import { isKnownBotUserAgent } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { normalizeText } from '~/core/normalize';
 import type {
@@ -16,6 +16,12 @@ import type {
 
 const VISITED_COOKIE = 'visited_targets';
 const MAX_COOKIE_KEYS = 80;
+
+export function isKnownBotUserAgent(userAgent: string | null | undefined): boolean {
+  const ua = (userAgent ?? '').trim();
+  if (!ua) return true;
+  return isBot(ua);
+}
 
 interface VisitedCookiePayload {
   date: string;

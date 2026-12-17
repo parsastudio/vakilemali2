@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   detectImageFormatFromBuffer,
   getImageMimeTypeForPath,
+  normalizeMediaRefPath,
   resolveSafeSubpath,
 } from '#server/utils/media';
 
@@ -101,6 +102,14 @@ describe('server/utils/media magic bytes', () => {
 
     expect(getImageMimeTypeForPath('2026/11/photo.webp')).toBe('image/webp');
     expect(getImageMimeTypeForPath('evil.svg')).toBeNull();
+
+    expect(normalizeMediaRefPath('/uploads/2026/11/photo.webp')).toBe('2026/11/photo.webp');
+    expect(normalizeMediaRefPath('https://vakilemali.com/uploads/2026/11/photo.webp?v=1')).toBe(
+      '2026/11/photo.webp',
+    );
+    expect(normalizeMediaRefPath('/wp-content/uploads/2024/05/%D8%AA%D8%B3%D8%AA.webp')).toBe(
+      '2024/05/تست.webp',
+    );
 
     expect(
       MediaFileDtoSchema.safeParse({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCanonicalUrl, resolveTrailingSlashRedirect } from '~/core/routeUtils';
+import { ArchivePostsDtoSchema } from '~/domain/post';
 import { classifyPublicPageForIsr, hashCacheSegment } from '#server/utils/isrKeys';
 
 describe('server/utils/isrKeys', () => {
@@ -58,5 +59,13 @@ describe('server/utils/isrKeys', () => {
         utm_source: undefined,
       }),
     ).toBe('https://vakilemali.com/articles?category=amlak&page=2');
+
+    expect(
+      ArchivePostsDtoSchema.safeParse({
+        posts: [],
+        pagination: { page: 1, limit: 24, total: 0, totalPages: 0 },
+        categoryNotFound: true,
+      }).success,
+    ).toBe(true);
   });
 });

@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { MediaDeleteInputSchema } from '~/domain/media';
 
 export default defineEventHandler(async (event) => {
@@ -9,20 +8,16 @@ export default defineEventHandler(async (event) => {
     MediaDeleteInputSchema,
     'مسیر فایل نامعتبر است.',
   );
-  const targetUrl = `/uploads/${relativePath}`;
 
   if (!force) {
-    const db = getDb();
-    const [inUsePost] = await db
-      .select({ id: schema.posts.id, title: schema.posts.title })
-      .from(schema.posts)
-      .where(eq(schema.posts.thumbnail, targetUrl))
-      .limit(1);
+    const inUsePost = await findPostUsingMedia(relativePath);
 
     if (inUsePost) {
+      const locationLabel =
+        inUsePost.usedIn === 'thumbnail' ? 'به عنوان تصویر شاخص' : 'در متن';
       throw createError({
         statusCode: 409,
-        message: `این تصویر به عنوان تصویر شاخص در نوشته «${inUsePost.title}» استفاده شده است.`,
+        message: `این تصویر ${locationLabel} در نوشته «${inUsePost.title}» استفاده شده است.`,
       });
     }
   }

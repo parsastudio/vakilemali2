@@ -23,6 +23,22 @@ export const PostSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(40).default(20),
 });
 
+export const TocItemSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  level: z.union([z.literal(2), z.literal(3)]),
+});
+export type TocItem = z.infer<typeof TocItemSchema>;
+
+export const ProcessedArticleHtmlSchema = z.object({
+  html: z.string(),
+  htmlBeforeInline: z.string(),
+  htmlAfterInline: z.string(),
+  hasInlineSplit: z.boolean(),
+  toc: z.array(TocItemSchema),
+});
+export type ProcessedArticleHtml = z.infer<typeof ProcessedArticleHtmlSchema>;
+
 export const PostCardDtoSchema = z.object({
   id: z.number().int().positive(),
   title: z.string(),
@@ -68,6 +84,7 @@ export type HomePostsDto = z.infer<typeof HomePostsDtoSchema>;
 export const ArchivePostsDtoSchema = z.object({
   posts: z.array(PostCardDtoSchema),
   pagination: PaginationMetaSchema,
+  categoryNotFound: z.boolean().optional(),
 });
 export type ArchivePostsDto = z.infer<typeof ArchivePostsDtoSchema>;
 
@@ -78,6 +95,8 @@ export const PostPageResponseDtoSchema = z.object({
   relatedPosts: z.array(PostCardDtoSchema),
   ctaCategorySlug: z.string().nullable().default(null),
   categoryCtaConfig: CtaConfigSchema.nullable().default(null),
+  processed: ProcessedArticleHtmlSchema.nullable().default(null),
+  readingMinutes: z.number().int().positive().default(1),
   isPreview: z.boolean().optional(),
 });
 export type PostPageResponseDto = z.infer<typeof PostPageResponseDtoSchema>;

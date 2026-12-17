@@ -4,7 +4,6 @@ import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-n
 import { LEGAL_SERVICES, resolveArticleCtaCopy } from '~/core/ctaContent';
 import {
   estimateReadingTimeMinutes,
-  processArticleHtml,
   stripHtmlToText,
 } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
@@ -13,7 +12,7 @@ import { parseVideoEmbedDescriptor } from '~/core/videoEmbed';
 import type { CtaPlacement } from '~/domain/analytics';
 import type { CommentListResponseDto } from '~/domain/comment';
 import type { ContactSubject } from '~/domain/contact';
-import type { PostPageResponseDto } from '~/domain/post';
+import type { PostPageResponseDto, ProcessedArticleHtml } from '~/domain/post';
 
 const config = useRuntimeConfig();
 const route = useRoute();
@@ -73,8 +72,19 @@ const defaultContactSubject = computed<ContactSubject>(() => {
   const matched = LEGAL_SERVICES.find((s) => s.slug === resolvedCtaCategorySlug.value);
   return matched?.contactSubject ?? 'other';
 });
-const processed = computed(() => processArticleHtml(post.value?.content));
-const readingMinutes = computed(() => estimateReadingTimeMinutes(post.value?.content));
+const processed = computed<ProcessedArticleHtml>(
+  () =>
+    data.value?.processed ?? {
+      html: post.value?.content ?? '',
+      htmlBeforeInline: post.value?.content ?? '',
+      htmlAfterInline: '',
+      hasInlineSplit: false,
+      toc: [],
+    },
+);
+const readingMinutes = computed(
+  () => data.value?.readingMinutes ?? estimateReadingTimeMinutes(post.value?.content),
+);
 const hasValidVideoEmbed = computed(
   () => parseVideoEmbedDescriptor(post.value?.videoLink) !== null,
 );

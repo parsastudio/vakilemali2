@@ -1,4 +1,3 @@
-import { isBot } from 'isbot';
 import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
 import type {
   AnalyticsDevice,
@@ -95,12 +94,6 @@ export function classifySourceChannel(
 export function detectDeviceType(userAgent: string | null | undefined): AnalyticsDevice {
   if (!userAgent) return 'desktop';
   return MOBILE_UA_PATTERN.test(userAgent) ? 'mobile' : 'desktop';
-}
-
-export function isKnownBotUserAgent(userAgent: string | null | undefined): boolean {
-  const ua = (userAgent ?? '').trim();
-  if (!ua) return true;
-  return isBot(ua);
 }
 
 export function isQualifyingEngagedRead(

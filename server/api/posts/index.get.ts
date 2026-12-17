@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
         return {
           posts: [],
           pagination: { page, limit, total: 0, totalPages: 0 },
+          categoryNotFound: true,
         };
       }
       termFilterId = matchedTerm.id;
@@ -79,5 +80,21 @@ export default defineEventHandler(async (event) => {
   }
 
   const archiveKey = `data:articles:${buildArticlesArchiveQueryHash({ page, limit, sort, category })}`;
-  return getTimelessCached(archiveKey, computeArchive);
+  const storage = useStorage('isr');
+  const cached = await storage.getItem<ArchivePostsDto>(archiveKey);
+  if (cached !== null && cached !== undefined) {
+    return cached;
+  }
+
+  const fresh = await computeArchive();
+  const isOutOfRangePage =
+    fresh.pagination.totalPages > 0 && page > fresh.pagination.totalPages;
+
+  if (fresh.categoryNotFound || isOutOfRangePage) {
+    setResponseHeader(event, 'Cache-Control', 'no-store');
+    return fresh;
+  }
+
+  await storage.setItem(archiveKey, fresh as object);
+  return fresh;
 });
