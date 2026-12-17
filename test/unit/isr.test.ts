@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildCanonicalUrl, resolveTrailingSlashRedirect } from '~/core/routeUtils';
+import {
+  buildCanonicalUrl,
+  isReservedPostSlug,
+  isSafeRedirectUrl,
+  isSelfRedirectTarget,
+  isValidSingleSegmentSlug,
+  resolveTrailingSlashRedirect,
+} from '~/core/routeUtils';
 import { ArchivePostsDtoSchema } from '~/domain/post';
 import { classifyPublicPageForIsr, hashCacheSegment } from '#server/utils/isrKeys';
 
@@ -67,5 +74,12 @@ describe('server/utils/isrKeys', () => {
         categoryNotFound: true,
       }).success,
     ).toBe(true);
+
+    expect(isValidSingleSegmentSlug('چک-برگشتی')).toBe(true);
+    expect(isValidSingleSegmentSlug('articles/check')).toBe(false);
+    expect(isReservedPostSlug('About-Us')).toBe(true);
+    expect(isSafeRedirectUrl('//evil.com')).toBe(false);
+    expect(isSafeRedirectUrl('https://vakilemali.com/articles')).toBe(true);
+    expect(isSelfRedirectTarget('check-bounce', '/check-bounce/')).toBe(true);
   });
 });

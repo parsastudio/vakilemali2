@@ -1,5 +1,5 @@
-import { eq } from 'drizzle-orm';
-import { wouldCreateTermCycle } from '~/core/treeBuilder';
+import { eq, inArray } from 'drizzle-orm';
+import { collectDescendantIds, wouldCreateTermCycle } from '~/core/treeBuilder';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -39,11 +39,12 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const affectedTermIds = Array.from(collectDescendantIds(allTerms, [termId]));
   const connectedPosts = await db
-    .select({ slug: schema.posts.slug })
+    .selectDistinct({ slug: schema.posts.slug })
     .from(schema.posts)
     .innerJoin(schema.postTerms, eq(schema.posts.id, schema.postTerms.postId))
-    .where(eq(schema.postTerms.termId, termId));
+    .where(inArray(schema.postTerms.termId, affectedTermIds));
 
   await db
     .update(schema.terms)

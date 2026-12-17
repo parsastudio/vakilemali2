@@ -6,7 +6,12 @@ import {
   ReplyCommentInputSchema,
 } from '~/domain/commentAdmin';
 import { AdminInquiriesQuerySchema, AdminInquiriesSummaryDtoSchema } from '~/domain/contactAdmin';
-import { AdminPostListItemDtoSchema, AdminPostsQuerySchema } from '~/domain/postAdmin';
+import {
+  AdminPostListItemDtoSchema,
+  AdminPostsQuerySchema,
+  QuickEditPostInputSchema,
+  UpsertPostInputSchema,
+} from '~/domain/postAdmin';
 import { UpsertTermInputSchema } from '~/domain/termAdmin';
 
 describe('core/shiftSelect', () => {
@@ -55,6 +60,46 @@ describe('domain/commentAdmin & termAdmin', () => {
       parentId: null,
     });
     expect(term.parentId).toBeNull();
+    expect(
+      UpsertTermInputSchema.safeParse({
+        name: 'تست',
+        slug: 'bad/slug',
+        parentId: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects reserved/invalid post slugs, self-redirects, and unsafe redirect URLs', () => {
+    const basePost = {
+      title: 'مقاله نمونه',
+      slug: 'sample-post',
+      content: '<p>محتوای کامل</p>',
+      status: 'published' as const,
+    };
+
+    expect(UpsertPostInputSchema.safeParse({ ...basePost, slug: 'contact' }).success).toBe(false);
+    expect(UpsertPostInputSchema.safeParse({ ...basePost, slug: 'a/b' }).success).toBe(false);
+    expect(
+      QuickEditPostInputSchema.safeParse({
+        title: 'عنوان',
+        slug: 'articles',
+        status: 'published',
+        categoryIds: [],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      UpsertPostInputSchema.safeParse({ ...basePost, redirectUrl: '/sample-post' }).success,
+    ).toBe(false);
+    expect(
+      UpsertPostInputSchema.safeParse({ ...basePost, redirectUrl: '//evil.com' }).success,
+    ).toBe(false);
+    expect(
+      UpsertPostInputSchema.safeParse({ ...basePost, redirectUrl: 'javascript:alert(1)' }).success,
+    ).toBe(false);
+    expect(
+      UpsertPostInputSchema.safeParse({ ...basePost, redirectUrl: '/other-post' }).success,
+    ).toBe(true);
   });
 
   it('validates admin post filters and inquiry CRM schemas', () => {

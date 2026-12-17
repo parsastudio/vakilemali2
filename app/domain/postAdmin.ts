@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import {
+  isReservedPostSlug,
+  isSafeRedirectUrl,
+  isSelfRedirectTarget,
+  isValidSingleSegmentSlug,
+} from '~/core/routeUtils';
+import {
   normalizedInputSchema,
   normalizedTextSchema,
   NullablePositiveIdSchema,
@@ -79,24 +85,41 @@ export const AdminPostDetailDtoSchema = z.object({
 });
 export type AdminPostDetailDto = z.infer<typeof AdminPostDetailDtoSchema>;
 
-export const UpsertPostInputSchema = z.object({
-  title: normalizedTextSchema(z.string().min(1, 'عنوان نوشته الزامی است.').max(400)),
-  slug: normalizedInputSchema(z.string().min(1, 'نامک (Slug) الزامی است.').max(255)),
-  content: z.string().min(1, 'محتوای اصلی نوشته نمی‌تواند خالی باشد.'),
-  excerpt: optionalTrimmedSchema(160, 'خلاصه سئو نباید بیشتر از ۱۶۰ کاراکتر باشد.', true),
-  thumbnail: optionalTrimmedSchema(500),
-  status: AdminPostStatusSchema,
-  videoLink: optionalTrimmedSchema(),
-  redirectUrl: optionalTrimmedSchema(500),
-  categoryIds: z.array(z.coerce.number().int().positive()).default([]),
-  ctaMode: CtaModeSchema,
-  ctaOverride: NullableCtaConfigSchema.default(null),
-});
+const postSlugFieldSchema = normalizedInputSchema(
+  z
+    .string()
+    .min(1, 'نامک (Slug) الزامی است.')
+    .max(255)
+    .refine(isValidSingleSegmentSlug, 'نامک نباید شامل فاصله، اسلش (/) یا کاراکترهای غیرمجاز باشد.')
+    .refine((val) => !isReservedPostSlug(val), 'این نامک با مسیرهای اصلی سایت تداخل دارد و قابل استفاده نیست.'),
+);
+
+export const UpsertPostInputSchema = z
+  .object({
+    title: normalizedTextSchema(z.string().min(1, 'عنوان نوشته الزامی است.').max(400)),
+    slug: postSlugFieldSchema,
+    content: z.string().min(1, 'محتوای اصلی نوشته نمی‌تواند خالی باشد.'),
+    excerpt: optionalTrimmedSchema(160, 'خلاصه سئو نباید بیشتر از ۱۶۰ کاراکتر باشد.', true),
+    thumbnail: optionalTrimmedSchema(500),
+    status: AdminPostStatusSchema,
+    videoLink: optionalTrimmedSchema(),
+    redirectUrl: optionalTrimmedSchema(500).refine(
+      (val) => val === null || isSafeRedirectUrl(val),
+      'نشانی ریدارکت نامعتبر یا غیرایمن است.',
+    ),
+    categoryIds: z.array(z.coerce.number().int().positive()).default([]),
+    ctaMode: CtaModeSchema,
+    ctaOverride: NullableCtaConfigSchema.default(null),
+  })
+  .refine((data) => !isSelfRedirectTarget(data.slug, data.redirectUrl), {
+    message: 'نشانی ریدارکت نمی‌تواند به خود همین نوشته اشاره کند.',
+    path: ['redirectUrl'],
+  });
 export type UpsertPostInput = z.infer<typeof UpsertPostInputSchema>;
 
 export const QuickEditPostInputSchema = z.object({
   title: normalizedTextSchema(z.string().min(1, 'عنوان الزامی است.').max(400)),
-  slug: normalizedInputSchema(z.string().min(1, 'نامک الزامی است.').max(255)),
+  slug: postSlugFieldSchema,
   status: AdminPostStatusSchema,
   categoryIds: z.array(z.coerce.number().int().positive()).default([]),
 });

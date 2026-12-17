@@ -17,6 +17,7 @@ import {
   buildAdminCommentTree,
   buildCommentTree,
   buildTermTree,
+  collectDescendantIds,
   flattenAdminCommentTreeIds,
   wouldCreateTermCycle,
 } from '~/core/treeBuilder';
@@ -171,6 +172,17 @@ describe('core/treeBuilder', () => {
     ]);
 
     expect(flattenAdminCommentTreeIds(adminTree)).toEqual([20, 10, 100]);
+
+    const descendants = collectDescendantIds(
+      [
+        { id: 1, parentId: null },
+        { id: 2, parentId: 1 },
+        { id: 3, parentId: 2 },
+        { id: 4, parentId: null },
+      ],
+      [1],
+    );
+    expect(Array.from(descendants).sort((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 });
 

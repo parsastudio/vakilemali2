@@ -128,3 +128,40 @@ export function wouldCreateTermCycle(
 
   return false;
 }
+
+export function collectDescendantIds<
+  T extends { id: number; parentId: number | null },
+>(items: readonly T[], rootIds: readonly number[]): Set<number> {
+  const childrenByParent = new Map<number, number[]>();
+  for (const item of items) {
+    if (item.parentId !== null) {
+      const bucket = childrenByParent.get(item.parentId);
+      if (bucket) {
+        bucket.push(item.id);
+      } else {
+        childrenByParent.set(item.parentId, [item.id]);
+      }
+    }
+  }
+
+  const collected = new Set<number>();
+  const stack = [...rootIds];
+
+  while (stack.length > 0) {
+    const currentId = stack.pop();
+    if (currentId === undefined || collected.has(currentId)) {
+      continue;
+    }
+    collected.add(currentId);
+    const children = childrenByParent.get(currentId);
+    if (children) {
+      for (const childId of children) {
+        if (!collected.has(childId)) {
+          stack.push(childId);
+        }
+      }
+    }
+  }
+
+  return collected;
+}

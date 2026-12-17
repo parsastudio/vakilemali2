@@ -108,11 +108,13 @@ export async function ensureUniqueEntitySlug(
 
 export function normalizeRedirectTarget(rawTarget: string): string {
   const trimmed = rawTarget.trim();
-  if (
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('/')
-  ) {
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('//')) {
+    return `/${trimmed.replace(/^\/+/, '')}`;
+  }
+  if (trimmed.startsWith('/')) {
     return trimmed;
   }
   return `/${trimmed}`;

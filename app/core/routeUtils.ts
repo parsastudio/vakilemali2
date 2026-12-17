@@ -79,3 +79,66 @@ export function resolveTrailingSlashRedirect(
 
   return `${encodeURI(trimmedDecoded)}${search}`;
 }
+
+export const RESERVED_POST_SLUGS = new Set([
+  'about-us',
+  'contact',
+  'articles',
+  'login',
+  'admin',
+  'api',
+  'uploads',
+  'p',
+  'sitemap.xml',
+  'robots.txt',
+  'favicon.ico',
+  '_nuxt',
+  '__nuxt',
+]);
+
+export function isValidSingleSegmentSlug(rawSlug: string): boolean {
+  const trimmed = rawSlug.trim();
+  if (!trimmed || trimmed === '.' || trimmed === '..') {
+    return false;
+  }
+  return !/[/\\\s?#\u0000-\u001F]/.test(trimmed);
+}
+
+export function isReservedPostSlug(rawSlug: string): boolean {
+  return RESERVED_POST_SLUGS.has(rawSlug.trim().toLowerCase());
+}
+
+export function isSafeRedirectUrl(rawTarget: string): boolean {
+  const trimmed = rawTarget.trim();
+  if (!trimmed || /[\r\n\u0000]/.test(trimmed) || trimmed.startsWith('//')) {
+    return false;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  return !/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmed);
+}
+
+export function isSelfRedirectTarget(
+  postSlug: string,
+  redirectUrl: string | null | undefined,
+): boolean {
+  if (!redirectUrl) return false;
+  const cleanSlug = safeDecodeUriComponent(postSlug).replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!cleanSlug) return false;
+
+  const trimmed = redirectUrl.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return false;
+  }
+
+  const cleanTarget = safeDecodeUriComponent(trimmed.split('#')[0]?.split('?')[0] ?? '')
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase();
+  return cleanTarget === cleanSlug;
+}

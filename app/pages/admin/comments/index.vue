@@ -8,7 +8,11 @@ import {
   X,
 } from 'lucide-vue-next';
 import type { CommentReplyModalSubmitPayload } from '~/components/admin/CommentReplyModal.vue';
-import { buildAdminCommentTree, flattenAdminCommentTreeIds } from '~/core/treeBuilder';
+import {
+  buildAdminCommentTree,
+  collectDescendantIds,
+  flattenAdminCommentTreeIds,
+} from '~/core/treeBuilder';
 import type {
   AdminCommentItemDto,
   AdminCommentsResponseDto,
@@ -154,16 +158,18 @@ async function runBulkAction(
   const previousSnapshot = data.value ? cloneCommentsSnapshot(data.value) : null;
 
   if (data.value) {
-    const affected = data.value.comments.filter((c) => targetIds.has(c.id));
     if (action === 'delete') {
+      const cascadeIds = collectDescendantIds(data.value.comments, ids);
+      const affected = data.value.comments.filter((c) => cascadeIds.has(c.id));
       for (const item of affected) {
         adjustSummaryCount(data.value.summary, item.status, -1);
         if (data.value.summary) {
           data.value.summary.all = Math.max(0, data.value.summary.all - 1);
         }
       }
-      data.value.comments = data.value.comments.filter((c) => !targetIds.has(c.id));
+      data.value.comments = data.value.comments.filter((c) => !cascadeIds.has(c.id));
     } else {
+      const affected = data.value.comments.filter((c) => targetIds.has(c.id));
       for (const item of affected) {
         if (item.status !== action) {
           adjustSummaryCount(data.value.summary, item.status, -1);
@@ -199,29 +205,35 @@ async function runBulkAction(
 function handleSingleDelete(commentId: number): void {
   if (!data.value || pendingDeletes.has(commentId)) return;
 
-  const index = data.value.comments.findIndex((c) => c.id === commentId);
-  if (index === -1) return;
+  const cascadeIds = collectDescendantIds(data.value.comments, [commentId]);
+  const removedEntries = data.value.comments
+    .map((comment, idx) => ({ comment, idx }))
+    .filter((entry) => cascadeIds.has(entry.comment.id));
 
-  const removedComment = data.value.comments[index];
-  if (!removedComment) return;
+  if (removedEntries.length === 0) return;
 
-  const restoreRemovedComment = (): void => {
-    if (!data.value || data.value.comments.some((c) => c.id === commentId)) return;
-    const restoreIdx = Math.min(index, data.value.comments.length);
-    data.value.comments.splice(restoreIdx, 0, removedComment);
-    adjustSummaryCount(data.value.summary, removedComment.status, 1);
-    if (data.value.summary) {
-      data.value.summary.all += 1;
+  const restoreRemovedComments = (): void => {
+    if (!data.value) return;
+    for (const { comment, idx } of removedEntries) {
+      if (data.value.comments.some((c) => c.id === comment.id)) continue;
+      const restoreIdx = Math.min(idx, data.value.comments.length);
+      data.value.comments.splice(restoreIdx, 0, comment);
+      adjustSummaryCount(data.value.summary, comment.status, 1);
+      if (data.value.summary) {
+        data.value.summary.all += 1;
+      }
     }
   };
 
-  data.value.comments.splice(index, 1);
-  adjustSummaryCount(data.value.summary, removedComment.status, -1);
-  if (data.value.summary) {
-    data.value.summary.all = Math.max(0, data.value.summary.all - 1);
-  }
-  if (shiftSelect.isSelected(commentId)) {
-    shiftSelect.handleSelect(commentId, false);
+  data.value.comments = data.value.comments.filter((c) => !cascadeIds.has(c.id));
+  for (const { comment } of removedEntries) {
+    adjustSummaryCount(data.value.summary, comment.status, -1);
+    if (data.value.summary) {
+      data.value.summary.all = Math.max(0, data.value.summary.all - 1);
+    }
+    if (shiftSelect.isSelected(comment.id)) {
+      shiftSelect.handleSelect(comment.id, false);
+    }
   }
 
   const commit = async (): Promise<void> => {
@@ -233,7 +245,7 @@ function handleSingleDelete(commentId: number): void {
       });
       void badges.refresh();
     } catch (err: unknown) {
-      restoreRemovedComment();
+      restoreRemovedComments();
       toast.error(extractApiErrorMessage(err, 'خطا در حذف دیدگاه.'));
     }
   };
@@ -244,19 +256,24 @@ function handleSingleDelete(commentId: number): void {
 
   pendingDeletes.set(commentId, { timer, commit });
 
-  toast.success('دیدگاه حذف شد.', {
-    durationMs: 4500,
-    action: {
-      label: 'بازگردانی',
-      onClick: () => {
-        const entry = pendingDeletes.get(commentId);
-        if (!entry) return;
-        clearTimeout(entry.timer);
-        pendingDeletes.delete(commentId);
-        restoreRemovedComment();
+  toast.success(
+    removedEntries.length > 1
+      ? 'دیدگاه به همراه پاسخ‌های زیرمجموعه حذف شد.'
+      : 'دیدگاه حذف شد.',
+    {
+      durationMs: 4500,
+      action: {
+        label: 'بازگردانی',
+        onClick: () => {
+          const entry = pendingDeletes.get(commentId);
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          pendingDeletes.delete(commentId);
+          restoreRemovedComments();
+        },
       },
     },
-  });
+  );
 }
 
 function flushPendingDeletesWithKeepalive(): void {
@@ -277,7 +294,12 @@ function flushPendingDeletesWithKeepalive(): void {
   }
 }
 
+onMounted(() => {
+  window.addEventListener('pagehide', flushPendingDeletesWithKeepalive);
+});
+
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', flushPendingDeletesWithKeepalive);
   flushPendingDeletesWithKeepalive();
 });
 
