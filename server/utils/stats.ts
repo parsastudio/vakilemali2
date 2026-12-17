@@ -27,6 +27,34 @@ function buildTrafficBreakdownSelect<
 }
 
 export async function queryTrafficSummaryTotals(
+  source: 'postViews',
+  startDate: string,
+  endDate: string,
+): Promise<
+  | {
+      totalViews: number;
+      engagedReads: number;
+      totalEngagedSeconds: number;
+      google: number;
+      social: number;
+      mobile: number;
+    }
+  | undefined
+>;
+export async function queryTrafficSummaryTotals(
+  source: 'pageViews',
+  startDate: string,
+  endDate: string,
+): Promise<
+  | {
+      totalViews: number;
+      google: number;
+      social: number;
+      mobile: number;
+    }
+  | undefined
+>;
+export async function queryTrafficSummaryTotals(
   source: 'postViews' | 'pageViews',
   startDate: string,
   endDate: string,

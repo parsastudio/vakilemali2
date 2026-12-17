@@ -50,6 +50,8 @@ export default defineEventHandler(async (event) => {
         relatedPosts: [],
         ctaCategorySlug: null,
         categoryCtaConfig: null,
+        processed: null,
+        readingMinutes: 1,
       } satisfies PostPageResponseDto;
     }
 

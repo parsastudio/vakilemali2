@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { AppDatabase } from '#server/db';
 import { collectDescendantIds } from '~/core/treeBuilder';
-import { postTerms, posts, terms } from '../db/schema';
+import { postTerms, posts } from '../db/schema';
 
 export function publishedMainPostWhere(): SQL {
   return and(

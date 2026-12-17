@@ -113,12 +113,21 @@ const RESERVED_POST_SLUGS = new Set([
   '__nuxt',
 ]);
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) <= 0x1f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isValidSingleSegmentSlug(rawSlug: string): boolean {
   const trimmed = rawSlug.trim();
   if (!trimmed || trimmed === '.' || trimmed === '..') {
     return false;
   }
-  return !/[/\\\s?#\u0000-\u001F]/.test(trimmed);
+  return !/[/\\\s?#]/.test(trimmed) && !hasAsciiControlChar(trimmed);
 }
 
 export function isReservedPostSlug(rawSlug: string): boolean {
@@ -127,7 +136,7 @@ export function isReservedPostSlug(rawSlug: string): boolean {
 
 export function isSafeRedirectUrl(rawTarget: string): boolean {
   const trimmed = rawTarget.trim();
-  if (!trimmed || /[\r\n\u0000]/.test(trimmed) || trimmed.startsWith('//')) {
+  if (!trimmed || trimmed.includes('\0') || /[\r\n]/.test(trimmed) || trimmed.startsWith('//')) {
     return false;
   }
   if (/^https?:\/\//i.test(trimmed)) {

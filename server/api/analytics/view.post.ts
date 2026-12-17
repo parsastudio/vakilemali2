@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type Column } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { TrackViewInputSchema } from '~/domain/analytics';
 
@@ -39,12 +39,12 @@ export default defineEventHandler(async (event) => {
 
   function buildTrafficConflictUpdate<
     TTable extends {
-      viewCount: typeof schema.postViews.viewCount;
-      googleViews: typeof schema.postViews.googleViews;
-      socialViews: typeof schema.postViews.socialViews;
-      directViews: typeof schema.postViews.directViews;
-      mobileViews: typeof schema.postViews.mobileViews;
-      desktopViews: typeof schema.postViews.desktopViews;
+      viewCount: Column;
+      googleViews: Column;
+      socialViews: Column;
+      directViews: Column;
+      mobileViews: Column;
+      desktopViews: Column;
     },
   >(table: TTable) {
     return {
