@@ -3,12 +3,12 @@ export function useAdminMutation() {
   const { adminRequest } = useAdminApi();
   const isMutating = ref(false);
 
-  async function run<T extends { message?: string }>(
+  async function run<T extends object>(
     request: () => Promise<T>,
     options: {
       fallbackError: string;
       successMessage?: string;
-      onSuccess?: (result: T) => void | Promise<void>;
+      onSuccess?: (result: T) => unknown;
       onError?: (err: unknown) => void;
     },
   ): Promise<T | null> {
@@ -16,7 +16,9 @@ export function useAdminMutation() {
     isMutating.value = true;
     try {
       const result = await request();
-      const msg = options.successMessage ?? result.message;
+      const resultMessage =
+        'message' in result && typeof result.message === 'string' ? result.message : undefined;
+      const msg = options.successMessage ?? resultMessage;
       if (msg) {
         toast.success(msg);
       }

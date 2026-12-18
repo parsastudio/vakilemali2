@@ -315,7 +315,7 @@ export function useAnalytics() {
       const elements =
         articleElementsRef.value?.path === route.path ? articleElementsRef.value : null;
       const articleEl = elements?.articleEl;
-      let pct = 0;
+      let pct: number;
 
       if (articleEl) {
         const rect = articleEl.getBoundingClientRect();
