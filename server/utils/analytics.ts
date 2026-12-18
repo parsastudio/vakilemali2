@@ -5,6 +5,8 @@ import { isBot } from 'isbot';
 import type { z } from 'zod';
 import { getTehranDateKey } from '~/core/date';
 import { normalizeText } from '~/core/normalize';
+import type { RateLimitRecord } from '~/core/rateLimit';
+import { shiftTehranDateKey } from '~/core/statsUtils';
 import type {
   AnalyticsDevice,
   AnalyticsSource,
@@ -73,12 +75,26 @@ async function isTrackablePublicVisitor(event: H3Event): Promise<boolean> {
   return !isKnownBotUserAgent(userAgent);
 }
 
+export interface AnalyticsRateLimitPolicy {
+  scope: string;
+  maxAttempts: number;
+  windowSeconds: number;
+}
+
 export async function preparePublicAnalyticsPayload<TSchema extends z.ZodTypeAny>(
   event: H3Event,
   schema: TSchema,
+  options?: { rateLimit?: AnalyticsRateLimitPolicy },
 ): Promise<{ ok: true; data: z.infer<TSchema> } | { ok: false; response: { recorded: false } }> {
   if (!(await isTrackablePublicVisitor(event))) {
     return { ok: false, response: { recorded: false } };
+  }
+
+  if (options?.rateLimit) {
+    await enforceRateLimit(event, {
+      ...options.rateLimit,
+      identifier: 'global',
+    });
   }
 
   const rawBody = await parseAnalyticsBody(event);
@@ -300,6 +316,7 @@ export async function handlePostAttributedAnalyticsEvent<
   event: H3Event,
   inputSchema: z.ZodType<TOutput, z.ZodTypeDef, TInput>,
   options: {
+    rateLimit?: AnalyticsRateLimitPolicy;
     buildDedupKey: (
       data: TOutput,
       tehranToday: string,
@@ -312,7 +329,9 @@ export async function handlePostAttributedAnalyticsEvent<
     ) => Promise<void>;
   },
 ): Promise<{ recorded: boolean }> {
-  const prepared = await preparePublicAnalyticsPayload(event, inputSchema);
+  const prepared = await preparePublicAnalyticsPayload(event, inputSchema, {
+    rateLimit: options.rateLimit,
+  });
   if (!prepared.ok) {
     return prepared.response;
   }
@@ -375,4 +394,51 @@ export async function recordSearchQueryLog(
         lastResultCount: resultCount,
       },
     });
+}
+
+const DAILY_ANALYTICS_KEY_PREFIXES = [
+  'analytics:view:',
+  'analytics:engage:',
+  'analytics:cta-intent:',
+  'analytics:search:',
+] as const;
+
+export async function sweepExpiredAnalyticsCache(now: Date = new Date()): Promise<number> {
+  const storage = useStorage('cache');
+  const keys = await storage.getKeys();
+  if (keys.length === 0) return 0;
+
+  const yesterdayTehran = shiftTehranDateKey(getTehranDateKey(now), -1);
+  const nowMs = now.getTime();
+  let removed = 0;
+
+  for (const key of keys) {
+    if (DAILY_ANALYTICS_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      const dateSegment = key.split(':')[2] ?? '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateSegment) && dateSegment < yesterdayTehran) {
+        await storage.removeItem(key);
+        removed += 1;
+      }
+      continue;
+    }
+
+    if (key.startsWith('analytics:cta:')) {
+      const ts = await storage.getItem<number>(key);
+      if (typeof ts !== 'number' || nowMs - ts > 120_000) {
+        await storage.removeItem(key);
+        removed += 1;
+      }
+      continue;
+    }
+
+    if (key.startsWith('ratelimit:')) {
+      const record = await storage.getItem<RateLimitRecord>(key);
+      if (!record || nowMs >= record.resetAt) {
+        await storage.removeItem(key);
+        removed += 1;
+      }
+    }
+  }
+
+  return removed;
 }

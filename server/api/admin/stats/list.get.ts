@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import {
   buildStaticPageBreakdown,
   mergeDailyTrafficTrends,
@@ -76,23 +76,56 @@ export default defineEventHandler(async (event) => {
 
   const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.count]));
   const intentMap = new Map(intentPerPostRows.map((i) => [i.targetPostId, i.count]));
+  const seenPostIds = new Set(postRows.map((p) => p.id));
+  const attributedOnlyIds = Array.from(
+    new Set([...conversionMap.keys(), ...intentMap.keys()].filter((id) => !seenPostIds.has(id))),
+  );
 
-  const formattedPosts = postRows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    slug: row.slug,
-    periodViews: row.periodViews,
-    engagedReads: row.engagedReads,
-    article50Reads: row.article50Reads,
-    inlineImpressions: row.inlineImpressions,
-    bottomImpressions: row.bottomImpressions,
-    avgEngagedSeconds:
-      row.engagedReads > 0 ? Math.round(row.totalEngagedSeconds / row.engagedReads) : 0,
-    googleViews: row.googleViews,
-    socialViews: row.socialViews,
-    conversions: conversionMap.get(row.id) ?? 0,
-    intents: intentMap.get(row.id) ?? 0,
-  }));
+  const attributedOnlyMeta =
+    attributedOnlyIds.length > 0
+      ? await db
+          .select({
+            id: schema.posts.id,
+            title: schema.posts.title,
+            slug: schema.posts.slug,
+          })
+          .from(schema.posts)
+          .where(inArray(schema.posts.id, attributedOnlyIds))
+      : [];
+
+  const formattedPosts = [
+    ...postRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      periodViews: row.periodViews,
+      engagedReads: row.engagedReads,
+      article50Reads: row.article50Reads,
+      inlineImpressions: row.inlineImpressions,
+      bottomImpressions: row.bottomImpressions,
+      avgEngagedSeconds:
+        row.engagedReads > 0 ? Math.round(row.totalEngagedSeconds / row.engagedReads) : 0,
+      googleViews: row.googleViews,
+      socialViews: row.socialViews,
+      conversions: conversionMap.get(row.id) ?? 0,
+      intents: intentMap.get(row.id) ?? 0,
+    })),
+    ...attributedOnlyMeta.map((meta) => ({
+      id: meta.id,
+      title: meta.title,
+      slug: meta.slug,
+      periodViews: 0,
+      engagedReads: 0,
+      article50Reads: 0,
+      inlineImpressions: 0,
+      bottomImpressions: 0,
+      avgEngagedSeconds: 0,
+      googleViews: 0,
+      socialViews: 0,
+      conversions: conversionMap.get(meta.id) ?? 0,
+      intents: intentMap.get(meta.id) ?? 0,
+    })),
+  ];
 
   const totalPostViews = postTotalRow?.totalViews ?? 0;
   const totalPageViews = pageTotalRow?.totalViews ?? 0;

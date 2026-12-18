@@ -6,7 +6,9 @@ import {
   calculateCompletedPeriodDeltaPercent,
   calculateDeltaPercent,
   calculateRatePercent,
+  computePlacementFunnelStats,
   formatShortJalaliDayMonth,
+  mergeDailyTrafficTrends,
   resolveStatsDateRange,
   shiftTehranDateKey,
   summarizeMonthlyTrafficBreakdowns,
@@ -33,9 +35,56 @@ describe('core/statsUtils', () => {
     expect(yesterdayRange.startDate).toBe('2026-03-20');
     expect(yesterdayRange.endDate).toBe('2026-03-20');
 
+    const weekRange = resolveStatsDateRange('week', undefined, undefined, fixedNow);
+    expect(weekRange.startDate).toBe('2026-03-15');
+    expect(weekRange.endDate).toBe('2026-03-21');
+
+    const monthRange = resolveStatsDateRange('month', undefined, undefined, fixedNow);
+    expect(monthRange.startDate).toBe('2026-02-20');
+    expect(monthRange.endDate).toBe('2026-03-21');
+
     const customRange = resolveStatsDateRange('custom', '۱۴۰۵/۰۱/۱۰', '۱۴۰۵/۰۱/۰۱', fixedNow);
     expect(customRange.startDate).toBe('2026-03-21');
     expect(customRange.endDate).toBe('2026-03-30');
+
+    const longTrend = mergeDailyTrafficTrends(
+      [{ viewDate: '2026-03-21', views: 7 }],
+      [],
+      { startDateKey: '2022-01-01', endDateKey: '2026-03-21' },
+    );
+    expect(longTrend).toHaveLength(732);
+    expect(longTrend[longTrend.length - 1]).toMatchObject({ dateKey: '2026-03-21', views: 7 });
+  });
+
+  it('computes placement funnel metrics without mixing direct messenger clicks into funnel rate', () => {
+    const articleStat = computePlacementFunnelStats(
+      'article_cta',
+      { eitaa: 8, whatsapp: 2, phone: 1, contact_form: 1 },
+      { modal_open: 2, form_start: 2, phone_reveal: 2 },
+    );
+    expect(articleStat.directClicks).toBe(10);
+    expect(articleStat.conversions).toBe(12);
+    expect(articleStat.assistedConversions).toBe(2);
+    expect(articleStat.funnelRatePercent).toBe(50);
+
+    const contactStat = computePlacementFunnelStats(
+      'contact_page',
+      { eitaa: 4, phone: 3, contact_form: 2 },
+      { form_start: 4 },
+    );
+    expect(contactStat.assistedConversions).toBe(2);
+    expect(contactStat.funnelRatePercent).toBe(50);
+
+    const headerStat = computePlacementFunnelStats(
+      'header',
+      { eitaa: 3, whatsapp: 1 },
+      { modal_open: 8 },
+    );
+    expect(headerStat.assistedConversions).toBe(4);
+    expect(headerStat.funnelRatePercent).toBe(50);
+
+    const floatingStat = computePlacementFunnelStats('floating_cta', { eitaa: 5 }, {});
+    expect(floatingStat.funnelRatePercent).toBeNull();
   });
 
   it('aggregates post creation dates into sorted Jalali monthly buckets', () => {

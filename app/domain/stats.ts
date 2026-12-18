@@ -84,6 +84,9 @@ export const CtaIntentPlacementStatSchema = z.object({
   label: z.string(),
   intents: z.number().int().nonnegative(),
   conversions: z.number().int().nonnegative(),
+  directClicks: z.number().int().nonnegative().default(0),
+  assistedConversions: z.number().int().nonnegative().default(0),
+  funnelRatePercent: z.number().nullable().default(null),
 });
 
 export const SearchQueryStatItemSchema = z.object({

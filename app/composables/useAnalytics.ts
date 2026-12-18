@@ -88,6 +88,7 @@ function sendBeaconOrFetch(url: string, payload: Record<string, unknown>): void 
 
 export function useAnalytics() {
   const route = useRoute();
+  const { isAuthenticated } = useAuth();
   const activeArticle = useState<{
     path: string;
     postId: number;
@@ -194,7 +195,7 @@ export function useAnalytics() {
   }
 
   function trackCta(channel: CtaChannel, placement: CtaPlacement): void {
-    if (!import.meta.client) return;
+    if (!import.meta.client || isAuthenticated.value) return;
     const ctx = resolveCtaContext();
 
     sendBeaconOrFetch('/api/analytics/cta', {
@@ -211,7 +212,7 @@ export function useAnalytics() {
   }
 
   function trackCtaIntent(action: CtaIntentAction, placement: CtaPlacement): void {
-    if (!import.meta.client) return;
+    if (!import.meta.client || isAuthenticated.value) return;
     const ctx = resolveCtaContext();
     const sessionDedupKey = `${ctx.pageKey}:${ctx.currentPostId ?? route.path}:${action}:${placement}`;
     if (trackedIntentsSession.value.includes(sessionDedupKey)) {
@@ -353,6 +354,10 @@ export function useAnalytics() {
     const flushEngagement = (): void => {
       if (!viewConfirmed || trackedPostId === null) return;
 
+      if (articleElementsRef.value?.path === route.path) {
+        updateArticleScrollDepth();
+      }
+
       const isQualified = isQualifyingEngagedRead(totalActiveSeconds, maxArticleScrollPercent);
       const deltaSeconds = isQualified
         ? Math.min(MAX_ENGAGED_SECONDS, Math.max(0, totalActiveSeconds - flushedSeconds))
@@ -390,6 +395,11 @@ export function useAnalytics() {
     };
 
     const scheduleForCurrentRoute = (): void => {
+      if (isAuthenticated.value) {
+        stopCurrentTracking();
+        return;
+      }
+
       const pageKey = resolvePublicPageKey(route.path);
       if (!pageKey) {
         stopCurrentTracking();
@@ -440,6 +450,9 @@ export function useAnalytics() {
           return;
         }
         viewConfirmed = true;
+        if (trackedPostId !== null && articleElementsRef.value?.path === route.path) {
+          updateArticleScrollDepth();
+        }
         $fetch('/api/analytics/view', {
           method: 'POST',
           body: {
@@ -490,7 +503,7 @@ export function useAnalytics() {
     });
 
     watch(
-      [() => route.path, () => activeArticle.value, articleElementsRef],
+      [() => route.path, () => activeArticle.value, articleElementsRef, isAuthenticated],
       () => {
         if (import.meta.client) {
           scheduleForCurrentRoute();

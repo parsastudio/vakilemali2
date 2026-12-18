@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const tehranToday = getTehranDateKey(new Date());
-  const daysBack = period === 'year' ? 365 : 30;
+  const daysBack = period === 'year' ? 364 : 29;
   const startDate = shiftTehranDateKey(tehranToday, -daysBack);
 
   const [rows, intentRows, conversionRows] = await Promise.all([

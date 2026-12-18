@@ -3,7 +3,9 @@ import { getTehranDateKey } from '~/core/date';
 import { TrackViewInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
-  const prepared = await preparePublicAnalyticsPayload(event, TrackViewInputSchema);
+  const prepared = await preparePublicAnalyticsPayload(event, TrackViewInputSchema, {
+    rateLimit: { scope: 'analytics-view-ip', maxAttempts: 60, windowSeconds: 60 },
+  });
   if (!prepared.ok) {
     return prepared.response;
   }

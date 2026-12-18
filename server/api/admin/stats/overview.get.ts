@@ -84,6 +84,7 @@ export default defineEventHandler(async (event) => {
       .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
       .where(and(gte(schema.postViews.viewDate, monthStart), eq(schema.posts.status, 'published')))
       .groupBy(schema.posts.id)
+      .having(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0) > 0`)
       .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`))
       .limit(5),
     db
@@ -97,6 +98,7 @@ export default defineEventHandler(async (event) => {
       .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
       .where(and(eq(schema.postViews.viewDate, tehranToday), eq(schema.posts.status, 'published')))
       .groupBy(schema.posts.id)
+      .having(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0) > 0`)
       .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`))
       .limit(5),
     db

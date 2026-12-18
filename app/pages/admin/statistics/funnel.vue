@@ -284,12 +284,13 @@ const highQualityInquiriesCount = computed(() => {
           />
 
           <div v-else class="overflow-x-auto">
-            <table class="w-full min-w-[520px] border-collapse text-right text-sm">
+            <table class="w-full min-w-[600px] border-collapse text-right text-sm">
               <thead class="border-b border-border bg-surface-subtle text-xs font-bold text-muted-foreground">
                 <tr>
                   <th class="p-3.5">جایگاه در سایت</th>
-                  <th class="w-32 p-3.5 text-center">قصد اولیه</th>
-                  <th class="w-32 p-3.5 text-center">تبدیل نهایی</th>
+                  <th class="w-36 p-3.5 text-center">مستقیم (ایتا/واتساپ)</th>
+                  <th class="w-28 p-3.5 text-center">قصد اولیه</th>
+                  <th class="w-36 p-3.5 text-center">کل تبدیل نهایی</th>
                   <th class="w-36 p-3.5 text-center">نرخ تکمیل قیف</th>
                 </tr>
               </thead>
@@ -301,17 +302,26 @@ const highQualityInquiriesCount = computed(() => {
                 >
                   <td class="p-3.5 font-bold text-foreground">{{ row.label }}</td>
                   <td class="p-3.5 text-center tabular-nums text-muted-foreground">
+                    {{ row.directClicks > 0 ? formatPersianNumber(row.directClicks) : '—' }}
+                  </td>
+                  <td class="p-3.5 text-center tabular-nums text-muted-foreground">
                     {{ row.intents > 0 ? formatPersianNumber(row.intents) : '—' }}
                   </td>
-                  <td class="p-3.5 text-center font-bold tabular-nums text-primary">
-                    {{ formatPersianNumber(row.conversions) }}
+                  <td class="p-3.5 text-center tabular-nums">
+                    <p class="font-bold text-primary">{{ formatPersianNumber(row.conversions) }}</p>
+                    <p
+                      v-if="row.assistedConversions > 0 && row.assistedConversions < row.conversions"
+                      class="text-[10px] text-muted-foreground"
+                    >
+                      {{ toPersianDigits(row.assistedConversions) }} از قیف
+                    </p>
                   </td>
                   <td class="p-3.5 text-center tabular-nums">
                     <span
-                      v-if="row.intents > 0"
+                      v-if="row.funnelRatePercent !== null"
                       class="inline-block rounded-md bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent-text"
                     >
-                      {{ formatRatePercentFa(row.conversions, row.intents, 0) }}
+                      {{ toPersianDigits(row.funnelRatePercent) }}٪
                     </span>
                     <span v-else class="text-xs text-muted-foreground">کلیک مستقیم</span>
                   </td>
@@ -643,7 +653,13 @@ const highQualityInquiriesCount = computed(() => {
                         : 'bg-surface text-muted-foreground'
                     "
                   >
-                    {{ q.lastResultCount === 0 ? 'بدون نتیجه' : `${toPersianDigits(q.lastResultCount)} نتیجه` }}
+                    {{
+                      q.lastResultCount === 0
+                        ? 'بدون نتیجه'
+                        : q.lastResultCount >= 20
+                          ? '+۲۰ نتیجه'
+                          : `${toPersianDigits(q.lastResultCount)} نتیجه`
+                    }}
                   </span>
                   <span class="font-bold text-primary">{{ toPersianDigits(q.searchCount) }} بار</span>
                 </div>

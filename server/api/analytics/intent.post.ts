@@ -2,6 +2,7 @@ import { TrackCtaIntentInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   return handlePostAttributedAnalyticsEvent(event, TrackCtaIntentInputSchema, {
+    rateLimit: { scope: 'analytics-intent-ip', maxAttempts: 40, windowSeconds: 60 },
     buildDedupKey: (data, tehranToday, actorKey) =>
       `analytics:cta-intent:${tehranToday}:${data.action}:${data.placement}:${data.postId ?? data.pageKey}:${actorKey}`,
     ttlSeconds: 86400,

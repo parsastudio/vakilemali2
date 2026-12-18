@@ -2,12 +2,11 @@ import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import {
   CTA_CHANNEL_LABELS,
   CTA_INTENT_ACTION_LABELS,
-  CTA_PLACEMENT_LABELS,
   CTA_VARIANT_LABELS,
   DEVICE_TYPE_LABELS,
 } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
-import { shiftTehranDateKey } from '~/core/statsUtils';
+import { computePlacementFunnelStats, shiftTehranDateKey } from '~/core/statsUtils';
 import type {
   AnalyticsDevice,
   CtaChannel,
@@ -29,32 +28,35 @@ export default defineEventHandler(async (event) => {
 
   const db = getDb();
   const tehranToday = getTehranDateKey(new Date());
-  const rangeStart = shiftTehranDateKey(tehranToday, -daysCount);
+  const rangeStart = shiftTehranDateKey(tehranToday, -(daysCount - 1));
   const rangeStartTimestamp = new Date(`${rangeStart}T00:00:00+03:30`);
 
   function querySearchTerms(zeroResultOnly: boolean) {
-    const conditions = [gte(schema.searchQueries.searchDate, rangeStart)];
-    if (zeroResultOnly) {
-      conditions.push(eq(schema.searchQueries.lastResultCount, 0));
-    }
-    return db
+    const latestResultCountExpr = sql<number>`(ARRAY_AGG(${schema.searchQueries.lastResultCount} ORDER BY ${schema.searchQueries.searchDate} DESC))[1]::int`;
+    const baseQuery = db
       .select({
         query: schema.searchQueries.query,
         searchCount: sql<number>`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)::int`,
-        lastResultCount: sql<number>`MAX(${schema.searchQueries.lastResultCount})::int`,
+        lastResultCount: latestResultCountExpr,
       })
       .from(schema.searchQueries)
-      .where(and(...conditions))
-      .groupBy(schema.searchQueries.query)
+      .where(gte(schema.searchQueries.searchDate, rangeStart))
+      .groupBy(schema.searchQueries.query);
+
+    const filteredQuery = zeroResultOnly
+      ? baseQuery.having(
+          sql`(ARRAY_AGG(${schema.searchQueries.lastResultCount} ORDER BY ${schema.searchQueries.searchDate} DESC))[1] = 0`,
+        )
+      : baseQuery;
+
+    return filteredQuery
       .orderBy(desc(sql`COALESCE(SUM(${schema.searchQueries.searchCount}), 0)`))
       .limit(10);
   }
 
   const [
-    ctaByChannelRows,
-    ctaByPlacementRows,
-    ctaIntentsByActionRows,
-    ctaIntentsByPlacementRows,
+    ctaEventsGroupedRows,
+    ctaIntentsGroupedRows,
     topConvertingRawRows,
     topSearchRows,
     zeroSearchRows,
@@ -75,40 +77,22 @@ export default defineEventHandler(async (event) => {
   ] = await Promise.all([
     db
       .select({
+        placement: schema.ctaEvents.placement,
         channel: schema.ctaEvents.channel,
         clicks: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaEvents)
       .where(gte(schema.ctaEvents.eventDate, rangeStart))
-      .groupBy(schema.ctaEvents.channel)
-      .orderBy(desc(sql`COUNT(*)`)),
+      .groupBy(schema.ctaEvents.placement, schema.ctaEvents.channel),
     db
       .select({
-        placement: schema.ctaEvents.placement,
-        clicks: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, rangeStart))
-      .groupBy(schema.ctaEvents.placement)
-      .orderBy(desc(sql`COUNT(*)`)),
-    db
-      .select({
+        placement: schema.ctaIntents.placement,
         action: schema.ctaIntents.action,
         count: sql<number>`COUNT(*)::int`,
       })
       .from(schema.ctaIntents)
       .where(gte(schema.ctaIntents.eventDate, rangeStart))
-      .groupBy(schema.ctaIntents.action)
-      .orderBy(desc(sql`COUNT(*)`)),
-    db
-      .select({
-        placement: schema.ctaIntents.placement,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(gte(schema.ctaIntents.eventDate, rangeStart))
-      .groupBy(schema.ctaIntents.placement)
-      .orderBy(desc(sql`COUNT(*)`)),
+      .groupBy(schema.ctaIntents.placement, schema.ctaIntents.action),
     queryAttributedPostCounts('ctaEvents', rangeStart, undefined, 8),
     querySearchTerms(false),
     querySearchTerms(true).then((rows) =>
@@ -318,23 +302,56 @@ export default defineEventHandler(async (event) => {
   const convertedCount = qualityCountMap.get('converted') ?? 0;
   const lowQualityCount = qualityCountMap.get('low_quality') ?? 0;
 
-  const conversionsByPlacementMap = new Map(
-    ctaByPlacementRows.map((row) => [row.placement as CtaPlacement, row.clicks]),
-  );
-  const intentsByPlacementMap = new Map(
-    ctaIntentsByPlacementRows.map((row) => [row.placement as CtaPlacement, row.count]),
-  );
+  const channelTotalsMap = new Map<CtaChannel, number>();
+  const placementChannelMap = new Map<CtaPlacement, Partial<Record<CtaChannel, number>>>();
+  for (const row of ctaEventsGroupedRows) {
+    const placement = row.placement as CtaPlacement;
+    const channel = row.channel as CtaChannel;
+    channelTotalsMap.set(channel, (channelTotalsMap.get(channel) ?? 0) + row.clicks);
+    const bucket = placementChannelMap.get(placement) ?? {};
+    bucket[channel] = (bucket[channel] ?? 0) + row.clicks;
+    placementChannelMap.set(placement, bucket);
+  }
+
+  const actionTotalsMap = new Map<CtaIntentAction, number>();
+  const placementActionMap = new Map<CtaPlacement, Partial<Record<CtaIntentAction, number>>>();
+  for (const row of ctaIntentsGroupedRows) {
+    const placement = row.placement as CtaPlacement;
+    const action = row.action as CtaIntentAction;
+    actionTotalsMap.set(action, (actionTotalsMap.get(action) ?? 0) + row.count);
+    const bucket = placementActionMap.get(placement) ?? {};
+    bucket[action] = (bucket[action] ?? 0) + row.count;
+    placementActionMap.set(placement, bucket);
+  }
+
+  const ctaByChannel = Array.from(channelTotalsMap.entries())
+    .map(([channel, clicks]) => ({
+      channel,
+      label: CTA_CHANNEL_LABELS[channel],
+      clicks,
+    }))
+    .sort((a, b) => b.clicks - a.clicks);
+
+  const ctaIntentsByAction = Array.from(actionTotalsMap.entries())
+    .map(([action, count]) => ({
+      action,
+      label: CTA_INTENT_ACTION_LABELS[action],
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+
   const allPlacementKeys = Array.from(
-    new Set([...conversionsByPlacementMap.keys(), ...intentsByPlacementMap.keys()]),
+    new Set([...placementChannelMap.keys(), ...placementActionMap.keys()]),
   );
 
   const placementFunnel = allPlacementKeys
-    .map((placement) => ({
-      placement,
-      label: CTA_PLACEMENT_LABELS[placement],
-      intents: intentsByPlacementMap.get(placement) ?? 0,
-      conversions: conversionsByPlacementMap.get(placement) ?? 0,
-    }))
+    .map((placement) =>
+      computePlacementFunnelStats(
+        placement,
+        placementChannelMap.get(placement) ?? {},
+        placementActionMap.get(placement) ?? {},
+      ),
+    )
     .sort((a, b) => b.conversions - a.conversions || b.intents - a.intents);
 
   const categoryPeriodViewsMap = new Map(
@@ -449,16 +466,8 @@ export default defineEventHandler(async (event) => {
     .sort((a, b) => b.conversions - a.conversions || b.intents - a.intents);
 
   return {
-    ctaByChannel: ctaByChannelRows.map((row) => ({
-      channel: row.channel as CtaChannel,
-      label: CTA_CHANNEL_LABELS[row.channel as CtaChannel],
-      clicks: row.clicks,
-    })),
-    ctaIntentsByAction: ctaIntentsByActionRows.map((row) => ({
-      action: row.action as CtaIntentAction,
-      label: CTA_INTENT_ACTION_LABELS[row.action as CtaIntentAction],
-      count: row.count,
-    })),
+    ctaByChannel,
+    ctaIntentsByAction,
     placementFunnel,
     articleFunnel,
     deviceFunnel,

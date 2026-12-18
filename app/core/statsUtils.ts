@@ -1,4 +1,4 @@
-import { STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
+import { CTA_PLACEMENT_LABELS, STATIC_PAGE_LABELS } from '~/core/analyticsUtils';
 import {
   formatJalaliDate,
   formatUtcDateKey,
@@ -7,7 +7,12 @@ import {
   jalaliToGregorianDateKey,
 } from '~/core/date';
 import { toPersianDigits } from '~/core/normalize';
-import type { StaticPageKey } from '~/domain/analytics';
+import type {
+  CtaChannel,
+  CtaIntentAction,
+  CtaPlacement,
+  StaticPageKey,
+} from '~/domain/analytics';
 import type {
   ContentTrendPoint,
   StatsPeriod,
@@ -89,11 +94,11 @@ export function resolveStatsDateRange(
     startDate = yesterday;
     endDate = yesterday;
   } else if (period === 'week') {
-    startDate = shiftTehranDateKey(tehranToday, -7);
+    startDate = shiftTehranDateKey(tehranToday, -6);
   } else if (period === 'month') {
-    startDate = shiftTehranDateKey(tehranToday, -30);
+    startDate = shiftTehranDateKey(tehranToday, -29);
   } else if (period === 'year') {
-    startDate = shiftTehranDateKey(tehranToday, -365);
+    startDate = shiftTehranDateKey(tehranToday, -364);
   }
 
   const spanDays = diffDateKeysInDays(startDate, endDate);
@@ -210,11 +215,16 @@ export function mergeDailyTrafficTrends(
   }
 
   if (dateRange && dateRange.startDateKey <= dateRange.endDateKey) {
-    const totalDays = Math.min(731, diffDateKeysInDays(dateRange.startDateKey, dateRange.endDateKey));
+    const rawDiff = diffDateKeysInDays(dateRange.startDateKey, dateRange.endDateKey);
+    const totalDays = Math.min(731, rawDiff);
+    const effectiveStart =
+      rawDiff > 731
+        ? shiftTehranDateKey(dateRange.endDateKey, -totalDays)
+        : dateRange.startDateKey;
     const points: TrafficTrendPoint[] = [];
 
     for (let i = 0; i <= totalDays; i++) {
-      const dateKey = shiftTehranDateKey(dateRange.startDateKey, i);
+      const dateKey = shiftTehranDateKey(effectiveStart, i);
       points.push(buildTrafficTrendPoint(dateKey, byDate.get(dateKey)));
     }
 
@@ -379,4 +389,61 @@ export function buildDailyTrafficAndConversionTrend(
   }
 
   return points;
+}
+
+export function computePlacementFunnelStats(
+  placement: CtaPlacement,
+  channelCounts: Partial<Record<CtaChannel, number>>,
+  actionCounts: Partial<Record<CtaIntentAction, number>>,
+) {
+  const eitaa = channelCounts.eitaa ?? 0;
+  const whatsapp = channelCounts.whatsapp ?? 0;
+  const phone = channelCounts.phone ?? 0;
+  const contactForm = channelCounts.contact_form ?? 0;
+
+  const modalOpen = actionCounts.modal_open ?? 0;
+  const phoneReveal = actionCounts.phone_reveal ?? 0;
+  const contactLink = actionCounts.contact_link_click ?? 0;
+  const formStart = actionCounts.form_start ?? 0;
+
+  const directClicks = eitaa + whatsapp;
+  const conversions = directClicks + phone + contactForm;
+  const intents = modalOpen + phoneReveal + contactLink + formStart;
+
+  let assistedConversions = 0;
+  let funnelDenominator = 0;
+
+  if (placement === 'header') {
+    assistedConversions = conversions;
+    funnelDenominator = modalOpen;
+  } else if (placement === 'contact_page') {
+    assistedConversions = contactForm;
+    funnelDenominator = formStart;
+  } else if (
+    placement === 'article_cta' ||
+    placement === 'article_sidebar' ||
+    placement === 'article_inline'
+  ) {
+    assistedConversions = phone + contactForm;
+    funnelDenominator = phoneReveal + (modalOpen > 0 ? modalOpen : formStart);
+  } else if (
+    placement === 'home_hero' ||
+    placement === 'home_bottom' ||
+    placement === 'about_hero' ||
+    placement === 'mobile_drawer'
+  ) {
+    assistedConversions = phone;
+    funnelDenominator = phoneReveal;
+  }
+
+  return {
+    placement,
+    label: CTA_PLACEMENT_LABELS[placement],
+    intents,
+    conversions,
+    directClicks,
+    assistedConversions,
+    funnelRatePercent:
+      funnelDenominator > 0 ? calculateRatePercent(assistedConversions, funnelDenominator, 0) : null,
+  };
 }

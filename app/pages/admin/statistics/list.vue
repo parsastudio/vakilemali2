@@ -372,10 +372,18 @@ async function fetchPostChart(postId: number): Promise<void> {
       class="h-[440px] rounded-3xl border border-border bg-surface p-6 shadow-card"
     >
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold text-primary">
-          <TrendingUp class="h-5 w-5 text-accent" />
-          <span>{{ mainChartMetric === 'duration' ? 'روند میانگین زمان مطالعه سایت' : 'روند ترافیک سایت' }}</span>
-        </h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-primary">
+            <TrendingUp class="h-5 w-5 text-accent" />
+            <span>{{ mainChartMetric === 'duration' ? 'روند میانگین زمان مطالعه سایت' : 'روند ترافیک سایت' }}</span>
+          </h2>
+          <span
+            v-if="activePeriod === 'today' || activePeriod === 'yesterday' || activePeriod === 'week'"
+            class="rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+          >
+            نمایش ۳۰ روز منتهی به پایان بازه
+          </span>
+        </div>
 
         <UiSegmentedTabs
           v-model="mainChartMetric"

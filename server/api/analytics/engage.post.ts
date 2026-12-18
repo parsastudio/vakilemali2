@@ -9,7 +9,9 @@ interface CachedEngageState {
 }
 
 export default defineEventHandler(async (event) => {
-  const prepared = await preparePublicAnalyticsPayload(event, TrackEngageInputSchema);
+  const prepared = await preparePublicAnalyticsPayload(event, TrackEngageInputSchema, {
+    rateLimit: { scope: 'analytics-engage-ip', maxAttempts: 90, windowSeconds: 60 },
+  });
   if (!prepared.ok) {
     return prepared.response;
   }
