@@ -66,7 +66,7 @@ export function useSearch() {
     if (normalizeText(query.value).length >= 2) {
       void executeSearch(1);
     }
-  }, 400);
+  }, 650);
 
   function setQuery(nextQuery: string): void {
     query.value = nextQuery;

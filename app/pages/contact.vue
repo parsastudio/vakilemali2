@@ -159,6 +159,7 @@ async function handleSubmit(payload: {
                 :success-message="inquiry.successMessage.value"
                 :error-message="inquiry.errorMessage.value"
                 @submit="handleSubmit"
+                @form-start="analytics.trackCtaIntent('form_start', 'contact_page')"
                 @reset-form="inquiry.reset"
               />
             </div>

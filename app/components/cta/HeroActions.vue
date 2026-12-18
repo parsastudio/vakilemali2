@@ -43,6 +43,7 @@ const emit = defineEmits<{
       <NuxtLink
         to="/contact"
         class="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-subtle px-6 py-3.5 text-sm font-bold text-primary transition-colors hover:border-primary"
+        @click="emit('trackIntent', 'contact_link_click', placement)"
       >
         <span>{{ contactLabel }}</span>
       </NuxtLink>

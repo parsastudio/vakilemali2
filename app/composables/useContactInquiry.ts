@@ -11,6 +11,7 @@ interface ContactFormState {
   subject: ContactSubject;
   message: string;
   placement?: CtaPlacement | null;
+  sourcePostId?: number | null;
 }
 
 export function useContactInquiry() {
@@ -30,9 +31,10 @@ export function useContactInquiry() {
 
     const parsed = CreateInquiryInputSchema.safeParse({
       ...form,
-      sourcePostId: attribution.sourcePostId,
+      sourcePostId: form.sourcePostId ?? attribution.sourcePostId,
       sourceChannel: attribution.sourceChannel,
       placement: form.placement ?? 'contact_page',
+      sessionId: attribution.sessionId,
     });
     if (!parsed.success) {
       errorMessage.value = parsed.error.issues[0]?.message || 'اطلاعات فرم نامعتبر است.';

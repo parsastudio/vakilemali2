@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import { isBot } from 'isbot';
@@ -11,11 +11,18 @@ import type {
   CtaChannel,
   CtaIntentAction,
   CtaPlacement,
+  CtaVariant,
   PageKey,
 } from '~/domain/analytics';
 
 const VISITED_COOKIE = 'visited_targets';
-const MAX_COOKIE_KEYS = 80;
+const MAX_COOKIE_KEYS = 60;
+
+export const ENGAGE_BIT_READ = 1;
+export const ENGAGE_BIT_ARTICLE_50 = 2;
+export const ENGAGE_BIT_INLINE_IMP = 4;
+export const ENGAGE_BIT_BOTTOM_IMP = 8;
+export const MAX_DAILY_ENGAGED_SECONDS = 600;
 
 export function isKnownBotUserAgent(userAgent: string | null | undefined): boolean {
   const ua = (userAgent ?? '').trim();
@@ -23,9 +30,12 @@ export function isKnownBotUserAgent(userAgent: string | null | undefined): boole
   return isBot(ua);
 }
 
-interface VisitedCookiePayload {
+export interface VisitedCookieState {
   date: string;
+  vid: string;
   keys: string[];
+  eng: Record<string, number>;
+  sec: Record<string, number>;
 }
 
 export function buildViewerFingerprint(event: H3Event): string {
@@ -80,31 +90,68 @@ export async function preparePublicAnalyticsPayload<TSchema extends z.ZodTypeAny
   return { ok: true, data: parsed.data as z.infer<TSchema> };
 }
 
-export function readVisitedKeysForToday(event: H3Event, tehranToday: string): string[] {
+function sanitizeNumericMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const clean: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (/^\d+$/.test(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      clean[k] = Math.floor(v);
+    }
+  }
+  return clean;
+}
+
+function pruneNumericMap(map: Record<string, number>, maxEntries: number): Record<string, number> {
+  const entries = Object.entries(map);
+  if (entries.length <= maxEntries) {
+    return map;
+  }
+  return Object.fromEntries(entries.slice(-maxEntries));
+}
+
+export function readVisitedStateForToday(event: H3Event, tehranToday: string): VisitedCookieState {
+  const fallback = (): VisitedCookieState => ({
+    date: tehranToday,
+    vid: randomUUID().replace(/-/g, '').slice(0, 16),
+    keys: [],
+    eng: {},
+    sec: {},
+  });
+
   const rawCookie = getCookie(event, VISITED_COOKIE);
-  if (!rawCookie) return [];
+  if (!rawCookie) return fallback();
 
   try {
-    const parsed = JSON.parse(rawCookie) as Partial<VisitedCookiePayload>;
+    const parsed = JSON.parse(rawCookie) as Partial<VisitedCookieState>;
     if (parsed.date !== tehranToday || !Array.isArray(parsed.keys)) {
-      return [];
+      return fallback();
     }
-    return parsed.keys.filter((item): item is string => typeof item === 'string');
+    const vid =
+      typeof parsed.vid === 'string' && /^[a-zA-Z0-9_-]{8,32}$/.test(parsed.vid)
+        ? parsed.vid
+        : randomUUID().replace(/-/g, '').slice(0, 16);
+
+    return {
+      date: tehranToday,
+      vid,
+      keys: parsed.keys.filter((item): item is string => typeof item === 'string').slice(-MAX_COOKIE_KEYS),
+      eng: sanitizeNumericMap(parsed.eng),
+      sec: sanitizeNumericMap(parsed.sec),
+    };
   } catch {
-    return [];
+    return fallback();
   }
 }
 
-export function saveVisitedKeyForToday(
-  event: H3Event,
-  tehranToday: string,
-  existingKeys: readonly string[],
-  newKey: string,
-): void {
-  const updatedKeys = [...existingKeys.filter((k) => k !== newKey), newKey].slice(-MAX_COOKIE_KEYS);
-  const payload: VisitedCookiePayload = {
-    date: tehranToday,
-    keys: updatedKeys,
+export function saveVisitedStateForToday(event: H3Event, state: VisitedCookieState): void {
+  const payload: VisitedCookieState = {
+    date: state.date,
+    vid: state.vid,
+    keys: state.keys.slice(-MAX_COOKIE_KEYS),
+    eng: pruneNumericMap(state.eng, MAX_COOKIE_KEYS),
+    sec: pruneNumericMap(state.sec, MAX_COOKIE_KEYS),
   };
 
   setCookie(event, VISITED_COOKIE, JSON.stringify(payload), {
@@ -114,6 +161,32 @@ export function saveVisitedKeyForToday(
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
   });
+}
+
+export function resolveVisitorDedupKey(
+  event: H3Event,
+  tehranToday: string,
+  sessionId: string | null | undefined,
+): string {
+  const rawCookie = getCookie(event, VISITED_COOKIE);
+  if (rawCookie) {
+    try {
+      const parsed = JSON.parse(rawCookie) as Partial<VisitedCookieState>;
+      if (
+        parsed.date === tehranToday &&
+        typeof parsed.vid === 'string' &&
+        /^[a-zA-Z0-9_-]{8,32}$/.test(parsed.vid)
+      ) {
+        return `vid:${parsed.vid}`;
+      }
+    } catch {
+      // Fallback to sessionId/fingerprint
+    }
+  }
+  if (sessionId) {
+    return `sid:${sessionId}`;
+  }
+  return `fp:${buildViewerFingerprint(event)}`;
 }
 
 export async function checkAndMarkServerDedup(
@@ -171,6 +244,8 @@ export async function recordCtaConversion(params: {
   attributedPostId: number | null;
   sourceChannel: AnalyticsSource;
   deviceType: AnalyticsDevice;
+  sessionId?: string | null;
+  ctaVariant?: CtaVariant | null;
 }): Promise<void> {
   const db = getDb();
   await db.insert(schema.ctaEvents).values({
@@ -182,6 +257,8 @@ export async function recordCtaConversion(params: {
     attributedPostId: params.attributedPostId,
     sourceChannel: params.sourceChannel,
     deviceType: params.deviceType,
+    sessionId: params.sessionId ?? null,
+    ctaVariant: params.ctaVariant ?? null,
   });
 }
 
@@ -194,6 +271,8 @@ export async function recordCtaIntent(params: {
   attributedPostId: number | null;
   sourceChannel: AnalyticsSource;
   deviceType: AnalyticsDevice;
+  sessionId?: string | null;
+  ctaVariant?: CtaVariant | null;
 }): Promise<void> {
   const db = getDb();
   await db.insert(schema.ctaIntents).values({
@@ -205,11 +284,17 @@ export async function recordCtaIntent(params: {
     attributedPostId: params.attributedPostId,
     sourceChannel: params.sourceChannel,
     deviceType: params.deviceType,
+    sessionId: params.sessionId ?? null,
+    ctaVariant: params.ctaVariant ?? null,
   });
 }
 
 export async function handlePostAttributedAnalyticsEvent<
-  TOutput extends { postId: number | null; attributedPostId: number | null },
+  TOutput extends {
+    postId: number | null;
+    attributedPostId: number | null;
+    sessionId?: string | null;
+  },
   TInput = TOutput,
 >(
   event: H3Event,
@@ -218,7 +303,7 @@ export async function handlePostAttributedAnalyticsEvent<
     buildDedupKey: (
       data: TOutput,
       tehranToday: string,
-      fingerprint: string,
+      actorKey: string,
     ) => string;
     ttlSeconds: number;
     record: (
@@ -234,8 +319,8 @@ export async function handlePostAttributedAnalyticsEvent<
 
   const data = prepared.data as TOutput;
   const tehranToday = getTehranDateKey(new Date());
-  const fingerprint = buildViewerFingerprint(event);
-  const dedupKey = options.buildDedupKey(data, tehranToday, fingerprint);
+  const actorKey = resolveVisitorDedupKey(event, tehranToday, data.sessionId);
+  const dedupKey = options.buildDedupKey(data, tehranToday, actorKey);
   const isDuplicate = await checkAndMarkServerDedup(dedupKey, options.ttlSeconds);
   if (isDuplicate) {
     return { recorded: false };

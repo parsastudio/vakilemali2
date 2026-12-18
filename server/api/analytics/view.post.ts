@@ -14,14 +14,16 @@ export default defineEventHandler(async (event) => {
   const targetKey =
     payload.pageKey === 'post' ? `post:${payload.postId}` : `page:${payload.pageKey}`;
 
-  const visitedKeys = readVisitedKeysForToday(event, tehranToday);
-  if (visitedKeys.includes(targetKey)) {
+  const visitedState = readVisitedStateForToday(event, tehranToday);
+  if (visitedState.keys.includes(targetKey)) {
     return { recorded: false };
   }
 
-  const fingerprint = buildViewerFingerprint(event);
+  const actorKey = payload.sessionId
+    ? `sid:${payload.sessionId}`
+    : `fp:${buildViewerFingerprint(event)}`;
   const isDuplicateServer = await checkAndMarkServerDedup(
-    `analytics:view:${tehranToday}:${targetKey}:${fingerprint}`,
+    `analytics:view:${tehranToday}:${targetKey}:${actorKey}`,
     86400,
   );
   if (isDuplicateServer) {
@@ -81,6 +83,9 @@ export default defineEventHandler(async (event) => {
           viewDate: tehranToday,
           engagedReads: 0,
           totalEngagedSeconds: 0,
+          article50Reads: 0,
+          inlineImpressions: 0,
+          bottomImpressions: 0,
           ...trafficCounts,
         })
         .onConflictDoUpdate({
@@ -109,6 +114,7 @@ export default defineEventHandler(async (event) => {
       });
   }
 
-  saveVisitedKeyForToday(event, tehranToday, visitedKeys, targetKey);
+  visitedState.keys = [...visitedState.keys.filter((k) => k !== targetKey), targetKey];
+  saveVisitedStateForToday(event, visitedState);
   return { recorded: true };
 });

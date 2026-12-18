@@ -152,6 +152,7 @@ const whatsappHref = computed(() => buildWhatsappHref(config.public.lawyerPhone)
               <NuxtLink
                 to="/contact"
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-light/40 bg-primary-light/20 px-4 py-3 text-xs font-bold transition-colors hover:bg-primary-light/35"
+                @click="analytics.trackCtaIntent('contact_link_click', 'home_bottom')"
               >
                 <span>ثبت فرم پرونده</span>
               </NuxtLink>

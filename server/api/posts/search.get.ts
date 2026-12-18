@@ -11,6 +11,14 @@ export default defineEventHandler(async (event) => {
     return { posts: [] };
   }
 
+  await enforceRateLimit(event, {
+    scope: 'public-search',
+    identifier: 'global',
+    maxAttempts: 40,
+    windowSeconds: 60,
+    errorMessage: 'تعداد درخواست‌های جستجوی شما بیش از حد مجاز است. لطفاً لحظاتی صبر کنید.',
+  });
+
   const pattern = `%${q}%`;
   const offset = (page - 1) * limit;
   const db = getDb();

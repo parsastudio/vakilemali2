@@ -73,7 +73,7 @@ onKeyStroke('Escape', () => {
           <NuxtLink
             to="/contact"
             class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground"
-            @click="handleClose"
+            @click="emit('trackIntent', 'contact_link_click', 'mobile_drawer'); handleClose()"
           >
             <FileText class="h-4 w-4 text-accent" />
             <span>ارسال مدارک و درخواست بررسی</span>

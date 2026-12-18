@@ -2,8 +2,8 @@ import { TrackCtaIntentInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   return handlePostAttributedAnalyticsEvent(event, TrackCtaIntentInputSchema, {
-    buildDedupKey: (data, tehranToday, fingerprint) =>
-      `analytics:cta-intent:${tehranToday}:${data.action}:${data.placement}:${data.postId ?? data.pageKey}:${fingerprint}`,
+    buildDedupKey: (data, tehranToday, actorKey) =>
+      `analytics:cta-intent:${tehranToday}:${data.action}:${data.placement}:${data.postId ?? data.pageKey}:${actorKey}`,
     ttlSeconds: 86400,
     record: (data, { eventDate, validPostId, validAttributedId }) =>
       recordCtaIntent({
@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
         attributedPostId: validAttributedId,
         sourceChannel: data.sourceChannel,
         deviceType: data.deviceType,
+        sessionId: data.sessionId,
+        ctaVariant: data.ctaVariant,
       }),
   });
 });

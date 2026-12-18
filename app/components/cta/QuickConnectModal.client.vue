@@ -72,7 +72,7 @@ function handleClose(): void {
       <NuxtLink
         to="/contact"
         class="flex w-full items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-        @click="handleClose"
+        @click="emit('trackIntent', 'contact_link_click', 'header'); handleClose()"
       >
         <span class="flex items-center gap-2">
           <FileText class="h-4 w-4 text-accent" />

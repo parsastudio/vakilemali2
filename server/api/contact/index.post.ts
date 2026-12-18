@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { detectDeviceType } from '~/core/analyticsUtils';
+import { detectDeviceType, resolveCtaVariant } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
+import type { CtaVariant } from '~/domain/analytics';
 import { CreateInquiryInputSchema, type InquiryCreatedDto } from '~/domain/contact';
 
 export default defineEventHandler(async (event) => {
@@ -28,13 +29,21 @@ export default defineEventHandler(async (event) => {
 
   const db = getDb();
   let validSourcePostId: number | null = null;
+  let sourceCtaVariant: CtaVariant | null = null;
   if (data.sourcePostId !== null) {
     const [foundPost] = await db
-      .select({ id: schema.posts.id })
+      .select({
+        id: schema.posts.id,
+        ctaMode: schema.posts.ctaMode,
+        ctaOverride: schema.posts.ctaOverride,
+      })
       .from(schema.posts)
       .where(eq(schema.posts.id, data.sourcePostId))
       .limit(1);
-    validSourcePostId = foundPost?.id ?? null;
+    if (foundPost) {
+      validSourcePostId = foundPost.id;
+      sourceCtaVariant = resolveCtaVariant(foundPost.ctaMode, foundPost.ctaOverride);
+    }
   }
 
   const [inserted] = await db
@@ -48,6 +57,7 @@ export default defineEventHandler(async (event) => {
       sourcePostId: validSourcePostId,
       sourceChannel: data.sourceChannel ?? null,
       placement: data.placement ?? 'contact_page',
+      sessionId: data.sessionId,
       status: 'new',
       leadQuality: 'unrated',
     })
@@ -69,6 +79,8 @@ export default defineEventHandler(async (event) => {
       attributedPostId: validSourcePostId,
       sourceChannel: data.sourceChannel ?? 'direct',
       deviceType: detectDeviceType(getHeader(event, 'user-agent')),
+      sessionId: data.sessionId,
+      ctaVariant: effectivePlacement === 'contact_page' ? null : sourceCtaVariant,
     }).catch(() => undefined);
   }
 

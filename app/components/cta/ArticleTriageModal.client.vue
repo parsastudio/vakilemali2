@@ -63,6 +63,7 @@ const emit = defineEmits<{
         :success-message="successMessage"
         :error-message="errorMessage"
         @submit="emit('submit', $event)"
+        @form-start="emit('trackIntent', 'form_start', placement)"
         @reset-form="emit('resetForm')"
         @close="emit('close')"
       />

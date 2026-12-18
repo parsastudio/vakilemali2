@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useIntersectionObserver } from '@vueuse/core';
 import { CalendarDays, ChevronLeft, Clock, FolderOpen, User } from 'lucide-vue-next';
+import { resolveCtaVariant } from '~/core/analyticsUtils';
 import { LEGAL_SERVICES, resolveArticleCtaCopy } from '~/core/ctaContent';
 import { stripHtmlToText } from '~/core/htmlProcessor';
 import { buildBlogPostingJsonLd, buildBreadcrumbListJsonLd } from '~/core/schemaOrg';
@@ -127,6 +128,7 @@ let mountedPostId: number | null = null;
 
 const isTriageOpen = ref(false);
 const triagePlacement = ref<CtaPlacement>('article_cta');
+const articleBodyRef = ref<HTMLElement | null>(null);
 const inlineCtaRef = ref<HTMLElement | null>(null);
 const bottomCtaRef = ref<HTMLElement | null>(null);
 const isInlineCtaVisible = ref(false);
@@ -171,6 +173,7 @@ async function handleTriageSubmit(payload: {
   await inquiry.submitInquiry({
     ...payload,
     placement: triagePlacement.value,
+    sourcePostId: post.value?.id ?? null,
   });
 }
 
@@ -198,19 +201,52 @@ const commentsErrorMessage = computed(() =>
 );
 const commentsAction = usePostComments(postIdRef);
 
-onMounted(() => {
-  if (post.value?.id) {
-    mountedArticlePath = route.path;
-    mountedPostId = post.value.id;
-    setEditPostId(post.value.id);
-    analytics.setActiveArticle(mountedArticlePath, post.value.id);
-    setActiveArticleCta({
+function syncActiveArticleAnalytics(): void {
+  if (!import.meta.client || !post.value?.id) return;
+
+  if (mountedArticlePath && mountedArticlePath !== route.path) {
+    analytics.setActiveArticle(mountedArticlePath, null);
+    analytics.setArticleTrackElements({
       path: mountedArticlePath,
-      articleTitle: post.value.title,
-      ctaCopy: ctaCopy.value,
+      articleEl: null,
+      inlineCtaEl: null,
+      bottomCtaEl: null,
     });
+    clearActiveArticleCta(mountedArticlePath);
   }
+
+  mountedArticlePath = route.path;
+  mountedPostId = post.value.id;
+  setEditPostId(post.value.id);
+  analytics.setActiveArticle(
+    mountedArticlePath,
+    post.value.id,
+    resolveCtaVariant(post.value.ctaMode, post.value.ctaOverride),
+  );
+  analytics.setArticleTrackElements({
+    path: mountedArticlePath,
+    articleEl: articleBodyRef.value,
+    inlineCtaEl: inlineCtaRef.value,
+    bottomCtaEl: bottomCtaRef.value,
+  });
+  setActiveArticleCta({
+    path: mountedArticlePath,
+    articleTitle: post.value.title,
+    ctaCopy: ctaCopy.value,
+  });
+}
+
+onMounted(() => {
+  syncActiveArticleAnalytics();
 });
+
+watch(
+  [() => route.path, () => post.value?.id],
+  () => {
+    syncActiveArticleAnalytics();
+  },
+  { flush: 'post' },
+);
 
 onBeforeUnmount(() => {
   if (mountedPostId !== null && editPostId.value === mountedPostId) {
@@ -218,6 +254,12 @@ onBeforeUnmount(() => {
   }
   if (mountedArticlePath) {
     analytics.setActiveArticle(mountedArticlePath, null);
+    analytics.setArticleTrackElements({
+      path: mountedArticlePath,
+      articleEl: null,
+      inlineCtaEl: null,
+      bottomCtaEl: null,
+    });
     clearActiveArticleCta(mountedArticlePath);
   }
 });
@@ -242,7 +284,7 @@ onBeforeUnmount(() => {
 
         <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div class="min-w-0 lg:col-span-8">
-            <article class="max-w-3xl">
+            <article ref="articleBodyRef" class="max-w-3xl">
               <header class="mb-8">
                 <nav aria-label="مسیر صفحه" class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <NuxtLink to="/" class="transition-colors hover:text-primary">صفحه اصلی</NuxtLink>

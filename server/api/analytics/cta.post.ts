@@ -2,8 +2,8 @@ import { TrackCtaInputSchema } from '~/domain/analytics';
 
 export default defineEventHandler(async (event) => {
   return handlePostAttributedAnalyticsEvent(event, TrackCtaInputSchema, {
-    buildDedupKey: (data, _tehranToday, fingerprint) =>
-      `analytics:cta:${data.channel}:${data.placement}:${data.postId ?? data.pageKey}:${fingerprint}`,
+    buildDedupKey: (data, _tehranToday, actorKey) =>
+      `analytics:cta:${data.channel}:${data.placement}:${data.postId ?? data.pageKey}:${actorKey}`,
     ttlSeconds: 60,
     record: (data, { eventDate, validPostId, validAttributedId }) =>
       recordCtaConversion({
@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
         attributedPostId: validAttributedId,
         sourceChannel: data.sourceChannel,
         deviceType: data.deviceType,
+        sessionId: data.sessionId,
+        ctaVariant: data.ctaVariant,
       }),
   });
 });

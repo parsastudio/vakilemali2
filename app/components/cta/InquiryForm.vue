@@ -21,6 +21,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   submit: [payload: { name: string; phone: string; subject: ContactSubject; message: string }];
+  formStart: [];
   resetForm: [];
   close: [];
 }>();
@@ -29,6 +30,14 @@ const name = ref('');
 const phone = ref('');
 const message = ref('');
 const customSubject = ref<ContactSubject | null>(null);
+const hasEmittedFormStart = ref(false);
+
+function handleFormInteract(): void {
+  if (!hasEmittedFormStart.value) {
+    hasEmittedFormStart.value = true;
+    emit('formStart');
+  }
+}
 
 const activeSubject = computed(() => customSubject.value ?? props.defaultSubject);
 const subjectOptions = (
@@ -50,6 +59,7 @@ function handleResetNew(): void {
   phone.value = '';
   message.value = '';
   customSubject.value = null;
+  hasEmittedFormStart.value = false;
   emit('resetForm');
 }
 </script>
@@ -121,6 +131,8 @@ function handleResetNew(): void {
   <form
     v-else
     :class="variant === 'modal' ? 'space-y-3.5' : 'space-y-5'"
+    @focusin="handleFormInteract"
+    @input="handleFormInteract"
     @submit.prevent="handleSubmit"
   >
     <div
