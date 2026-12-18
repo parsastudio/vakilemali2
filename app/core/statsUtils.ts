@@ -137,7 +137,13 @@ export function aggregateJalaliContentTrend(
 
 function buildTrafficTrendPoint(
   dateKey: string,
-  agg?: { views: number; engagedReads: number; totalEngagedSeconds: number },
+  agg?: {
+    views: number;
+    engagedReads: number;
+    totalEngagedSeconds: number;
+    intents: number;
+    conversions: number;
+  },
 ): TrafficTrendPoint {
   const views = agg?.views ?? 0;
   const engagedReads = agg?.engagedReads ?? 0;
@@ -148,6 +154,8 @@ function buildTrafficTrendPoint(
     views,
     engagedReads,
     avgEngagedSeconds: engagedReads > 0 ? Math.round(totalEngagedSeconds / engagedReads) : 0,
+    intents: agg?.intents ?? 0,
+    conversions: agg?.conversions ?? 0,
   };
 }
 
@@ -157,13 +165,21 @@ export function mergeDailyTrafficTrends(
     views: number;
     engagedReads?: number;
     totalEngagedSeconds?: number;
+    intents?: number;
+    conversions?: number;
   }>,
   secondaryRows: ReadonlyArray<{ viewDate: string; views: number }>,
   dateRange?: { startDateKey: string; endDateKey: string },
 ): TrafficTrendPoint[] {
   const byDate = new Map<
     string,
-    { views: number; engagedReads: number; totalEngagedSeconds: number }
+    {
+      views: number;
+      engagedReads: number;
+      totalEngagedSeconds: number;
+      intents: number;
+      conversions: number;
+    }
   >();
 
   for (const row of primaryRows) {
@@ -171,10 +187,14 @@ export function mergeDailyTrafficTrends(
       views: 0,
       engagedReads: 0,
       totalEngagedSeconds: 0,
+      intents: 0,
+      conversions: 0,
     };
     current.views += row.views;
     current.engagedReads += row.engagedReads ?? 0;
     current.totalEngagedSeconds += row.totalEngagedSeconds ?? 0;
+    current.intents += row.intents ?? 0;
+    current.conversions += row.conversions ?? 0;
     byDate.set(row.viewDate, current);
   }
   for (const row of secondaryRows) {
@@ -182,6 +202,8 @@ export function mergeDailyTrafficTrends(
       views: 0,
       engagedReads: 0,
       totalEngagedSeconds: 0,
+      intents: 0,
+      conversions: 0,
     };
     current.views += row.views;
     byDate.set(row.viewDate, current);

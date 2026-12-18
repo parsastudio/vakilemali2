@@ -206,7 +206,9 @@ describe('core/statsUtils', () => {
     expect(
       FunnelStatsDtoSchema.safeParse({
         ctaByChannel: [{ channel: 'eitaa', label: 'پیام‌رسان ایتا', clicks: 5 }],
-        ctaIntentsByAction: [],
+        ctaIntentsByAction: [
+          { action: 'form_start', label: 'شروع تکمیل فرم پرونده', count: 4 },
+        ],
         placementFunnel: [
           {
             placement: 'article_cta',
@@ -214,6 +216,43 @@ describe('core/statsUtils', () => {
             intents: 3,
             conversions: 2,
           },
+        ],
+        articleFunnel: {
+          views: 250,
+          engagedReads: 90,
+          article50Reads: 120,
+          inlineImpressions: 110,
+          bottomImpressions: 75,
+          intents: 10,
+          conversions: 5,
+          avgEngagedSeconds: 64,
+        },
+        deviceFunnel: [
+          {
+            deviceType: 'mobile',
+            label: 'موبایل',
+            views: 220,
+            phoneReveals: 4,
+            phoneClicks: 3,
+            modalOpens: 5,
+            formStarts: 3,
+            contactFormSubmits: 2,
+            eitaaClicks: 6,
+            whatsappClicks: 2,
+            totalIntents: 12,
+            totalConversions: 13,
+          },
+        ],
+        sessionFunnel: {
+          intentSessions: 9,
+          convertingSessions: 7,
+          inquirySessions: 2,
+          modalOpenSessions: 4,
+          formStartSessions: 3,
+          contactLinkSessions: 2,
+        },
+        ctaVariantPerformance: [
+          { variant: 'custom', label: 'سفارشی مقاله', intents: 5, conversions: 3 },
         ],
         topConvertingPosts: [],
         inquiryQuality: { total: 4, unrated: 1, qualified: 2, converted: 1, lowQuality: 0 },

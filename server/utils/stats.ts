@@ -35,6 +35,9 @@ export async function queryTrafficSummaryTotals(
       totalViews: number;
       engagedReads: number;
       totalEngagedSeconds: number;
+      article50Reads: number;
+      inlineImpressions: number;
+      bottomImpressions: number;
       google: number;
       social: number;
       mobile: number;
@@ -66,6 +69,9 @@ export async function queryTrafficSummaryTotals(
         totalViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
         engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
         totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+        article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
+        inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
+        bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
         google: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
         social: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
         mobile: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,

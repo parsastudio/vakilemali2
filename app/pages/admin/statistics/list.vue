@@ -42,9 +42,9 @@ const showMainChart = ref(false);
 const mainChartMetric = ref<'views' | 'duration'>('views');
 
 const tableSearch = ref('');
-const tableSort = ref<'views_desc' | 'conversions_desc' | 'engaged_desc' | 'avg_time_desc'>(
-  'views_desc',
-);
+const tableSort = ref<
+  'views_desc' | 'conversions_desc' | 'engaged_desc' | 'article50_desc' | 'avg_time_desc'
+>('views_desc');
 const tablePage = ref(1);
 const PAGE_SIZE = 20;
 
@@ -52,6 +52,7 @@ const tableSortOptions = [
   { value: 'views_desc', label: 'بیشترین بازدید' },
   { value: 'conversions_desc', label: 'بیشترین تبدیل CTA' },
   { value: 'engaged_desc', label: 'بیشترین مطالعه واقعی' },
+  { value: 'article50_desc', label: 'بیشترین ۵۰٪ متن' },
   { value: 'avg_time_desc', label: 'بیشترین زمان مطالعه' },
 ] as const;
 
@@ -81,6 +82,9 @@ const filteredAndSortedPosts = computed(() => {
     }
     if (tableSort.value === 'engaged_desc') {
       return b.engagedReads - a.engagedReads || b.periodViews - a.periodViews;
+    }
+    if (tableSort.value === 'article50_desc') {
+      return b.article50Reads - a.article50Reads || b.periodViews - a.periodViews;
     }
     if (tableSort.value === 'avg_time_desc') {
       return b.avgEngagedSeconds - a.avgEngagedSeconds || b.periodViews - a.periodViews;
@@ -294,6 +298,19 @@ async function fetchPostChart(postId: number): Promise<void> {
             </template>
           </span>
           <span class="text-muted-foreground">
+            ۵۰٪ متن:
+            <strong class="text-primary">{{ formatPersianNumber(data.totalArticle50Reads) }}</strong>
+            <template v-if="data.totalViews > 0">
+              ({{ formatRatePercentFa(data.totalArticle50Reads, data.totalViews, 0) }})
+            </template>
+          </span>
+          <span class="text-muted-foreground">
+            دیده‌شدن باکس (میانه/انتها):
+            <strong class="text-primary">
+              {{ formatPersianNumber(data.totalInlineImpressions) }} / {{ formatPersianNumber(data.totalBottomImpressions) }}
+            </strong>
+          </span>
+          <span class="text-muted-foreground">
             میانگین زمان مطالعه:
             <strong class="text-primary">{{ formatDurationSecondsFa(data.avgEngagedSeconds) }}</strong>
           </span>
@@ -434,12 +451,19 @@ async function fetchPostChart(postId: number): Promise<void> {
                 </span>
               </div>
 
-              <div class="grid grid-cols-3 gap-2 rounded-xl bg-surface-subtle/60 p-2.5 text-center text-[11px] tabular-nums">
+              <div class="grid grid-cols-2 gap-2 rounded-xl bg-surface-subtle/60 p-2.5 text-center text-[11px] tabular-nums">
                 <div>
                   <p class="text-muted-foreground">مطالعه واقعی</p>
                   <p class="mt-0.5 font-bold text-foreground">
                     {{ formatRatePercentFa(post.engagedReads, post.periodViews, 0) }}
                     ({{ formatDurationSecondsFa(post.avgEngagedSeconds) }})
+                  </p>
+                </div>
+                <div>
+                  <p class="text-muted-foreground">۵۰٪ متن / باکس (میانه-انتها)</p>
+                  <p class="mt-0.5 font-bold text-foreground">
+                    {{ formatRatePercentFa(post.article50Reads, post.periodViews, 0) }}
+                    • {{ toPersianDigits(post.inlineImpressions) }}/{{ toPersianDigits(post.bottomImpressions) }}
                   </p>
                 </div>
                 <div>
@@ -477,10 +501,11 @@ async function fetchPostChart(postId: number): Promise<void> {
                   <th class="w-12 p-4">#</th>
                   <th class="p-4">عنوان مقاله</th>
                   <th class="w-24 p-4 text-center">بازدید</th>
-                  <th class="w-40 p-4 text-center">کیفیت مطالعه</th>
+                  <th class="w-36 p-4 text-center">کیفیت مطالعه</th>
+                  <th class="w-36 p-4 text-center">عمق و دیده‌شدن باکس</th>
                   <th class="w-32 p-4 text-center">تبدیل CTA</th>
                   <th class="w-28 p-4 text-center">گوگل / شبکه</th>
-                  <th class="w-36 p-4 text-center">روند</th>
+                  <th class="w-32 p-4 text-center">روند</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border">
@@ -513,6 +538,17 @@ async function fetchPostChart(postId: number): Promise<void> {
                       </span>
                     </p>
                     <p class="text-muted-foreground">{{ formatDurationSecondsFa(post.avgEngagedSeconds) }}</p>
+                  </td>
+                  <td class="p-4 text-center text-xs tabular-nums">
+                    <p class="font-bold text-foreground">
+                      ۵۰٪ متن: {{ toPersianDigits(post.article50Reads) }}
+                      <span class="text-[11px] text-muted-foreground">
+                        ({{ formatRatePercentFa(post.article50Reads, post.periodViews, 0) }})
+                      </span>
+                    </p>
+                    <p class="text-[11px] text-muted-foreground">
+                      میانه {{ toPersianDigits(post.inlineImpressions) }} • انتها {{ toPersianDigits(post.bottomImpressions) }}
+                    </p>
                   </td>
                   <td class="p-4 text-center">
                     <div class="flex flex-col items-center gap-0.5 tabular-nums">

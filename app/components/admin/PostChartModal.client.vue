@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TrendingUp } from 'lucide-vue-next';
-import { formatDurationSecondsFa } from '~/core/statsUtils';
+import { formatDurationSecondsFa, formatRatePercentFa } from '~/core/statsUtils';
 import type { PostChartSeriesDto } from '~/domain/stats';
 
 const props = withDefaults(
@@ -23,7 +23,7 @@ const emit = defineEmits<{
   changePeriod: [period: 'month' | 'year'];
 }>();
 
-const chartMetric = ref<'views' | 'duration'>('views');
+const chartMetric = ref<'views' | 'duration' | 'conversions'>('views');
 
 watch(
   () => props.isOpen,
@@ -48,19 +48,62 @@ watch(
       <div class="min-w-0 flex-1">
         <h3 class="flex items-center gap-2 text-lg font-bold text-primary md:text-2xl">
           <TrendingUp class="h-5 w-5 text-accent" />
-          <span>{{ chartMetric === 'duration' ? 'روند مدت زمان مطالعه' : 'تحلیل روند بازدید' }}</span>
+          <span>
+            {{
+              chartMetric === 'duration'
+                ? 'روند مدت زمان مطالعه'
+                : chartMetric === 'conversions'
+                  ? 'روند قصد و تبدیل CTA'
+                  : 'تحلیل روند بازدید'
+            }}
+          </span>
         </h3>
         <p class="mt-1 truncate text-sm font-bold text-muted-foreground">{{ postTitle }}</p>
-        <p
+        <div
           v-if="chartData && !isLoading"
-          class="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-medium tabular-nums text-muted-foreground"
+          class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums text-muted-foreground"
         >
-          <span>بازدید بازه: <strong class="text-primary">{{ formatPersianNumber(chartData.totalViews) }}</strong></span>
+          <span>
+            بازدید: <strong class="text-primary">{{ formatPersianNumber(chartData.totalViews) }}</strong>
+          </span>
           <span>•</span>
-          <span>مطالعه واقعی: <strong class="text-secondary">{{ formatPersianNumber(chartData.totalEngagedReads) }} مورد</strong></span>
+          <span>
+            مطالعه واقعی:
+            <strong class="text-secondary">
+              {{ formatPersianNumber(chartData.totalEngagedReads) }}
+              ({{ formatRatePercentFa(chartData.totalEngagedReads, chartData.totalViews, 0) }})
+            </strong>
+          </span>
           <span>•</span>
-          <span>میانگین: <strong class="text-primary">{{ formatDurationSecondsFa(chartData.avgEngagedSeconds) }}</strong></span>
-        </p>
+          <span>
+            میانگین: <strong class="text-primary">{{ formatDurationSecondsFa(chartData.avgEngagedSeconds) }}</strong>
+          </span>
+          <span>•</span>
+          <span>
+            ۵۰٪ متن:
+            <strong class="text-primary">
+              {{ formatPersianNumber(chartData.totalArticle50Reads) }}
+              ({{ formatRatePercentFa(chartData.totalArticle50Reads, chartData.totalViews, 0) }})
+            </strong>
+          </span>
+          <span>•</span>
+          <span>
+            دیده‌شدن باکس (میانه/انتها):
+            <strong class="text-primary">
+              {{ toPersianDigits(chartData.totalInlineImpressions) }} / {{ toPersianDigits(chartData.totalBottomImpressions) }}
+            </strong>
+          </span>
+          <span>•</span>
+          <span>
+            قصد / تبدیل CTA:
+            <strong class="text-accent-text">
+              {{ toPersianDigits(chartData.totalIntents) }} / {{ toPersianDigits(chartData.totalConversions) }}
+              <template v-if="chartData.totalViews > 0 && chartData.totalConversions > 0">
+                ({{ formatRatePercentFa(chartData.totalConversions, chartData.totalViews, 1) }})
+              </template>
+            </strong>
+          </span>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -69,6 +112,7 @@ watch(
           :options="[
             { value: 'views', label: 'بازدید' },
             { value: 'duration', label: 'مدت مطالعه' },
+            { value: 'conversions', label: 'تبدیل CTA' },
           ]"
         />
 

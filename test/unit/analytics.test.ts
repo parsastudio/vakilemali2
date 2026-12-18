@@ -68,7 +68,14 @@ describe('core/analyticsUtils', () => {
 
     const merged = mergeDailyTrafficTrends(
       [
-        { viewDate: '2026-03-21', views: 10, engagedReads: 4, totalEngagedSeconds: 260 },
+        {
+          viewDate: '2026-03-21',
+          views: 10,
+          engagedReads: 4,
+          totalEngagedSeconds: 260,
+          intents: 3,
+          conversions: 2,
+        },
         { viewDate: '2026-03-22', views: 5, engagedReads: 0, totalEngagedSeconds: 0 },
       ],
       [{ viewDate: '2026-03-21', views: 4 }],
@@ -78,11 +85,15 @@ describe('core/analyticsUtils', () => {
       views: 14,
       engagedReads: 4,
       avgEngagedSeconds: 65,
+      intents: 3,
+      conversions: 2,
     });
     expect(merged[1]).toMatchObject({
       views: 5,
       engagedReads: 0,
       avgEngagedSeconds: 0,
+      intents: 0,
+      conversions: 0,
     });
 
     const zeroFilled = mergeDailyTrafficTrends(

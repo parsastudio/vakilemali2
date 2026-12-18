@@ -3,11 +3,14 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronDown,
+  Monitor,
   MousePointerClick,
   Plus,
   Search,
+  Smartphone,
   Sparkles,
   TrendingUp,
+  Users,
 } from 'lucide-vue-next';
 import { FUNNEL_DAYS_OPTIONS } from '~/core/adminMeta';
 import { formatDurationSecondsFa, formatRatePercentFa } from '~/core/statsUtils';
@@ -147,6 +150,74 @@ const highQualityInquiriesCount = computed(() => {
 
     <template v-else-if="data">
       <div v-if="activeTab === 'funnel'" class="space-y-5">
+        <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-primary">قیف رفتار مخاطب روی صفحات مقاله</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                میانگین مطالعه واقعی در این بازه: <strong class="text-primary">{{ formatDurationSecondsFa(data.articleFunnel.avgEngagedSeconds) }}</strong>
+              </p>
+            </div>
+            <span class="text-[11px] font-medium text-muted-foreground">
+              داده‌های عمق ۵۰٪ و دیده‌شدن باکس از زمان فعال‌سازی نسخه ۲ جمع‌آوری می‌شوند
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div class="rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-muted-foreground">۱. بازدید مقاله</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-primary">
+                {{ formatPersianNumber(data.articleFunnel.views) }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-muted-foreground">۲. مطالعه واقعی</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-secondary">
+                {{ formatPersianNumber(data.articleFunnel.engagedReads) }}
+              </p>
+              <p class="mt-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
+                {{ formatRatePercentFa(data.articleFunnel.engagedReads, data.articleFunnel.views, 0) }} بازدید
+              </p>
+            </div>
+            <div class="rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-muted-foreground">۳. رسیدن به ۵۰٪ متن</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-primary">
+                {{ formatPersianNumber(data.articleFunnel.article50Reads) }}
+              </p>
+              <p class="mt-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
+                {{ formatRatePercentFa(data.articleFunnel.article50Reads, data.articleFunnel.views, 0) }} بازدید
+              </p>
+            </div>
+            <div class="rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-muted-foreground">۴. دیدن باکس (میانه/انتها)</p>
+              <p class="mt-1 text-lg font-bold tabular-nums text-primary">
+                {{ formatPersianNumber(data.articleFunnel.inlineImpressions) }} / {{ formatPersianNumber(data.articleFunnel.bottomImpressions) }}
+              </p>
+              <p class="mt-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
+                انتها: {{ formatRatePercentFa(data.articleFunnel.bottomImpressions, data.articleFunnel.views, 0) }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-muted-foreground">۵. قصد اولیه در مقاله</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-accent-text">
+                {{ formatPersianNumber(data.articleFunnel.intents) }}
+              </p>
+              <p class="mt-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
+                {{ formatRatePercentFa(data.articleFunnel.intents, data.articleFunnel.views, 1) }} بازدید
+              </p>
+            </div>
+            <div class="rounded-xl border border-accent/35 bg-accent/10 p-3.5 text-center">
+              <p class="text-[11px] font-bold text-accent-text">۶. تبدیل منتسب به مقاله</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-primary">
+                {{ formatPersianNumber(data.articleFunnel.conversions) }}
+              </p>
+              <p class="mt-0.5 text-[11px] font-bold tabular-nums text-accent-text">
+                {{ formatRatePercentFa(data.articleFunnel.conversions, data.articleFunnel.views, 1) }} بازدید
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div class="rounded-2xl border border-border bg-surface p-4 text-center shadow-card">
             <p class="text-[11px] font-bold text-muted-foreground">کل تبدیل‌های نهایی</p>
@@ -247,6 +318,137 @@ const highQualityInquiriesCount = computed(() => {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <div class="col-span-12 rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-7">
+            <div class="mb-4">
+              <h2 class="text-lg font-bold text-primary">تفکیک قیف بر اساس دستگاه (موبایل / دسکتاپ)</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                در دسکتاپ، مشاهده شماره معمولاً بدون کلیک روی لینک تماس و با شماره‌گیری مستقیم با گوشی همراه است
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div
+                v-for="dev in data.deviceFunnel"
+                :key="dev.deviceType"
+                class="space-y-3 rounded-xl border border-border bg-surface-subtle/50 p-4"
+              >
+                <div class="flex items-center justify-between border-b border-border pb-2.5">
+                  <span class="flex items-center gap-2 text-sm font-bold text-primary">
+                    <Smartphone v-if="dev.deviceType === 'mobile'" class="h-4 w-4 text-accent" />
+                    <Monitor v-else class="h-4 w-4 text-accent" />
+                    <span>{{ dev.label }}</span>
+                  </span>
+                  <span class="text-xs font-bold tabular-nums text-muted-foreground">
+                    {{ formatPersianNumber(dev.views) }} بازدید کل
+                  </span>
+                </div>
+
+                <div class="space-y-1.5 text-xs tabular-nums">
+                  <div class="flex items-center justify-between">
+                    <span class="text-muted-foreground">مشاهده شماره -> کلیک تماس:</span>
+                    <strong class="text-foreground">
+                      {{ toPersianDigits(dev.phoneReveals) }} -> {{ toPersianDigits(dev.phoneClicks) }}
+                    </strong>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-muted-foreground">مودال -> شروع فرم -> ثبت فرم:</span>
+                    <strong class="text-foreground">
+                      {{ toPersianDigits(dev.modalOpens) }} -> {{ toPersianDigits(dev.formStarts) }} -> {{ toPersianDigits(dev.contactFormSubmits) }}
+                    </strong>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-muted-foreground">کلیک ایتا / واتساپ:</span>
+                    <strong class="text-foreground">
+                      {{ toPersianDigits(dev.eitaaClicks) }} / {{ toPersianDigits(dev.whatsappClicks) }}
+                    </strong>
+                  </div>
+                  <div class="flex items-center justify-between border-t border-border/70 pt-2">
+                    <span class="font-bold text-primary">جمع تبدیل نهایی:</span>
+                    <strong class="rounded bg-accent/15 px-2 py-0.5 text-accent-text">
+                      {{ toPersianDigits(dev.totalConversions) }}
+                      ({{ formatRatePercentFa(dev.totalConversions, dev.views, 1) }})
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-12 space-y-5 lg:col-span-5">
+            <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <h2 class="mb-1 flex items-center gap-2 text-lg font-bold text-primary">
+                <Users class="h-4 w-4 text-accent" />
+                <span>قیف نشست‌های یکتا (نسخه ۲)</span>
+              </h2>
+              <p class="mb-4 text-xs text-muted-foreground">
+                نشست‌های دارای شناسه یکتا از آغاز فرم یا لینک تماس تا ثبت نهایی
+              </p>
+
+              <div
+                v-if="data.sessionFunnel.intentSessions === 0 && data.sessionFunnel.convertingSessions === 0"
+                class="rounded-xl border border-dashed border-border py-6 text-center text-xs text-muted-foreground"
+              >
+                هنوز نشست جدیدی در این بازه ثبت نشده است.
+              </div>
+
+              <div v-else class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+                <div class="rounded-xl bg-surface-subtle p-3">
+                  <p class="text-muted-foreground">نشست بازکردن مودال</p>
+                  <p class="mt-1 text-base font-bold text-primary">
+                    {{ toPersianDigits(data.sessionFunnel.modalOpenSessions) }}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-surface-subtle p-3">
+                  <p class="text-muted-foreground">نشست کلیک لینک تماس</p>
+                  <p class="mt-1 text-base font-bold text-primary">
+                    {{ toPersianDigits(data.sessionFunnel.contactLinkSessions) }}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-surface-subtle p-3">
+                  <p class="text-muted-foreground">نشست شروع فرم</p>
+                  <p class="mt-1 text-base font-bold text-primary">
+                    {{ toPersianDigits(data.sessionFunnel.formStartSessions) }}
+                  </p>
+                </div>
+                <div class="rounded-xl border border-accent/35 bg-accent/10 p-3">
+                  <p class="text-accent-text">نشست تبدیل / ثبت فرم</p>
+                  <p class="mt-1 text-base font-bold text-primary">
+                    {{ toPersianDigits(data.sessionFunnel.convertingSessions) }} / {{ toPersianDigits(data.sessionFunnel.inquirySessions) }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <h2 class="mb-3 text-base font-bold text-primary">عملکرد نوع متن CTA</h2>
+
+              <div
+                v-if="data.ctaVariantPerformance.length === 0"
+                class="rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground"
+              >
+                هنوز داده‌ای برای تفکیک نوع متن CTA ثبت نشده است.
+              </div>
+
+              <div v-else class="space-y-2 text-xs tabular-nums">
+                <div
+                  v-for="item in data.ctaVariantPerformance"
+                  :key="item.variant"
+                  class="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2.5"
+                >
+                  <span class="font-bold text-foreground">{{ item.label }}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-muted-foreground">{{ toPersianDigits(item.intents) }} قصد</span>
+                    <span class="rounded bg-accent/15 px-2 py-0.5 font-bold text-accent-text">
+                      {{ toPersianDigits(item.conversions) }} تبدیل
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -1,12 +1,20 @@
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import {
   CTA_CHANNEL_LABELS,
   CTA_INTENT_ACTION_LABELS,
   CTA_PLACEMENT_LABELS,
+  CTA_VARIANT_LABELS,
+  DEVICE_TYPE_LABELS,
 } from '~/core/analyticsUtils';
 import { getTehranDateKey } from '~/core/date';
 import { shiftTehranDateKey } from '~/core/statsUtils';
-import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analytics';
+import type {
+  AnalyticsDevice,
+  CtaChannel,
+  CtaIntentAction,
+  CtaPlacement,
+  CtaVariant,
+} from '~/domain/analytics';
 import { type FunnelStatsDto, FunnelStatsQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
@@ -54,6 +62,16 @@ export default defineEventHandler(async (event) => {
     categoryPeriodViewRows,
     inquiryQualityRows,
     topInquiryPostRows,
+    [articleViewTotalsRow],
+    [pageDeviceTotalsRow],
+    [articleAttributedCountsRow],
+    deviceEventRows,
+    deviceIntentRows,
+    [sessionIntentRow],
+    [sessionEventRow],
+    [sessionInquiryRow],
+    variantIntentRows,
+    variantEventRows,
   ] = await Promise.all([
     db
       .select({
@@ -149,6 +167,102 @@ export default defineEventHandler(async (event) => {
       .groupBy(schema.posts.id)
       .orderBy(desc(sql`COUNT(*)`))
       .limit(8),
+    db
+      .select({
+        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+        article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
+        inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
+        bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
+        mobileViews: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
+        desktopViews: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
+      })
+      .from(schema.postViews)
+      .where(gte(schema.postViews.viewDate, rangeStart)),
+    db
+      .select({
+        mobileViews: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
+        desktopViews: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
+      })
+      .from(schema.pageViews)
+      .where(gte(schema.pageViews.viewDate, rangeStart)),
+    db
+      .select({
+        articleIntents: sql<number>`(
+          SELECT COUNT(*)::int
+          FROM cta_intents
+          WHERE event_date >= ${rangeStart}
+            AND COALESCE(attributed_post_id, post_id) IS NOT NULL
+        )`,
+        articleConversions: sql<number>`(
+          SELECT COUNT(*)::int
+          FROM cta_events
+          WHERE event_date >= ${rangeStart}
+            AND COALESCE(attributed_post_id, post_id) IS NOT NULL
+        )`,
+      })
+      .from(sql`(SELECT 1) AS _one`),
+    db
+      .select({
+        deviceType: schema.ctaEvents.deviceType,
+        channel: schema.ctaEvents.channel,
+        clicks: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(gte(schema.ctaEvents.eventDate, rangeStart))
+      .groupBy(schema.ctaEvents.deviceType, schema.ctaEvents.channel),
+    db
+      .select({
+        deviceType: schema.ctaIntents.deviceType,
+        action: schema.ctaIntents.action,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(gte(schema.ctaIntents.eventDate, rangeStart))
+      .groupBy(schema.ctaIntents.deviceType, schema.ctaIntents.action),
+    db
+      .select({
+        intentSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId})::int`,
+        modalOpenSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'modal_open')::int`,
+        formStartSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'form_start')::int`,
+        contactLinkSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'contact_link_click')::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.sessionId))),
+    db
+      .select({
+        convertingSessions: sql<number>`COUNT(DISTINCT ${schema.ctaEvents.sessionId})::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.sessionId))),
+    db
+      .select({
+        inquirySessions: sql<number>`COUNT(DISTINCT ${schema.contactInquiries.sessionId})::int`,
+      })
+      .from(schema.contactInquiries)
+      .where(
+        and(
+          gte(schema.contactInquiries.createdAt, rangeStartTimestamp),
+          isNotNull(schema.contactInquiries.sessionId),
+        ),
+      ),
+    db
+      .select({
+        variant: schema.ctaIntents.ctaVariant,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaIntents)
+      .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.ctaVariant)))
+      .groupBy(schema.ctaIntents.ctaVariant),
+    db
+      .select({
+        variant: schema.ctaEvents.ctaVariant,
+        clicks: sql<number>`COUNT(*)::int`,
+      })
+      .from(schema.ctaEvents)
+      .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.ctaVariant)))
+      .groupBy(schema.ctaEvents.ctaVariant),
   ]);
 
   const convertingPostIds = topConvertingRawRows.map((r) => r.targetPostId);
@@ -238,6 +352,102 @@ export default defineEventHandler(async (event) => {
     .sort((a, b) => b.periodViews - a.periodViews || b.totalViews - a.totalViews)
     .slice(0, 10);
 
+  const articleViewsTotal = articleViewTotalsRow?.views ?? 0;
+  const articleEngagedReads = articleViewTotalsRow?.engagedReads ?? 0;
+  const articleTotalSeconds = articleViewTotalsRow?.totalEngagedSeconds ?? 0;
+  const articleFunnel = {
+    views: articleViewsTotal,
+    engagedReads: articleEngagedReads,
+    article50Reads: articleViewTotalsRow?.article50Reads ?? 0,
+    inlineImpressions: articleViewTotalsRow?.inlineImpressions ?? 0,
+    bottomImpressions: articleViewTotalsRow?.bottomImpressions ?? 0,
+    intents: articleAttributedCountsRow?.articleIntents ?? 0,
+    conversions: articleAttributedCountsRow?.articleConversions ?? 0,
+    avgEngagedSeconds:
+      articleEngagedReads > 0 ? Math.round(articleTotalSeconds / articleEngagedReads) : 0,
+  };
+
+  const deviceFunnel = (['mobile', 'desktop'] as const satisfies readonly AnalyticsDevice[]).map(
+    (device) => {
+      const views =
+        device === 'mobile'
+          ? (articleViewTotalsRow?.mobileViews ?? 0) + (pageDeviceTotalsRow?.mobileViews ?? 0)
+          : (articleViewTotalsRow?.desktopViews ?? 0) + (pageDeviceTotalsRow?.desktopViews ?? 0);
+
+      let phoneReveals = 0;
+      let modalOpens = 0;
+      let formStarts = 0;
+      let totalIntents = 0;
+      for (const row of deviceIntentRows) {
+        if (row.deviceType !== device) continue;
+        totalIntents += row.count;
+        if (row.action === 'phone_reveal') phoneReveals += row.count;
+        if (row.action === 'modal_open') modalOpens += row.count;
+        if (row.action === 'form_start') formStarts += row.count;
+      }
+
+      let phoneClicks = 0;
+      let contactFormSubmits = 0;
+      let eitaaClicks = 0;
+      let whatsappClicks = 0;
+      let totalConversions = 0;
+      for (const row of deviceEventRows) {
+        if (row.deviceType !== device) continue;
+        totalConversions += row.clicks;
+        if (row.channel === 'phone') phoneClicks += row.clicks;
+        if (row.channel === 'contact_form') contactFormSubmits += row.clicks;
+        if (row.channel === 'eitaa') eitaaClicks += row.clicks;
+        if (row.channel === 'whatsapp') whatsappClicks += row.clicks;
+      }
+
+      return {
+        deviceType: device,
+        label: DEVICE_TYPE_LABELS[device],
+        views,
+        phoneReveals,
+        phoneClicks,
+        modalOpens,
+        formStarts,
+        contactFormSubmits,
+        eitaaClicks,
+        whatsappClicks,
+        totalIntents,
+        totalConversions,
+      };
+    },
+  );
+
+  const sessionFunnel = {
+    intentSessions: sessionIntentRow?.intentSessions ?? 0,
+    convertingSessions: sessionEventRow?.convertingSessions ?? 0,
+    inquirySessions: sessionInquiryRow?.inquirySessions ?? 0,
+    modalOpenSessions: sessionIntentRow?.modalOpenSessions ?? 0,
+    formStartSessions: sessionIntentRow?.formStartSessions ?? 0,
+    contactLinkSessions: sessionIntentRow?.contactLinkSessions ?? 0,
+  };
+
+  const variantIntentsMap = new Map(
+    variantIntentRows
+      .filter((r): r is { variant: CtaVariant; count: number } => r.variant !== null)
+      .map((r) => [r.variant, r.count]),
+  );
+  const variantEventsMap = new Map(
+    variantEventRows
+      .filter((r): r is { variant: CtaVariant; clicks: number } => r.variant !== null)
+      .map((r) => [r.variant, r.clicks]),
+  );
+  const allVariants = Array.from(
+    new Set([...variantIntentsMap.keys(), ...variantEventsMap.keys()]),
+  );
+  const ctaVariantPerformance = allVariants
+    .map((variant) => ({
+      variant,
+      label: CTA_VARIANT_LABELS[variant],
+      intents: variantIntentsMap.get(variant) ?? 0,
+      conversions: variantEventsMap.get(variant) ?? 0,
+    }))
+    .sort((a, b) => b.conversions - a.conversions || b.intents - a.intents);
+
   return {
     ctaByChannel: ctaByChannelRows.map((row) => ({
       channel: row.channel as CtaChannel,
@@ -250,6 +460,10 @@ export default defineEventHandler(async (event) => {
       count: row.count,
     })),
     placementFunnel,
+    articleFunnel,
+    deviceFunnel,
+    sessionFunnel,
+    ctaVariantPerformance,
     topConvertingPosts: topConvertingRawRows
       .map((row) => {
         const meta = convertingPostDetailsMap.get(row.targetPostId);
