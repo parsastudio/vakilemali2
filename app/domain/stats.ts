@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import {
+  AnalyticsDeviceSchema,
   AnalyticsSourceSchema,
   CtaChannelSchema,
   CtaIntentActionSchema,
   CtaPlacementSchema,
+  CtaVariantSchema,
   StaticPageKeySchema,
 } from '~/domain/analytics';
 import { normalizedInputSchema } from '~/domain/common';
@@ -13,7 +15,7 @@ export const StatsPeriodSchema = z
   .default('today');
 export type StatsPeriod = z.infer<typeof StatsPeriodSchema>;
 
-export const FunnelDaysSchema = z.enum(['7', '30', '90']).default('30');
+export const FunnelDaysSchema = z.enum(['7', '14', '30', '90']).default('30');
 export type FunnelDays = z.infer<typeof FunnelDaysSchema>;
 
 export const FunnelStatsQuerySchema = z.object({
@@ -140,6 +142,48 @@ export const TopInquiryPostItemSchema = z.object({
   lowQualityInquiries: z.number().int().nonnegative(),
 });
 
+export const ArticleFunnelOverviewSchema = z.object({
+  views: z.number().int().nonnegative(),
+  engagedReads: z.number().int().nonnegative(),
+  article50Reads: z.number().int().nonnegative(),
+  inlineImpressions: z.number().int().nonnegative(),
+  bottomImpressions: z.number().int().nonnegative(),
+  intents: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+  avgEngagedSeconds: z.number().int().nonnegative(),
+});
+
+export const DeviceFunnelItemSchema = z.object({
+  deviceType: AnalyticsDeviceSchema,
+  label: z.string(),
+  views: z.number().int().nonnegative(),
+  phoneReveals: z.number().int().nonnegative(),
+  phoneClicks: z.number().int().nonnegative(),
+  modalOpens: z.number().int().nonnegative(),
+  formStarts: z.number().int().nonnegative(),
+  contactFormSubmits: z.number().int().nonnegative(),
+  eitaaClicks: z.number().int().nonnegative(),
+  whatsappClicks: z.number().int().nonnegative(),
+  totalIntents: z.number().int().nonnegative(),
+  totalConversions: z.number().int().nonnegative(),
+});
+
+export const SessionFunnelSummarySchema = z.object({
+  intentSessions: z.number().int().nonnegative(),
+  convertingSessions: z.number().int().nonnegative(),
+  inquirySessions: z.number().int().nonnegative(),
+  modalOpenSessions: z.number().int().nonnegative(),
+  formStartSessions: z.number().int().nonnegative(),
+  contactLinkSessions: z.number().int().nonnegative(),
+});
+
+export const CtaVariantPerformanceItemSchema = z.object({
+  variant: CtaVariantSchema,
+  label: z.string(),
+  intents: z.number().int().nonnegative(),
+  conversions: z.number().int().nonnegative(),
+});
+
 export const TrafficConversionPointSchema = z.object({
   dateKey: z.string(),
   jalaliLabel: z.string(),
@@ -187,6 +231,10 @@ export const FunnelStatsDtoSchema = z.object({
   ctaByChannel: z.array(CtaChannelStatSchema),
   ctaIntentsByAction: z.array(CtaIntentActionStatSchema),
   placementFunnel: z.array(CtaIntentPlacementStatSchema).default([]),
+  articleFunnel: ArticleFunnelOverviewSchema.optional(),
+  deviceFunnel: z.array(DeviceFunnelItemSchema).optional(),
+  sessionFunnel: SessionFunnelSummarySchema.optional(),
+  ctaVariantPerformance: z.array(CtaVariantPerformanceItemSchema).optional(),
   topConvertingPosts: z.array(TopConvertingPostItemSchema),
   inquiryQuality: InquiryQualitySummarySchema,
   topInquiryPosts: z.array(TopInquiryPostItemSchema),
@@ -202,6 +250,8 @@ export const TrafficTrendPointSchema = z.object({
   views: z.number().int().nonnegative(),
   engagedReads: z.number().int().nonnegative().default(0),
   avgEngagedSeconds: z.number().int().nonnegative().default(0),
+  intents: z.number().int().nonnegative().optional(),
+  conversions: z.number().int().nonnegative().optional(),
 });
 export type TrafficTrendPoint = z.infer<typeof TrafficTrendPointSchema>;
 
@@ -211,6 +261,9 @@ export const PeriodPostStatItemSchema = z.object({
   slug: z.string(),
   periodViews: z.number().int().nonnegative(),
   engagedReads: z.number().int().nonnegative(),
+  article50Reads: z.number().int().nonnegative().optional(),
+  inlineImpressions: z.number().int().nonnegative().optional(),
+  bottomImpressions: z.number().int().nonnegative().optional(),
   avgEngagedSeconds: z.number().int().nonnegative(),
   googleViews: z.number().int().nonnegative(),
   socialViews: z.number().int().nonnegative(),
@@ -226,6 +279,9 @@ export const StatsListDtoSchema = z.object({
   totalSiteViews: z.number().int().nonnegative(),
   totalPageViews: z.number().int().nonnegative(),
   totalEngagedReads: z.number().int().nonnegative().default(0),
+  totalArticle50Reads: z.number().int().nonnegative().optional(),
+  totalInlineImpressions: z.number().int().nonnegative().optional(),
+  totalBottomImpressions: z.number().int().nonnegative().optional(),
   avgEngagedSeconds: z.number().int().nonnegative().default(0),
   totalConversions: z.number().int().nonnegative(),
   totalIntents: z.number().int().nonnegative(),
@@ -245,6 +301,11 @@ export type StatsListDto = z.infer<typeof StatsListDtoSchema>;
 export const PostChartSeriesDtoSchema = z.object({
   totalViews: z.number().int().nonnegative().default(0),
   totalEngagedReads: z.number().int().nonnegative().default(0),
+  totalArticle50Reads: z.number().int().nonnegative().optional(),
+  totalInlineImpressions: z.number().int().nonnegative().optional(),
+  totalBottomImpressions: z.number().int().nonnegative().optional(),
+  totalIntents: z.number().int().nonnegative().optional(),
+  totalConversions: z.number().int().nonnegative().optional(),
   avgEngagedSeconds: z.number().int().nonnegative().default(0),
   series: z.array(TrafficTrendPointSchema),
 });

@@ -21,6 +21,7 @@ import {
   CTA_INTENT_ACTION_VALUES,
   CTA_MODE_VALUES,
   CTA_PLACEMENT_VALUES,
+  CTA_VARIANT_VALUES,
   INQUIRY_STATUS_VALUES,
   LEAD_QUALITY_VALUES,
   POST_STATUS_VALUES,
@@ -34,6 +35,7 @@ export const commentStatusEnum = pgEnum('comment_status', COMMENT_STATUS_VALUES)
 export const inquiryStatusEnum = pgEnum('inquiry_status', INQUIRY_STATUS_VALUES);
 export const leadQualityEnum = pgEnum('lead_quality', LEAD_QUALITY_VALUES);
 export const ctaModeEnum = pgEnum('cta_mode', CTA_MODE_VALUES);
+export const ctaVariantEnum = pgEnum('cta_variant', CTA_VARIANT_VALUES);
 export const pageKeyEnum = pgEnum('page_key', STATIC_PAGE_KEY_VALUES);
 export const analyticsSourceEnum = pgEnum('analytics_source', ANALYTICS_SOURCE_VALUES);
 export const analyticsDeviceEnum = pgEnum('analytics_device', ANALYTICS_DEVICE_VALUES);
@@ -134,6 +136,9 @@ export const postViews = pgTable(
     directViews: integer('direct_views').notNull().default(0),
     mobileViews: integer('mobile_views').notNull().default(0),
     desktopViews: integer('desktop_views').notNull().default(0),
+    article50Reads: integer('article_50_reads').notNull().default(0),
+    inlineImpressions: integer('inline_impressions').notNull().default(0),
+    bottomImpressions: integer('bottom_impressions').notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.postId, table.viewDate] }),
@@ -173,11 +178,14 @@ export const ctaEvents = pgTable(
     }),
     sourceChannel: analyticsSourceEnum('source_channel').notNull().default('direct'),
     deviceType: analyticsDeviceEnum('device_type').notNull().default('desktop'),
+    sessionId: varchar('session_id', { length: 32 }),
+    ctaVariant: ctaVariantEnum('cta_variant'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('idx_cta_events_date').on(table.eventDate),
     index('idx_cta_events_date_placement').on(table.eventDate, table.placement),
+    index('idx_cta_events_date_session').on(table.eventDate, table.sessionId),
     index('idx_cta_events_post').on(table.postId),
     index('idx_cta_events_attributed').on(table.attributedPostId),
   ],
@@ -197,11 +205,14 @@ export const ctaIntents = pgTable(
     }),
     sourceChannel: analyticsSourceEnum('source_channel').notNull().default('direct'),
     deviceType: analyticsDeviceEnum('device_type').notNull().default('desktop'),
+    sessionId: varchar('session_id', { length: 32 }),
+    ctaVariant: ctaVariantEnum('cta_variant'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('idx_cta_intents_date').on(table.eventDate),
     index('idx_cta_intents_date_placement').on(table.eventDate, table.placement),
+    index('idx_cta_intents_date_session').on(table.eventDate, table.sessionId),
     index('idx_cta_intents_post').on(table.postId),
     index('idx_cta_intents_attributed').on(table.attributedPostId),
   ],
@@ -234,6 +245,7 @@ export const contactInquiries = pgTable(
     sourcePostId: integer('source_post_id').references(() => posts.id, { onDelete: 'set null' }),
     sourceChannel: analyticsSourceEnum('source_channel'),
     placement: ctaPlacementEnum('placement'),
+    sessionId: varchar('session_id', { length: 32 }),
     status: inquiryStatusEnum('status').notNull().default('new'),
     leadQuality: leadQualityEnum('lead_quality').notNull().default('unrated'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -241,5 +253,6 @@ export const contactInquiries = pgTable(
   (table) => [
     index('idx_inquiries_status_created').on(table.status, table.createdAt),
     index('idx_inquiries_quality_created').on(table.leadQuality, table.createdAt),
+    index('idx_inquiries_created').on(table.createdAt),
   ],
 );

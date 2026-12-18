@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calculateArticleScrollPercent,
   classifySourceChannel,
   detectDeviceType,
   isQualifyingEngagedRead,
+  resolveCtaVariant,
   resolvePublicPageKey,
 } from '~/core/analyticsUtils';
 import { isKnownBotUserAgent } from '#server/utils/analytics';
@@ -49,10 +51,20 @@ describe('core/analyticsUtils', () => {
     expect(resolvePublicPageKey('/a/b/c')).toBeNull();
   });
 
-  it('evaluates qualifying engaged reads and merges daily traffic trends', () => {
+  it('evaluates qualifying engaged reads, article scroll percent, and CTA variants', () => {
     expect(isQualifyingEngagedRead(20, 10)).toBe(true);
     expect(isQualifyingEngagedRead(8, 60)).toBe(true);
     expect(isQualifyingEngagedRead(5, 10)).toBe(false);
+
+    expect(calculateArticleScrollPercent(200, 1000, 200)).toBe(0);
+    expect(calculateArticleScrollPercent(200, 1000, 700)).toBe(50);
+    expect(calculateArticleScrollPercent(200, 1000, 1600)).toBe(100);
+    expect(calculateArticleScrollPercent(200, 0, 700)).toBe(0);
+
+    expect(resolveCtaVariant('auto', null)).toBe('auto');
+    expect(resolveCtaVariant('early_stage', null)).toBe('early_stage');
+    expect(resolveCtaVariant('auto', { hook: 'تیتر اختصاصی' })).toBe('custom');
+    expect(resolveCtaVariant('general', { hook: '   ' })).toBe('general');
 
     const merged = mergeDailyTrafficTrends(
       [
@@ -110,18 +122,38 @@ describe('domain/analytics validation', () => {
         postId: 12,
         engagedSeconds: 45,
         scrollDepthPercent: 80,
+        article50Reached: true,
+        inlineImpression: true,
+        bottomImpression: false,
+        sessionId: 'sess_12345678',
       }).success,
     ).toBe(true);
 
     expect(
-      TrackCtaInputSchema.safeParse({
-        channel: 'eitaa',
-        placement: 'floating_cta',
-        pageKey: 'post',
+      TrackEngageInputSchema.safeParse({
         postId: 12,
-        attributedPostId: 12,
+        engagedSeconds: 0,
+        inlineImpression: true,
       }).success,
     ).toBe(true);
+
+    expect(
+      TrackEngageInputSchema.safeParse({
+        postId: 12,
+      }).success,
+    ).toBe(false);
+
+    const parsedCta = TrackCtaInputSchema.parse({
+      channel: 'eitaa',
+      placement: 'floating_cta',
+      pageKey: 'post',
+      postId: 12,
+      attributedPostId: 12,
+      sessionId: 'sess_abc12345',
+      ctaVariant: 'custom',
+    });
+    expect(parsedCta.sessionId).toBe('sess_abc12345');
+    expect(parsedCta.ctaVariant).toBe('custom');
 
     expect(
       TrackCtaIntentInputSchema.safeParse({
@@ -130,6 +162,24 @@ describe('domain/analytics validation', () => {
         pageKey: 'post',
         postId: 12,
         attributedPostId: 12,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackCtaIntentInputSchema.safeParse({
+        action: 'contact_link_click',
+        placement: 'header',
+        pageKey: 'post',
+        postId: 12,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      TrackCtaIntentInputSchema.safeParse({
+        action: 'form_start',
+        placement: 'article_cta',
+        pageKey: 'post',
+        postId: 12,
       }).success,
     ).toBe(true);
 

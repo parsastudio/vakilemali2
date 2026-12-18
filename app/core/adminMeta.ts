@@ -25,6 +25,7 @@ export const LEAD_QUALITY_OPTIONS: ReadonlyArray<{ value: LeadQuality; label: st
 
 export const FUNNEL_DAYS_OPTIONS: ReadonlyArray<{ value: FunnelDays; label: string }> = [
   { value: '7', label: '۷ روز' },
+  { value: '14', label: '۱۴ روز' },
   { value: '30', label: '۳۰ روز' },
   { value: '90', label: '۹۰ روز' },
 ];

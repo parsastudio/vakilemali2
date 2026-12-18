@@ -5,9 +5,11 @@ import type {
   CtaChannel,
   CtaIntentAction,
   CtaPlacement,
+  CtaVariant,
   PageKey,
   StaticPageKey,
 } from '~/domain/analytics';
+import type { CtaConfig, CtaMode } from '~/domain/cta';
 
 export const STATIC_PAGE_LABELS: Record<StaticPageKey, string> = {
   home: 'صفحه اصلی',
@@ -26,6 +28,20 @@ export const CTA_CHANNEL_LABELS: Record<CtaChannel, string> = {
 export const CTA_INTENT_ACTION_LABELS: Record<CtaIntentAction, string> = {
   modal_open: 'باز کردن باکس / فرم ارتباط',
   phone_reveal: 'مشاهده شماره تماس',
+  contact_link_click: 'کلیک ورود به صفحه تماس',
+  form_start: 'شروع تکمیل فرم پرونده',
+};
+
+export const CTA_VARIANT_LABELS: Record<CtaVariant, string> = {
+  auto: 'خودکار دسته',
+  early_stage: 'ملایم / پیش‌نیاز',
+  general: 'عمومی دفتر',
+  custom: 'سفارشی مقاله',
+};
+
+export const DEVICE_TYPE_LABELS: Record<AnalyticsDevice, string> = {
+  mobile: 'موبایل',
+  desktop: 'دسکتاپ',
 };
 
 export const CTA_PLACEMENT_LABELS: Record<CtaPlacement, string> = {
@@ -101,6 +117,30 @@ export function isQualifyingEngagedRead(
   scrollDepthPercent: number,
 ): boolean {
   return engagedSeconds >= 15 || scrollDepthPercent >= 50;
+}
+
+export function resolveCtaVariant(
+  ctaMode: CtaMode | null | undefined,
+  ctaOverride: CtaConfig | null | undefined,
+): CtaVariant {
+  if (
+    ctaOverride &&
+    Object.values(ctaOverride).some((val) => typeof val === 'string' && val.trim().length > 0)
+  ) {
+    return 'custom';
+  }
+  return ctaMode ?? 'auto';
+}
+
+export function calculateArticleScrollPercent(
+  articleTopDoc: number,
+  articleHeight: number,
+  viewportBottomDoc: number,
+): number {
+  if (articleHeight <= 0) return 0;
+  const progressedPx = viewportBottomDoc - articleTopDoc;
+  if (progressedPx <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((progressedPx / articleHeight) * 100)));
 }
 
 export function resolvePublicPageKey(rawPathname: string): PageKey | null {

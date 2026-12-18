@@ -5,6 +5,7 @@ import {
   CTA_CHANNEL_VALUES,
   CTA_INTENT_ACTION_VALUES,
   CTA_PLACEMENT_VALUES,
+  CTA_VARIANT_VALUES,
   STATIC_PAGE_KEY_VALUES,
 } from '~/domain/enums';
 
@@ -29,26 +30,57 @@ export type CtaIntentAction = z.infer<typeof CtaIntentActionSchema>;
 export const CtaPlacementSchema = z.enum(CTA_PLACEMENT_VALUES);
 export type CtaPlacement = z.infer<typeof CtaPlacementSchema>;
 
+export const CtaVariantSchema = z.enum(CTA_VARIANT_VALUES);
+export type CtaVariant = z.infer<typeof CtaVariantSchema>;
+
+export const AnalyticsSessionIdSchema = z.preprocess(
+  (val) => {
+    if (typeof val !== 'string') return null;
+    const cleaned = val
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 32);
+    return cleaned.length >= 8 ? cleaned : null;
+  },
+  z.string().min(8).max(32).nullable(),
+);
+
 export const TrackViewInputSchema = z.union([
   z.object({
     pageKey: z.literal('post'),
     postId: z.coerce.number().int().positive(),
     sourceChannel: AnalyticsSourceSchema.default('direct'),
     deviceType: AnalyticsDeviceSchema.default('desktop'),
+    sessionId: AnalyticsSessionIdSchema.default(null),
   }),
   z.object({
     pageKey: StaticPageKeySchema,
     postId: z.null().default(null),
     sourceChannel: AnalyticsSourceSchema.default('direct'),
     deviceType: AnalyticsDeviceSchema.default('desktop'),
+    sessionId: AnalyticsSessionIdSchema.default(null),
   }),
 ]);
 
-export const TrackEngageInputSchema = z.object({
-  postId: z.coerce.number().int().positive(),
-  engagedSeconds: z.coerce.number().int().min(1).max(600),
-  scrollDepthPercent: z.coerce.number().int().min(0).max(100).default(0),
-});
+export const TrackEngageInputSchema = z
+  .object({
+    postId: z.coerce.number().int().positive(),
+    engagedSeconds: z.coerce.number().int().min(0).max(600).default(0),
+    scrollDepthPercent: z.coerce.number().int().min(0).max(100).default(0),
+    article50Reached: z.boolean().default(false),
+    inlineImpression: z.boolean().default(false),
+    bottomImpression: z.boolean().default(false),
+    sessionId: AnalyticsSessionIdSchema.default(null),
+  })
+  .refine(
+    (data) =>
+      data.engagedSeconds > 0 ||
+      data.scrollDepthPercent > 0 ||
+      data.article50Reached ||
+      data.inlineImpression ||
+      data.bottomImpression,
+    'حداقل یک سیگنال مطالعه یا مشاهده باکس باید ارسال شود.',
+  );
 
 const ctaAttributionFields = {
   placement: CtaPlacementSchema,
@@ -57,6 +89,8 @@ const ctaAttributionFields = {
   attributedPostId: z.coerce.number().int().positive().nullable().default(null),
   sourceChannel: AnalyticsSourceSchema.default('direct'),
   deviceType: AnalyticsDeviceSchema.default('desktop'),
+  sessionId: AnalyticsSessionIdSchema.default(null),
+  ctaVariant: CtaVariantSchema.nullable().default(null),
 };
 
 export const TrackCtaInputSchema = z.object({
