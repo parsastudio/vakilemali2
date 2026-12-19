@@ -160,7 +160,7 @@ const seoChecklist = computed(() => {
 
         <div v-if="!isNewPost" class="space-y-2 rounded-xl border border-dashed border-border bg-surface-subtle p-3 text-xs text-muted-foreground">
           <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1"><Clock class="h-3.5 w-3.5" /> آخرین ویرایش:</span>
+            <span class="inline-flex items-center gap-1"><Clock class="h-3.5 w-3.5" /> آخرین ویرایش متن:</span>
             <span class="font-bold text-foreground">{{ formatJalaliDate(updatedAt, { format: 'numeric' }) }}</span>
           </div>
           <div class="flex items-center justify-between">

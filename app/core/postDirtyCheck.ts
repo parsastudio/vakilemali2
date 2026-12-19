@@ -1,3 +1,5 @@
+import { extractPlainTextFromHtml } from '~/core/htmlProcessor';
+import { normalizeText } from '~/core/normalize';
 import type { CtaConfig, CtaMode } from '~/domain/cta';
 import type { AdminPostStatus, UpsertPostInput } from '~/domain/postAdmin';
 
@@ -58,4 +60,17 @@ export function hasPostChanged(current: ComparablePostState, next: UpsertPostInp
   }
 
   return false;
+}
+
+export function hasContentTextChanged(
+  currentHtml: string | null | undefined,
+  nextHtml: string | null | undefined,
+): boolean {
+  const currentText = normalizeText(extractPlainTextFromHtml(currentHtml))
+    .replace(/\s+/g, ' ')
+    .trim();
+  const nextText = normalizeText(extractPlainTextFromHtml(nextHtml))
+    .replace(/\s+/g, ' ')
+    .trim();
+  return currentText !== nextText;
 }

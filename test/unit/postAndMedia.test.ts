@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hasPostChanged, type ComparablePostState } from '~/core/postDirtyCheck';
+import {
+  hasContentTextChanged,
+  hasPostChanged,
+  type ComparablePostState,
+} from '~/core/postDirtyCheck';
 import { MediaFileDtoSchema } from '~/domain/media';
 import path from 'node:path';
 import {
@@ -74,6 +78,20 @@ describe('core/postDirtyCheck', () => {
         ctaOverride: { hook: 'تیتر جدید' },
       }),
     ).toBe(true);
+  });
+
+  it('ignores markup, attribute, whitespace, and media-tag formatting changes in content text check', () => {
+    const before = '<p>سلام&nbsp;<strong>دنیا</strong></p><p><img src="/uploads/old.webp" alt="قدیمی"></p><p></p>';
+    const after = '<div>سلام <b>دنیا</b></div>\n<p><a href="https://vakilemali.com/new"></a>\u200B<img src="/uploads/new.webp" alt="جدید"></p>';
+    expect(hasContentTextChanged(before, after)).toBe(false);
+
+    const listBefore = '<p>مورد اول</p><p>مورد دوم</p>';
+    const listAfter = '<ul><li>مورد اول</li><li>مورد دوم</li></ul>';
+    expect(hasContentTextChanged(listBefore, listAfter)).toBe(false);
+
+    const longPrefix = `<p>${'محتوای حقوقی '.repeat(40)}</p>`;
+    expect(hasContentTextChanged(`${longPrefix}<p>مبلغ دیه ۱۴۰۴</p>`, `${longPrefix}<p>مبلغ دیه ۱۴۰۵</p>`)).toBe(true);
+    expect(hasContentTextChanged('<p>متن اصلی مقاله</p>', '<p>متن اصلی مقاله</p><p>پاراگراف جدید</p>')).toBe(true);
   });
 });
 

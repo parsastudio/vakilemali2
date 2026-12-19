@@ -32,7 +32,6 @@ export default defineEventHandler(async (event) => {
         title: data.title,
         slug: data.slug,
         status: data.status,
-        updatedAt: new Date(),
       })
       .where(eq(schema.posts.id, postId));
 

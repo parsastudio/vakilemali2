@@ -123,7 +123,7 @@ const categoryFilterOptions = computed<ReadonlyArray<{ value: number | ''; label
 
 const sortFilterOptions: ReadonlyArray<{ value: AdminPostSort; label: string }> = [
   { value: 'newest', label: 'جدیدترین' },
-  { value: 'updated', label: 'آخرین ویرایش' },
+  { value: 'updated', label: 'آخرین ویرایش متن' },
   { value: 'views_desc', label: 'پربازدیدترین' },
   { value: 'views_asc', label: 'کم‌بازدیدترین' },
 ];

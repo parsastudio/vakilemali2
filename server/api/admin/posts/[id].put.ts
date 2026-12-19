@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { sanitizeAndRequirePostContent } from '#server/utils/htmlProcessor';
-import { hasPostChanged } from '~/core/postDirtyCheck';
+import { hasContentTextChanged, hasPostChanged } from '~/core/postDirtyCheck';
 import { UpsertPostInputSchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -67,6 +67,8 @@ export default defineEventHandler(async (event) => {
       };
     }
 
+    const contentTextChanged = hasContentTextChanged(current.content, normalizedData.content);
+
     await tx
       .update(schema.posts)
       .set({
@@ -80,7 +82,7 @@ export default defineEventHandler(async (event) => {
         redirectUrl: data.redirectUrl,
         ctaMode: data.ctaMode,
         ctaOverride: data.ctaOverride,
-        updatedAt: new Date(),
+        ...(contentTextChanged ? { updatedAt: new Date() } : {}),
       })
       .where(eq(schema.posts.id, postId));
 

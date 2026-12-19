@@ -128,7 +128,8 @@ function decodeHtmlEntities(input: string): string {
   });
 }
 
-function extractPlainTextFromHtml(rawHtml: string): string {
+export function extractPlainTextFromHtml(rawHtml: string | null | undefined): string {
+  if (!rawHtml) return '';
   const withoutScripts = rawHtml
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
