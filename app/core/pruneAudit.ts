@@ -48,11 +48,12 @@ export function normalizePruneLookupToken(
     return null;
   }
 
-  if (options.allowBareNumericId) {
-    const numericCandidate = normalizeInput(trimmed);
-    if (/^[1-9]\d*$/.test(numericCandidate)) {
+  const numericCandidate = normalizeInput(trimmed);
+  if (/^\d+$/.test(numericCandidate)) {
+    if (options.allowBareNumericId && /^[1-9]\d*$/.test(numericCandidate)) {
       return { kind: 'id', postId: Number(numericCandidate) };
     }
+    return null;
   }
 
   if (/^(mailto|tel|javascript|data|sms):/i.test(trimmed)) {
