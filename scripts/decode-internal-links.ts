@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
@@ -47,6 +49,43 @@ const UNSAFE_DECODED_SEGMENT_PATTERN = /[\s"'<>\\/?#\u0000-\u001f\u007f]/;
 const MAX_DECODE_PASSES = 3;
 const MAX_SAMPLES = 25;
 const MAX_DIAGNOSTICS = 50;
+
+function loadLocalEnvFile(filename = '.env'): void {
+  const envPath = path.resolve(process.cwd(), filename);
+  if (!existsSync(envPath)) {
+    return;
+  }
+
+  const raw = readFileSync(envPath, 'utf8');
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) {
+      continue;
+    }
+
+    const withoutExport = line.startsWith('export ') ? line.slice(7).trim() : line;
+    const eqIndex = withoutExport.indexOf('=');
+    if (eqIndex <= 0) {
+      continue;
+    }
+
+    const key = withoutExport.slice(0, eqIndex).trim();
+    if (!key || process.env[key] !== undefined) {
+      continue;
+    }
+
+    let value = withoutExport.slice(eqIndex + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    process.env[key] = value;
+  }
+}
 
 function parseArgs(argv: readonly string[]): { apply: boolean; siteUrl: string } {
   const apply = argv.includes('--apply');
@@ -333,10 +372,11 @@ function printDiagnosticGroup(title: string, items: readonly DiagnosticItem[]): 
 }
 
 async function main(): Promise<void> {
+  loadLocalEnvFile();
   const { apply, siteUrl } = parseArgs(process.argv.slice(2));
   const databaseUrl = resolveCliDatabaseUrl();
   if (!databaseUrl) {
-    console.error('ERROR: NUXT_DATABASE_URL (یا DATABASE_URL) تنظیم نشده است.');
+    console.error('ERROR: NUXT_DATABASE_URL (یا DATABASE_URL) در محیط یا فایل .env تنظیم نشده است.');
     process.exitCode = 1;
     return;
   }
