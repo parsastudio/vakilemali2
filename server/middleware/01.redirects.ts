@@ -12,6 +12,7 @@ const LEGACY_BRAND_ASSET_REDIRECTS: Record<string, string> = {
 };
 
 const LEGACY_STATIC_REDIRECTS: Record<string, string> = {
+  '/تفاوت-دعوای-خلع-ید-با-تصرف-عدوانی-راهنم': '/تفاوت-دعوای-خلع-ید-با-تصرف-عدوانی',
   '/articles/مراحل-شکایت-چک-برگشتی': '/صفر-تا-صد-شکایت-چک',
 };
 
