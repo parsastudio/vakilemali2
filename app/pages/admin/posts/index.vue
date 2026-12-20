@@ -6,6 +6,7 @@ import {
   Edit,
   Eye,
   Layers,
+  Link2,
   Plus,
   Trash2,
   X,
@@ -233,13 +234,23 @@ async function handleQuickEditSave(postId: number, payload: QuickEditPostInput):
         </h1>
       </div>
 
-      <NuxtLink
-        to="/admin/posts/new"
-        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-card transition-colors hover:bg-primary-light sm:w-auto"
-      >
-        <Plus class="h-5 w-5" />
-        <span>نوشته جدید</span>
-      </NuxtLink>
+      <div class="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+        <NuxtLink
+          to="/admin/posts/prune"
+          class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-bold text-foreground shadow-card transition-colors hover:border-primary hover:text-primary sm:flex-initial sm:text-sm"
+        >
+          <Link2 class="h-4 w-4 text-accent" />
+          <span>ممیزی حذف و لینک‌ها</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/admin/posts/new"
+          class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-card transition-colors hover:bg-primary-light sm:flex-initial"
+        >
+          <Plus class="h-5 w-5" />
+          <span>نوشته جدید</span>
+        </NuxtLink>
+      </div>
     </header>
 
     <div class="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center">
