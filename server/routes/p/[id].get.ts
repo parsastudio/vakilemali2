@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { PositiveIdSchema } from '~/domain/common';
 
 interface CachedShortlinkTarget {
@@ -19,10 +19,11 @@ export default defineEventHandler(async (event) => {
       const [found] = await db
         .select({
           slug: schema.posts.slug,
+          status: schema.posts.status,
           redirectUrl: schema.posts.redirectUrl,
         })
         .from(schema.posts)
-        .where(and(eq(schema.posts.id, postId), eq(schema.posts.status, 'published')))
+        .where(eq(schema.posts.id, postId))
         .limit(1);
 
       if (!found) {
@@ -30,11 +31,15 @@ export default defineEventHandler(async (event) => {
       }
 
       const trimmedRedirect = found.redirectUrl?.trim() ?? '';
-      const target = trimmedRedirect
-        ? normalizeRedirectTarget(trimmedRedirect)
-        : `/${found.slug}`;
+      if (trimmedRedirect) {
+        return { target: normalizeRedirectTarget(trimmedRedirect) };
+      }
 
-      return { target };
+      if (found.status !== 'published') {
+        return { target: null };
+      }
+
+      return { target: `/${found.slug}` };
     },
   );
 

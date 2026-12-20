@@ -109,7 +109,7 @@ export default defineEventHandler(async (event) => {
       .leftJoin(schema.postTerms, eq(schema.terms.id, schema.postTerms.termId))
       .leftJoin(
         schema.posts,
-        and(eq(schema.postTerms.postId, schema.posts.id), eq(schema.posts.status, 'published')),
+        and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
       )
       .groupBy(schema.terms.id),
     db
@@ -120,7 +120,7 @@ export default defineEventHandler(async (event) => {
       .from(schema.postTerms)
       .innerJoin(
         schema.posts,
-        and(eq(schema.postTerms.postId, schema.posts.id), eq(schema.posts.status, 'published')),
+        and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
       )
       .innerJoin(
         schema.postViews,

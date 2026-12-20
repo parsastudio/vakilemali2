@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
         views: schema.posts.viewCount,
       })
       .from(schema.posts)
-      .where(and(eq(schema.posts.status, 'published'), sql`${schema.posts.viewCount} > 0`))
+      .where(and(publishedPublicWhere(), sql`${schema.posts.viewCount} > 0`))
       .orderBy(desc(schema.posts.viewCount))
       .limit(5),
     db
@@ -82,7 +82,7 @@ export default defineEventHandler(async (event) => {
       })
       .from(schema.postViews)
       .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
-      .where(and(gte(schema.postViews.viewDate, monthStart), eq(schema.posts.status, 'published')))
+      .where(and(gte(schema.postViews.viewDate, monthStart), publishedPublicWhere()))
       .groupBy(schema.posts.id)
       .having(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0) > 0`)
       .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`))
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
       })
       .from(schema.postViews)
       .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
-      .where(and(eq(schema.postViews.viewDate, tehranToday), eq(schema.posts.status, 'published')))
+      .where(and(eq(schema.postViews.viewDate, tehranToday), publishedPublicWhere()))
       .groupBy(schema.posts.id)
       .having(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0) > 0`)
       .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`))

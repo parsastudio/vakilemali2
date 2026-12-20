@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
   const [publishedPost] = await db
     .select({ id: schema.posts.id })
     .from(schema.posts)
-    .where(and(eq(schema.posts.id, postId), eq(schema.posts.status, 'published')))
+    .where(and(eq(schema.posts.id, postId), publishedPublicWhere()))
     .limit(1);
 
   if (!publishedPost) {

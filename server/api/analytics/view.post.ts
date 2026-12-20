@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
         .set({
           viewCount: sql`${schema.posts.viewCount} + 1`,
         })
-        .where(and(eq(schema.posts.id, postId), eq(schema.posts.status, 'published')))
+        .where(and(eq(schema.posts.id, postId), publishedPublicWhere()))
         .returning({ id: schema.posts.id });
 
       if (!updatedPost) {
