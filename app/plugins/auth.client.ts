@@ -9,7 +9,7 @@ export default defineNuxtPlugin(async () => {
   const adminHintCookie = useCookie<string | null>(ADMIN_HINT_COOKIE_NAME, {
     readonly: true,
     watch: false,
-    decode: (value) => value,
+    decode: (value) => value ?? null,
   });
   if (adminHintCookie.value === '1') {
     await fetchSession();
