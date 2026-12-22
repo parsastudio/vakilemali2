@@ -30,8 +30,7 @@ export default defineEventHandler(async (event) => {
   const visitedState = readVisitedStateForToday(event, tehranToday);
   const actorKey = resolveVisitorDedupKey(event, tehranToday, sessionId);
   const cacheKey = `analytics:engage:${tehranToday}:post:${postId}:${actorKey}`;
-  const storage = useStorage('cache');
-  const cached = await storage.getItem<CachedEngageState>(cacheKey);
+  const cached = await getExpiringCacheItem<CachedEngageState>(cacheKey);
 
   const postKey = String(postId);
   const priorFlags = (visitedState.eng[postKey] ?? 0) | (cached?.flags ?? 0);
@@ -113,7 +112,7 @@ export default defineEventHandler(async (event) => {
           bottomImpressions: sql`${schema.postViews.bottomImpressions} + ${bottomImpInc}`,
         },
       }),
-    storage.setItem(cacheKey, { flags: nextFlags, seconds: nextSeconds }, { ttl: 86400 }),
+    setExpiringCacheItem(cacheKey, { flags: nextFlags, seconds: nextSeconds }, 86400),
   ]);
 
   visitedState.eng[postKey] = nextFlags;

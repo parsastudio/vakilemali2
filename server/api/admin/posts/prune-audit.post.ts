@@ -1,13 +1,16 @@
-import { and, gte, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, gt, gte, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { getTehranDateKey } from '~/core/date';
 import { normalizePruneLookupToken } from '~/core/pruneAudit';
 import { shiftTehranDateKey } from '~/core/statsUtils';
 import {
   PruneAuditInputSchema,
   type PruneAuditResponseDto,
+  type PruneIncomingLinkDto,
   type PruneTargetResultDto,
 } from '~/domain/postPrune';
 import { extractIncomingLinksForTargets } from '#server/utils/pruneLinks';
+
+const PRUNE_SOURCE_BATCH_SIZE = 50;
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
@@ -135,84 +138,85 @@ export default defineEventHandler(async (event) => {
   const start365Timestamp = new Date(`${start365}T00:00:00+03:30`);
   const attributedPostExpr = sql<number>`COALESCE(${schema.ctaEvents.attributedPostId}, ${schema.ctaEvents.postId})::int`;
 
+  const limitDb = createConcurrencyLimiter(3);
   const [
     targetViews30Rows,
     targetViews365Rows,
     cta365Rows,
     inquiry365Rows,
-    sourcePostsRaw,
     sourceViews30Rows,
   ] = await Promise.all([
-    db
-      .select({
-        postId: schema.postViews.postId,
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(
-        and(
-          inArray(schema.postViews.postId, orderedTargetIds),
-          gte(schema.postViews.viewDate, start30),
-        ),
-      )
-      .groupBy(schema.postViews.postId),
-    db
-      .select({
-        postId: schema.postViews.postId,
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(
-        and(
-          inArray(schema.postViews.postId, orderedTargetIds),
-          gte(schema.postViews.viewDate, start365),
-        ),
-      )
-      .groupBy(schema.postViews.postId),
-    db
-      .select({
-        postId: attributedPostExpr,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(
-        and(
-          gte(schema.ctaEvents.eventDate, start365),
-          inArray(attributedPostExpr, orderedTargetIds),
-        ),
-      )
-      .groupBy(attributedPostExpr),
-    db
-      .select({
-        postId: schema.contactInquiries.sourcePostId,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.contactInquiries)
-      .where(
-        and(
-          gte(schema.contactInquiries.createdAt, start365Timestamp),
-          inArray(schema.contactInquiries.sourcePostId, orderedTargetIds),
-        ),
-      )
-      .groupBy(schema.contactInquiries.sourcePostId),
-    db
-      .select({
-        id: schema.posts.id,
-        title: schema.posts.title,
-        slug: schema.posts.slug,
-        content: schema.posts.content,
-      })
-      .from(schema.posts)
-      .where(and(publishedPublicWhere(), ilike(schema.posts.content, '%href%'))),
-    db
-      .select({
-        postId: schema.postViews.postId,
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(gte(schema.postViews.viewDate, start30))
-      .groupBy(schema.postViews.postId),
+    limitDb(() =>
+      db
+        .select({
+          postId: schema.postViews.postId,
+          views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+          engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .where(
+          and(
+            inArray(schema.postViews.postId, orderedTargetIds),
+            gte(schema.postViews.viewDate, start30),
+          ),
+        )
+        .groupBy(schema.postViews.postId),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          postId: schema.postViews.postId,
+          views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .where(
+          and(
+            inArray(schema.postViews.postId, orderedTargetIds),
+            gte(schema.postViews.viewDate, start365),
+          ),
+        )
+        .groupBy(schema.postViews.postId),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          postId: attributedPostExpr,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(
+          and(
+            gte(schema.ctaEvents.eventDate, start365),
+            inArray(attributedPostExpr, orderedTargetIds),
+          ),
+        )
+        .groupBy(attributedPostExpr),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          postId: schema.contactInquiries.sourcePostId,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.contactInquiries)
+        .where(
+          and(
+            gte(schema.contactInquiries.createdAt, start365Timestamp),
+            inArray(schema.contactInquiries.sourcePostId, orderedTargetIds),
+          ),
+        )
+        .groupBy(schema.contactInquiries.sourcePostId),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          postId: schema.postViews.postId,
+          views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .where(gte(schema.postViews.viewDate, start30))
+        .groupBy(schema.postViews.postId),
+    ),
   ]);
 
   const views30Map = new Map(targetViews30Rows.map((r) => [r.postId, r]));
@@ -225,15 +229,69 @@ export default defineEventHandler(async (event) => {
   );
   const sourceViews30Map = new Map(sourceViews30Rows.map((r) => [r.postId, r.views]));
 
-  const incomingLinksMap = extractIncomingLinksForTargets({
-    sourcePosts: sourcePostsRaw.map((src) => ({
-      ...src,
-      viewsLast30Days: sourceViews30Map.get(src.id) ?? 0,
-    })),
-    targetIds: seenTargetIds,
-    targetIdBySlugLower,
-    siteUrl,
-  });
+  const incomingLinksMap = new Map<number, PruneIncomingLinkDto[]>();
+  for (const targetId of seenTargetIds) {
+    incomingLinksMap.set(targetId, []);
+  }
+
+  let lastSourceId = 0;
+  while (true) {
+    const batch = await db
+      .select({
+        id: schema.posts.id,
+        title: schema.posts.title,
+        slug: schema.posts.slug,
+        content: schema.posts.content,
+      })
+      .from(schema.posts)
+      .where(
+        and(
+          gt(schema.posts.id, lastSourceId),
+          publishedPublicWhere(),
+          ilike(schema.posts.content, '%href%'),
+        ),
+      )
+      .orderBy(asc(schema.posts.id))
+      .limit(PRUNE_SOURCE_BATCH_SIZE);
+
+    if (batch.length === 0) {
+      break;
+    }
+
+    const batchLinksMap = extractIncomingLinksForTargets({
+      sourcePosts: batch.map((src) => ({
+        ...src,
+        viewsLast30Days: sourceViews30Map.get(src.id) ?? 0,
+      })),
+      targetIds: seenTargetIds,
+      targetIdBySlugLower,
+      siteUrl,
+    });
+
+    for (const [targetId, links] of batchLinksMap.entries()) {
+      if (links.length === 0) continue;
+      const bucket = incomingLinksMap.get(targetId);
+      if (bucket) {
+        bucket.push(...links);
+      }
+    }
+
+    const lastRow = batch[batch.length - 1];
+    if (!lastRow || batch.length < PRUNE_SOURCE_BATCH_SIZE) {
+      break;
+    }
+    lastSourceId = lastRow.id;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+
+  for (const links of incomingLinksMap.values()) {
+    links.sort(
+      (a, b) =>
+        Number(a.sourceInTargetList) - Number(b.sourceInTargetList) ||
+        b.sourceViewsLast30Days - a.sourceViewsLast30Days ||
+        a.sourcePostId - b.sourcePostId,
+    );
+  }
 
   let totalIncomingLinks = 0;
   let liveIncomingLinksCount = 0;

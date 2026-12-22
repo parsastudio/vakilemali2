@@ -39,6 +39,15 @@ describe('server/utils/isrKeys', () => {
     const about = classifyPublicPageForIsr('/about-us', new URLSearchParams());
     expect(about).toBe('page:static:about-us');
 
+    const toolsHub = classifyPublicPageForIsr('/tools', new URLSearchParams());
+    expect(toolsHub).toBe('page:tools:index');
+
+    const toolDetail = classifyPublicPageForIsr('/tools/inheritance', new URLSearchParams());
+    expect(toolDetail).toBe(`page:tools:${hashCacheSegment('inheritance')}`);
+
+    expect(classifyPublicPageForIsr('/tools/nested/path', new URLSearchParams())).toBeNull();
+    expect(isReservedPostSlug('tools')).toBe(true);
+
     const archiveA = classifyPublicPageForIsr('/articles', new URLSearchParams('category=amlak&page=1'));
     const archiveB = classifyPublicPageForIsr('/articles', new URLSearchParams('category=amlak'));
     expect(archiveA).toBe(archiveB);

@@ -1,8 +1,16 @@
 export default defineNitroPlugin((nitroApp) => {
-  const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+  const ONE_HOUR_MS = 60 * 60 * 1000;
   const timer = setInterval(() => {
-    void sweepExpiredAnalyticsCache().catch(() => undefined);
-  }, SIX_HOURS_MS);
+    void sweepExpiredAnalyticsCache()
+      .then((removed) => {
+        if (removed > 0) {
+          logServerInfo('cache.cleanup_completed', 'Expired cache entries swept', { removed });
+        }
+      })
+      .catch((error) => {
+        logServerError('cache.cleanup_failed', error);
+      });
+  }, ONE_HOUR_MS);
   timer.unref?.();
 
   nitroApp.hooks.hook('close', () => {

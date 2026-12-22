@@ -1,5 +1,5 @@
 import { desc, ilike } from 'drizzle-orm';
-import { normalizeText } from '~/core/normalize';
+import { escapeLikePattern, normalizeText } from '~/core/normalize';
 import type { SimplePostItemDto } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
       slug: schema.posts.slug,
     })
     .from(schema.posts)
-    .where(ilike(schema.posts.title, `%${q}%`))
+    .where(ilike(schema.posts.title, `%${escapeLikePattern(q)}%`))
     .orderBy(desc(schema.posts.createdAt))
     .limit(10);
 

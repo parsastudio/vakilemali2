@@ -14,6 +14,15 @@ type DetectedImageFormat = 'jpeg' | 'png' | 'gif' | 'webp';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_EXT_REGEX = /\.(jpg|jpeg|png|gif|webp)$/i;
 
+function isFsNotFoundError(err: unknown): boolean {
+  return (
+    err !== null &&
+    typeof err === 'object' &&
+    'code' in err &&
+    (err as { code?: unknown }).code === 'ENOENT'
+  );
+}
+
 const MIME_BY_EXT: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -96,7 +105,14 @@ async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]
       return [];
     }
 
-    const entries = await readdir(resolvedDir, { withFileTypes: true }).catch(() => []);
+    const entries = await readdir(resolvedDir, { withFileTypes: true }).catch((error) => {
+      if (!isFsNotFoundError(error)) {
+        logServerWarn('media.scan_dir_failed', 'Failed to read uploads directory', {
+          dir: resolvedDir,
+        }, error);
+      }
+      return [];
+    });
     const nested = await Promise.all(
       entries.map(async (entry) => {
         const fullPath = path.join(resolvedDir, entry.name);
@@ -118,7 +134,12 @@ async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]
                 mtimeMs: info.mtimeMs,
               },
             ];
-          } catch {
+          } catch (error) {
+            if (!isFsNotFoundError(error)) {
+              logServerWarn('media.stat_file_failed', 'Failed to stat uploaded file', {
+                file: fullPath,
+              }, error);
+            }
             return [];
           }
         }
@@ -134,23 +155,22 @@ async function scanUploadsDirectory(uploadsRoot: string): Promise<MediaFileDto[]
   return entries.map((entry) => entry.file);
 }
 
-const MEDIA_INDEX_CACHE_KEY = 'media:files-index';
-
 export async function getCachedMediaFiles(uploadsRoot: string): Promise<MediaFileDto[]> {
-  const storage = useStorage('cache');
-  const cached = await storage.getItem<MediaFileDto[]>(MEDIA_INDEX_CACHE_KEY);
+  const cached = await getExpiringCacheItem<MediaFileDto[]>(CACHE_KEYS.mediaFilesIndex);
   if (Array.isArray(cached)) {
     return cached;
   }
 
   const fresh = await scanUploadsDirectory(uploadsRoot);
-  await storage.setItem(MEDIA_INDEX_CACHE_KEY, fresh, { ttl: 120 });
+  await setExpiringCacheItem(CACHE_KEYS.mediaFilesIndex, fresh, 120);
   return fresh;
 }
 
 export async function invalidateMediaIndexCache(): Promise<void> {
-  const storage = useStorage('cache');
-  await storage.removeItem(MEDIA_INDEX_CACHE_KEY);
+  await Promise.all([
+    removeExpiringCacheItem(CACHE_KEYS.mediaFilesIndex),
+    removeExpiringCacheItem(CACHE_KEYS.mediaUsageIndex),
+  ]);
 }
 
 export async function processAndSaveUploadedImage(
@@ -235,23 +255,37 @@ interface PostMediaUsageEntry {
   relativePath: string;
 }
 
-async function fetchAllPostMediaUsage(): Promise<PostMediaUsageEntry[]> {
+async function fetchAllPostMediaUsage(options?: {
+  bypassCache?: boolean;
+}): Promise<PostMediaUsageEntry[]> {
+  if (!options?.bypassCache) {
+    const cached = await getExpiringCacheItem<PostMediaUsageEntry[]>(CACHE_KEYS.mediaUsageIndex);
+    if (Array.isArray(cached)) {
+      return cached;
+    }
+  }
+
   const db = getDb();
+  const limitDb = createConcurrencyLimiter(2);
   const [thumbRows, contentRefRows] = await Promise.all([
-    db
-      .select({
-        id: schema.posts.id,
-        title: schema.posts.title,
-        thumbnail: schema.posts.thumbnail,
-      })
-      .from(schema.posts)
-      .where(and(isNotNull(schema.posts.thumbnail), ne(schema.posts.thumbnail, ''))),
-    db.execute<{ id: number; title: string; ref: string }>(sql`
-      SELECT ${schema.posts.id} AS id, ${schema.posts.title} AS title, m[1] AS ref
-      FROM ${schema.posts},
-      LATERAL regexp_matches(${schema.posts.content}, 'uploads/([^"''\\s<>?#)]+)', 'gi') AS m
-      WHERE ${schema.posts.content} ILIKE '%uploads/%'
-    `),
+    limitDb(() =>
+      db
+        .select({
+          id: schema.posts.id,
+          title: schema.posts.title,
+          thumbnail: schema.posts.thumbnail,
+        })
+        .from(schema.posts)
+        .where(and(isNotNull(schema.posts.thumbnail), ne(schema.posts.thumbnail, ''))),
+    ),
+    limitDb(() =>
+      db.execute<{ id: number; title: string; ref: string }>(sql`
+        SELECT ${schema.posts.id} AS id, ${schema.posts.title} AS title, m[1] AS ref
+        FROM ${schema.posts},
+        LATERAL regexp_matches(${schema.posts.content}, 'uploads/([^"''\\s<>?#)]+)', 'gi') AS m
+        WHERE ${schema.posts.content} ILIKE '%uploads/%'
+      `),
+    ),
   ]);
 
   const entries: PostMediaUsageEntry[] = [];
@@ -284,6 +318,7 @@ async function fetchAllPostMediaUsage(): Promise<PostMediaUsageEntry[]> {
     }
   }
 
+  await setExpiringCacheItem(CACHE_KEYS.mediaUsageIndex, entries, 60);
   return entries;
 }
 
@@ -311,7 +346,7 @@ export async function findPostUsingMedia(
     return null;
   }
 
-  const entries = await fetchAllPostMediaUsage();
+  const entries = await fetchAllPostMediaUsage({ bypassCache: true });
   const match = entries.find((entry) => entry.relativePath === normalizedTarget);
   return match ? { id: match.id, title: match.title, usedIn: match.usedIn } : null;
 }
@@ -330,7 +365,10 @@ export async function deleteUploadedFile(uploadsRoot: string, relativePath: stri
   try {
     await unlink(targetFile);
     return true;
-  } catch {
+  } catch (error) {
+    if (!isFsNotFoundError(error)) {
+      logServerError('media.delete_failed', error, { relativePath });
+    }
     return false;
   }
 }

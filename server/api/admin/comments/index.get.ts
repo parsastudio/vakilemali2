@@ -1,4 +1,5 @@
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { escapeLikePattern } from '~/core/normalize';
 import { AdminCommentsQuerySchema, type AdminCommentsResponseDto } from '~/domain/commentAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
     conditions.push(eq(schema.comments.status, status));
   }
   if (q.length > 0) {
-    const pattern = `%${q}%`;
+    const pattern = `%${escapeLikePattern(q)}%`;
     conditions.push(
       or(
         ilike(schema.comments.authorName, pattern),

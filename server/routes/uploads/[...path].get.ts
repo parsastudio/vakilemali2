@@ -42,7 +42,17 @@ export default defineEventHandler(async (event) => {
       setResponseHeader(event, 'X-Content-Type-Options', 'nosniff');
 
       return sendStream(event, createReadStream(filePath));
-    } catch {
+    } catch (error) {
+      const code =
+        error !== null && typeof error === 'object' && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        logServerWarn('uploads.stat_failed', 'Unexpected error reading uploaded file', {
+          path: decodedPath,
+          code,
+        }, error);
+      }
       continue;
     }
   }

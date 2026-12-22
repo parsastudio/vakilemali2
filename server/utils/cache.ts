@@ -7,12 +7,80 @@ interface CachedHtmlPage {
   generatedAt: number;
 }
 
+export interface ExpiringCacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
 export const ISR_KEYS = {
   homePage: 'page:home:index',
   homeData: 'data:home:index',
   termsData: 'data:terms:index',
   sitemapData: 'data:sitemap:xml',
+  toolsHub: 'page:tools:index',
 } as const;
+
+export const CACHE_KEYS = {
+  mediaFilesIndex: 'media:files-index',
+  mediaUsageIndex: 'media:usage-index',
+} as const;
+
+const inFlightTimeless = new Map<string, Promise<unknown>>();
+
+export function isExpiringCacheEntry<T>(raw: unknown): raw is ExpiringCacheEntry<T> {
+  return (
+    raw !== null &&
+    typeof raw === 'object' &&
+    'expiresAt' in raw &&
+    'value' in raw &&
+    typeof (raw as { expiresAt: unknown }).expiresAt === 'number'
+  );
+}
+
+export function isExpiringEntryValid<T>(
+  raw: unknown,
+  nowMs = Date.now(),
+): raw is ExpiringCacheEntry<T> {
+  return isExpiringCacheEntry<T>(raw) && nowMs < raw.expiresAt;
+}
+
+export async function getExpiringCacheItem<T>(
+  key: string,
+  nowMs = Date.now(),
+): Promise<T | null> {
+  const storage = useStorage('cache');
+  const raw = await storage.getItem<unknown>(key);
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  if (!isExpiringEntryValid<T>(raw, nowMs)) {
+    await storage.removeItem(key);
+    return null;
+  }
+  return raw.value;
+}
+
+export async function setExpiringCacheItem<T>(
+  key: string,
+  value: T,
+  ttlSeconds: number,
+  nowMs = Date.now(),
+): Promise<void> {
+  const safeTtlSeconds = Math.max(1, Math.floor(ttlSeconds));
+  const storage = useStorage('cache');
+  await storage.setItem<ExpiringCacheEntry<T>>(
+    key,
+    {
+      value,
+      expiresAt: nowMs + safeTtlSeconds * 1000,
+    },
+    { ttl: safeTtlSeconds },
+  );
+}
+
+export async function removeExpiringCacheItem(key: string): Promise<void> {
+  await useStorage('cache').removeItem(key);
+}
 
 export function isIsrEnabledForRuntime(): boolean {
   if (process.env.NUXT_DISABLE_ISR === 'true') {
@@ -31,9 +99,25 @@ export async function getTimelessCached<T>(
     return existing;
   }
 
-  const fresh = await compute();
-  await storage.setItem(key, fresh as object);
-  return fresh;
+  const pending = inFlightTimeless.get(key) as Promise<T> | undefined;
+  if (pending) {
+    return pending;
+  }
+
+  const task = (async () => {
+    const fresh = await compute();
+    try {
+      await storage.setItem(key, fresh as object);
+    } catch (error) {
+      logServerError('isr.data_save_failed', error, { key });
+    }
+    return fresh;
+  })().finally(() => {
+    inFlightTimeless.delete(key);
+  });
+
+  inFlightTimeless.set(key, task);
+  return task;
 }
 
 export async function getIsrHtmlPage(key: string): Promise<CachedHtmlPage | null> {
@@ -110,7 +194,11 @@ async function invalidatePostTargets(options: {
   const relatedSlugs = await findSlugsForCategories(options.categoryIds ?? []);
 
   await Promise.all([
-    ...uniquePostIds.map((id) => storage.removeItem(buildShortlinkIsrKey(id))),
+    ...uniquePostIds.flatMap((id) => [
+      storage.removeItem(buildShortlinkIsrKey(id)),
+      storage.removeItem(buildCommentsDataIsrKey(id)),
+    ]),
+    removeExpiringCacheItem(CACHE_KEYS.mediaUsageIndex),
     invalidatePostSlugs([...(options.slugs ?? []), ...relatedSlugs]),
     invalidateGlobalListCaches(),
   ]);

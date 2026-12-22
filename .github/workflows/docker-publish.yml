@@ -142,4 +142,16 @@ jobs:
             rm -rf "$TARGET_DIR/storage/isr-cache"/*
             docker compose up -d --no-build --remove-orphans
 
+            ATTEMPT=0
+            until docker compose exec -T web node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; do
+              ATTEMPT=$((ATTEMPT + 1))
+              if [ "$ATTEMPT" -ge 20 ]; then
+                echo "ERROR: Application health check failed after deploy"
+                docker compose logs --tail=80 web || true
+                exit 1
+              fi
+              sleep 3
+            done
+            echo "Health check passed."
+
             docker image prune -f >/dev/null 2>&1 || true

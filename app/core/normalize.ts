@@ -52,6 +52,10 @@ export function toIranianE164Digits(phoneNumber: string): string {
   return digits;
 }
 
+export function escapeLikePattern(input: string): string {
+  return input.replace(/[\\%_]/g, '\\$&');
+}
+
 export function normalizeSlug(input: string, maxLength = 60): string {
   const normalized = normalizeInput(input)
     .toLowerCase()

@@ -79,8 +79,15 @@ export async function getAdminSession(event: H3Event): Promise<SessionDto> {
     return toSessionDto(false);
   }
 
+  let secret: Uint8Array;
   try {
-    const secret = getAuthSecretBytes(event);
+    secret = getAuthSecretBytes(event);
+  } catch (error) {
+    logServerError('auth.secret_misconfigured', error);
+    return toSessionDto(false);
+  }
+
+  try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     if (payload.role === 'admin') {
       return toSessionDto(true);

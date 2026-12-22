@@ -209,12 +209,11 @@ export async function checkAndMarkServerDedup(
   dedupKey: string,
   ttlSeconds: number,
 ): Promise<boolean> {
-  const storage = useStorage('cache');
-  const existing = await storage.getItem<number>(dedupKey);
-  if (existing) {
+  const existing = await getExpiringCacheItem<number>(dedupKey);
+  if (existing !== null) {
     return true;
   }
-  await storage.setItem(dedupKey, Date.now(), { ttl: ttlSeconds });
+  await setExpiringCacheItem(dedupKey, Date.now(), ttlSeconds);
   return false;
 }
 
@@ -413,6 +412,24 @@ export async function sweepExpiredAnalyticsCache(now: Date = new Date()): Promis
   let removed = 0;
 
   for (const key of keys) {
+    if (key.startsWith('ratelimit:')) {
+      const record = await storage.getItem<RateLimitRecord>(key);
+      if (!record || nowMs >= record.resetAt) {
+        await storage.removeItem(key);
+        removed += 1;
+      }
+      continue;
+    }
+
+    const raw = await storage.getItem<unknown>(key);
+    if (isExpiringCacheEntry(raw)) {
+      if (nowMs >= raw.expiresAt) {
+        await storage.removeItem(key);
+        removed += 1;
+      }
+      continue;
+    }
+
     if (DAILY_ANALYTICS_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
       const dateSegment = key.split(':')[2] ?? '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateSegment) && dateSegment < yesterdayTehran) {
@@ -423,17 +440,7 @@ export async function sweepExpiredAnalyticsCache(now: Date = new Date()): Promis
     }
 
     if (key.startsWith('analytics:cta:')) {
-      const ts = await storage.getItem<number>(key);
-      if (typeof ts !== 'number' || nowMs - ts > 120_000) {
-        await storage.removeItem(key);
-        removed += 1;
-      }
-      continue;
-    }
-
-    if (key.startsWith('ratelimit:')) {
-      const record = await storage.getItem<RateLimitRecord>(key);
-      if (!record || nowMs >= record.resetAt) {
+      if (typeof raw !== 'number' || nowMs - raw > 120_000) {
         await storage.removeItem(key);
         removed += 1;
       }

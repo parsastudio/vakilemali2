@@ -101,6 +101,7 @@ const RESERVED_POST_SLUGS = new Set([
   'about-us',
   'contact',
   'articles',
+  'tools',
   'login',
   'admin',
   'api',

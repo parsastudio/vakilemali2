@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { escapeLikePattern } from '~/core/normalize';
 import { type AdminPostListResponseDto, AdminPostsQuerySchema } from '~/domain/postAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const hasSearch = q.length > 0;
-  const pattern = `%${q}%`;
+  const pattern = `%${escapeLikePattern(q)}%`;
   if (hasSearch) {
     conditions.push(or(ilike(schema.posts.title, pattern), ilike(schema.posts.content, pattern))!);
   }

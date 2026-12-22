@@ -1,5 +1,5 @@
 import { and, desc, ilike } from 'drizzle-orm';
-import { normalizeText } from '~/core/normalize';
+import { escapeLikePattern, normalizeText } from '~/core/normalize';
 import { PositiveIdSchema, type SimplePostItemDto } from '~/domain/common';
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     .from(schema.posts)
     .where(
       and(
-        ilike(schema.posts.title, `%${q}%`),
+        ilike(schema.posts.title, `%${escapeLikePattern(q)}%`),
         postMissingTermWhere(termIdParsed.data),
       ),
     )

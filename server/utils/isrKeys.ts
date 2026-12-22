@@ -22,6 +22,10 @@ export function buildShortlinkIsrKey(postId: number): string {
   return `shortlink:post:${postId}`;
 }
 
+export function buildToolPageIsrKey(slug: string): string {
+  return `page:tools:${hashCacheSegment(slug)}`;
+}
+
 export function buildArticlesArchiveQueryHash(params: {
   page: number;
   limit: number;
@@ -84,6 +88,18 @@ export function classifyPublicPageForIsr(
 
   if (pathname === '/articles') {
     return buildArticlesPageIsrKey(searchParams);
+  }
+
+  if (pathname === '/tools') {
+    return ISR_KEYS.toolsHub;
+  }
+
+  if (pathname.startsWith('/tools/')) {
+    const toolSlug = pathname.slice('/tools/'.length);
+    if (!toolSlug || toolSlug.includes('/')) {
+      return null;
+    }
+    return buildToolPageIsrKey(toolSlug);
   }
 
   const slug = pathname.replace(/^\/+/, '');

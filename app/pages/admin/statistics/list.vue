@@ -334,7 +334,7 @@ async function fetchPostChart(postId: number): Promise<void> {
 
       <div
         v-if="showBreakdownDetails"
-        class="grid grid-cols-2 gap-3 border-t border-border bg-surface-subtle/40 p-4 sm:grid-cols-4 lg:grid-cols-7"
+        class="grid grid-cols-2 gap-3 border-t border-border bg-surface-subtle/40 p-4 sm:grid-cols-4 xl:grid-cols-8"
       >
         <div
           v-for="pg in data.pageBreakdown"

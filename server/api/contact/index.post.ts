@@ -81,7 +81,12 @@ export default defineEventHandler(async (event) => {
       deviceType: detectDeviceType(getHeader(event, 'user-agent')),
       sessionId: data.sessionId,
       ctaVariant: effectivePlacement === 'contact_page' ? null : sourceCtaVariant,
-    }).catch(() => undefined);
+    }).catch((error) => {
+      logServerError('analytics.contact_conversion_failed', error, {
+        inquiryId: inserted.id,
+        placement: effectivePlacement,
+      });
+    });
   }
 
   return {

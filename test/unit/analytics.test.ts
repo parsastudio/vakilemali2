@@ -43,6 +43,9 @@ describe('core/analyticsUtils', () => {
     expect(resolvePublicPageKey('/articles')).toBe('articles');
     expect(resolvePublicPageKey('/about-us')).toBe('about-us');
     expect(resolvePublicPageKey('/contact')).toBe('contact');
+    expect(resolvePublicPageKey('/tools')).toBe('tools');
+    expect(resolvePublicPageKey('/tools/inheritance')).toBe('tools');
+    expect(resolvePublicPageKey('/tools/a/b')).toBeNull();
     expect(resolvePublicPageKey('/%DA%86%DA%A9-%D8%A8%D8%B1%DA%AF%D8%B4%D8%AA%DB%8C')).toBe('post');
 
     expect(resolvePublicPageKey('/admin/statistics')).toBeNull();

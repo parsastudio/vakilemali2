@@ -1,4 +1,5 @@
 import { and, asc, desc, ilike, or, sql } from 'drizzle-orm';
+import { escapeLikePattern } from '~/core/normalize';
 import { PostSearchQuerySchema } from '~/domain/post';
 
 export default defineEventHandler(async (event) => {
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
     errorMessage: 'تعداد درخواست‌های جستجوی شما بیش از حد مجاز است. لطفاً لحظاتی صبر کنید.',
   });
 
-  const pattern = `%${q}%`;
+  const pattern = `%${escapeLikePattern(q)}%`;
   const offset = (page - 1) * limit;
   const db = getDb();
 
@@ -45,7 +46,11 @@ export default defineEventHandler(async (event) => {
     .offset(offset);
 
   if (page === 1) {
-    void recordSearchQueryLog(event, q, rows.length).catch(() => undefined);
+    void recordSearchQueryLog(event, q, rows.length).catch((error) => {
+      logServerError('analytics.search_log_failed', error, {
+        resultCount: rows.length,
+      });
+    });
   }
 
   return {

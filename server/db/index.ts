@@ -32,6 +32,9 @@ export function getDb(): AppDatabase {
     max: 10,
     idle_timeout: 20,
     connect_timeout: 15,
+    connection: {
+      statement_timeout: 15000,
+    },
   });
 
   cachedDb = drizzle(cachedClient, { schema });

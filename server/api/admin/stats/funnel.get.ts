@@ -18,15 +18,23 @@ import { type FunnelStatsDto, FunnelStatsQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
 
   const { days } = validateWithSchema(
     FunnelStatsQuerySchema,
     getQuery(event),
     'بازه زمانی انتخاب‌شده نامعتبر است.',
   );
+  const cacheKey = `stats:funnel:${days}`;
+  const cached = await getExpiringCacheItem<FunnelStatsDto>(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const daysCount = Number(days);
 
   const db = getDb();
+  const limitDb = createConcurrencyLimiter(3);
   const tehranToday = getTehranDateKey(new Date());
   const rangeStart = shiftTehranDateKey(tehranToday, -(daysCount - 1));
   const rangeStartTimestamp = new Date(`${rangeStart}T00:00:00+03:30`);
@@ -75,178 +83,212 @@ export default defineEventHandler(async (event) => {
     variantIntentRows,
     variantEventRows,
   ] = await Promise.all([
-    db
-      .select({
-        placement: schema.ctaEvents.placement,
-        channel: schema.ctaEvents.channel,
-        clicks: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, rangeStart))
-      .groupBy(schema.ctaEvents.placement, schema.ctaEvents.channel),
-    db
-      .select({
-        placement: schema.ctaIntents.placement,
-        action: schema.ctaIntents.action,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(gte(schema.ctaIntents.eventDate, rangeStart))
-      .groupBy(schema.ctaIntents.placement, schema.ctaIntents.action),
-    queryAttributedPostCounts('ctaEvents', rangeStart, undefined, 8),
-    querySearchTerms(false),
-    querySearchTerms(true).then((rows) =>
-      rows.map(({ query, searchCount }) => ({ query, searchCount })),
+    limitDb(() =>
+      db
+        .select({
+          placement: schema.ctaEvents.placement,
+          channel: schema.ctaEvents.channel,
+          clicks: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(gte(schema.ctaEvents.eventDate, rangeStart))
+        .groupBy(schema.ctaEvents.placement, schema.ctaEvents.channel),
     ),
-    db
-      .select({
-        id: schema.terms.id,
-        name: schema.terms.name,
-        postCount: sql<number>`COUNT(${schema.posts.id})::int`,
-        totalViews: sql<number>`COALESCE(SUM(${schema.posts.viewCount}), 0)::int`,
-      })
-      .from(schema.terms)
-      .leftJoin(schema.postTerms, eq(schema.terms.id, schema.postTerms.termId))
-      .leftJoin(
-        schema.posts,
-        and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
-      )
-      .groupBy(schema.terms.id),
-    db
-      .select({
-        termId: schema.postTerms.termId,
-        periodViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-      })
-      .from(schema.postTerms)
-      .innerJoin(
-        schema.posts,
-        and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
-      )
-      .innerJoin(
-        schema.postViews,
-        and(eq(schema.postViews.postId, schema.posts.id), gte(schema.postViews.viewDate, rangeStart)),
-      )
-      .groupBy(schema.postTerms.termId),
-    db
-      .select({
-        leadQuality: schema.contactInquiries.leadQuality,
-        total: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.contactInquiries)
-      .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
-      .groupBy(schema.contactInquiries.leadQuality),
-    db
-      .select({
-        id: schema.posts.id,
-        title: schema.posts.title,
-        slug: schema.posts.slug,
-        totalInquiries: sql<number>`COUNT(*)::int`,
-        qualifiedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'qualified')::int`,
-        convertedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'converted')::int`,
-        lowQualityInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'low_quality')::int`,
-      })
-      .from(schema.contactInquiries)
-      .innerJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
-      .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
-      .groupBy(schema.posts.id)
-      .orderBy(desc(sql`COUNT(*)`))
-      .limit(8),
-    db
-      .select({
-        views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
-        article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
-        inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
-        bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
-        mobileViews: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
-        desktopViews: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .where(gte(schema.postViews.viewDate, rangeStart)),
-    db
-      .select({
-        mobileViews: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
-        desktopViews: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
-      })
-      .from(schema.pageViews)
-      .where(gte(schema.pageViews.viewDate, rangeStart)),
-    db
-      .select({
-        articleIntents: sql<number>`(
-          SELECT COUNT(*)::int
-          FROM cta_intents
-          WHERE event_date >= ${rangeStart}
-            AND COALESCE(attributed_post_id, post_id) IS NOT NULL
-        )`,
-        articleConversions: sql<number>`(
-          SELECT COUNT(*)::int
-          FROM cta_events
-          WHERE event_date >= ${rangeStart}
-            AND COALESCE(attributed_post_id, post_id) IS NOT NULL
-        )`,
-      })
-      .from(sql`(SELECT 1) AS _one`),
-    db
-      .select({
-        deviceType: schema.ctaEvents.deviceType,
-        channel: schema.ctaEvents.channel,
-        clicks: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(gte(schema.ctaEvents.eventDate, rangeStart))
-      .groupBy(schema.ctaEvents.deviceType, schema.ctaEvents.channel),
-    db
-      .select({
-        deviceType: schema.ctaIntents.deviceType,
-        action: schema.ctaIntents.action,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(gte(schema.ctaIntents.eventDate, rangeStart))
-      .groupBy(schema.ctaIntents.deviceType, schema.ctaIntents.action),
-    db
-      .select({
-        intentSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId})::int`,
-        modalOpenSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'modal_open')::int`,
-        formStartSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'form_start')::int`,
-        contactLinkSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'contact_link_click')::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.sessionId))),
-    db
-      .select({
-        convertingSessions: sql<number>`COUNT(DISTINCT ${schema.ctaEvents.sessionId})::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.sessionId))),
-    db
-      .select({
-        inquirySessions: sql<number>`COUNT(DISTINCT ${schema.contactInquiries.sessionId})::int`,
-      })
-      .from(schema.contactInquiries)
-      .where(
-        and(
-          gte(schema.contactInquiries.createdAt, rangeStartTimestamp),
-          isNotNull(schema.contactInquiries.sessionId),
-        ),
+    limitDb(() =>
+      db
+        .select({
+          placement: schema.ctaIntents.placement,
+          action: schema.ctaIntents.action,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaIntents)
+        .where(gte(schema.ctaIntents.eventDate, rangeStart))
+        .groupBy(schema.ctaIntents.placement, schema.ctaIntents.action),
+    ),
+    limitDb(() => queryAttributedPostCounts('ctaEvents', rangeStart, undefined, 8)),
+    limitDb(() => querySearchTerms(false)),
+    limitDb(() =>
+      querySearchTerms(true).then((rows) =>
+        rows.map(({ query, searchCount }) => ({ query, searchCount })),
       ),
-    db
-      .select({
-        variant: schema.ctaIntents.ctaVariant,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.ctaVariant)))
-      .groupBy(schema.ctaIntents.ctaVariant),
-    db
-      .select({
-        variant: schema.ctaEvents.ctaVariant,
-        clicks: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.ctaVariant)))
-      .groupBy(schema.ctaEvents.ctaVariant),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          id: schema.terms.id,
+          name: schema.terms.name,
+          postCount: sql<number>`COUNT(${schema.posts.id})::int`,
+          totalViews: sql<number>`COALESCE(SUM(${schema.posts.viewCount}), 0)::int`,
+        })
+        .from(schema.terms)
+        .leftJoin(schema.postTerms, eq(schema.terms.id, schema.postTerms.termId))
+        .leftJoin(
+          schema.posts,
+          and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
+        )
+        .groupBy(schema.terms.id),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          termId: schema.postTerms.termId,
+          periodViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+        })
+        .from(schema.postTerms)
+        .innerJoin(
+          schema.posts,
+          and(eq(schema.postTerms.postId, schema.posts.id), publishedPublicWhere()),
+        )
+        .innerJoin(
+          schema.postViews,
+          and(eq(schema.postViews.postId, schema.posts.id), gte(schema.postViews.viewDate, rangeStart)),
+        )
+        .groupBy(schema.postTerms.termId),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          leadQuality: schema.contactInquiries.leadQuality,
+          total: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.contactInquiries)
+        .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
+        .groupBy(schema.contactInquiries.leadQuality),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          id: schema.posts.id,
+          title: schema.posts.title,
+          slug: schema.posts.slug,
+          totalInquiries: sql<number>`COUNT(*)::int`,
+          qualifiedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'qualified')::int`,
+          convertedInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'converted')::int`,
+          lowQualityInquiries: sql<number>`COUNT(*) FILTER (WHERE ${schema.contactInquiries.leadQuality} = 'low_quality')::int`,
+        })
+        .from(schema.contactInquiries)
+        .innerJoin(schema.posts, eq(schema.contactInquiries.sourcePostId, schema.posts.id))
+        .where(gte(schema.contactInquiries.createdAt, rangeStartTimestamp))
+        .groupBy(schema.posts.id)
+        .orderBy(desc(sql`COUNT(*)`))
+        .limit(8),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          views: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+          engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+          totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+          article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
+          inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
+          bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
+          mobileViews: sql<number>`COALESCE(SUM(${schema.postViews.mobileViews}), 0)::int`,
+          desktopViews: sql<number>`COALESCE(SUM(${schema.postViews.desktopViews}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .where(gte(schema.postViews.viewDate, rangeStart)),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          mobileViews: sql<number>`COALESCE(SUM(${schema.pageViews.mobileViews}), 0)::int`,
+          desktopViews: sql<number>`COALESCE(SUM(${schema.pageViews.desktopViews}), 0)::int`,
+        })
+        .from(schema.pageViews)
+        .where(gte(schema.pageViews.viewDate, rangeStart)),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          articleIntents: sql<number>`(
+            SELECT COUNT(*)::int
+            FROM cta_intents
+            WHERE event_date >= ${rangeStart}
+              AND COALESCE(attributed_post_id, post_id) IS NOT NULL
+          )`,
+          articleConversions: sql<number>`(
+            SELECT COUNT(*)::int
+            FROM cta_events
+            WHERE event_date >= ${rangeStart}
+              AND COALESCE(attributed_post_id, post_id) IS NOT NULL
+          )`,
+        })
+        .from(sql`(SELECT 1) AS _one`),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          deviceType: schema.ctaEvents.deviceType,
+          channel: schema.ctaEvents.channel,
+          clicks: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(gte(schema.ctaEvents.eventDate, rangeStart))
+        .groupBy(schema.ctaEvents.deviceType, schema.ctaEvents.channel),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          deviceType: schema.ctaIntents.deviceType,
+          action: schema.ctaIntents.action,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaIntents)
+        .where(gte(schema.ctaIntents.eventDate, rangeStart))
+        .groupBy(schema.ctaIntents.deviceType, schema.ctaIntents.action),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          intentSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId})::int`,
+          modalOpenSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'modal_open')::int`,
+          formStartSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'form_start')::int`,
+          contactLinkSessions: sql<number>`COUNT(DISTINCT ${schema.ctaIntents.sessionId}) FILTER (WHERE ${schema.ctaIntents.action} = 'contact_link_click')::int`,
+        })
+        .from(schema.ctaIntents)
+        .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.sessionId))),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          convertingSessions: sql<number>`COUNT(DISTINCT ${schema.ctaEvents.sessionId})::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.sessionId))),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          inquirySessions: sql<number>`COUNT(DISTINCT ${schema.contactInquiries.sessionId})::int`,
+        })
+        .from(schema.contactInquiries)
+        .where(
+          and(
+            gte(schema.contactInquiries.createdAt, rangeStartTimestamp),
+            isNotNull(schema.contactInquiries.sessionId),
+          ),
+        ),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          variant: schema.ctaIntents.ctaVariant,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaIntents)
+        .where(and(gte(schema.ctaIntents.eventDate, rangeStart), isNotNull(schema.ctaIntents.ctaVariant)))
+        .groupBy(schema.ctaIntents.ctaVariant),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          variant: schema.ctaEvents.ctaVariant,
+          clicks: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(and(gte(schema.ctaEvents.eventDate, rangeStart), isNotNull(schema.ctaEvents.ctaVariant)))
+        .groupBy(schema.ctaEvents.ctaVariant),
+    ),
   ]);
 
   const convertingPostIds = topConvertingRawRows.map((r) => r.targetPostId);
@@ -465,7 +507,7 @@ export default defineEventHandler(async (event) => {
     }))
     .sort((a, b) => b.conversions - a.conversions || b.intents - a.intents);
 
-  return {
+  const response: FunnelStatsDto = {
     ctaByChannel,
     ctaIntentsByAction,
     placementFunnel,
@@ -498,5 +540,8 @@ export default defineEventHandler(async (event) => {
     categoryPerformance,
     topSearchQueries: topSearchRows,
     zeroResultQueries: zeroSearchRows,
-  } satisfies FunnelStatsDto;
+  };
+
+  await setExpiringCacheItem(cacheKey, response, 60);
+  return response;
 });

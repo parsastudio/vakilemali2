@@ -16,6 +16,7 @@ export const STATIC_PAGE_LABELS: Record<StaticPageKey, string> = {
   articles: 'آرشیو مقالات',
   'about-us': 'درباره ما',
   contact: 'تماس با ما',
+  tools: 'ابزارهای حقوقی',
 };
 
 export const CTA_CHANNEL_LABELS: Record<CtaChannel, string> = {
@@ -57,6 +58,7 @@ export const CTA_PLACEMENT_LABELS: Record<CtaPlacement, string> = {
   about_hero: 'بخش اول درباره ما',
   about_cta: 'باکس مشاوره درباره ما',
   contact_page: 'صفحه تماس با ما',
+  tool_page: 'صفحه ابزار حقوقی',
 };
 
 export const SOURCE_CHANNEL_LABELS: Record<AnalyticsSource, string> = {
@@ -153,6 +155,11 @@ export function resolvePublicPageKey(rawPathname: string): PageKey | null {
   if (pathname === '/articles') return 'articles';
   if (pathname === '/about-us') return 'about-us';
   if (pathname === '/contact') return 'contact';
+  if (pathname === '/tools') return 'tools';
+  if (pathname.startsWith('/tools/')) {
+    const toolSlug = pathname.slice('/tools/'.length);
+    return toolSlug && !toolSlug.includes('/') ? 'tools' : null;
+  }
 
   const trimmed = pathname.replace(/^\/+/, '');
   if (!trimmed || trimmed.includes('/')) {

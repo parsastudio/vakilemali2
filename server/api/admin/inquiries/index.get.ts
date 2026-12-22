@@ -1,4 +1,5 @@
 import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { escapeLikePattern } from '~/core/normalize';
 import { AdminInquiriesQuerySchema, type AdminInquiriesResponseDto } from '~/domain/contactAdmin';
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     conditions.push(eq(schema.contactInquiries.subject, subject));
   }
   if (q.length > 0) {
-    const pattern = `%${q}%`;
+    const pattern = `%${escapeLikePattern(q)}%`;
     conditions.push(
       or(
         ilike(schema.contactInquiries.name, pattern),

@@ -131,9 +131,10 @@ describe('core/statsUtils', () => {
       { pageKey: 'home', views: 50 },
       { pageKey: 'contact', views: 12 },
     ]);
-    expect(staticBreakdown).toHaveLength(4);
+    expect(staticBreakdown).toHaveLength(5);
     expect(staticBreakdown.find((p) => p.pageKey === 'home')?.views).toBe(50);
     expect(staticBreakdown.find((p) => p.pageKey === 'articles')?.views).toBe(0);
+    expect(staticBreakdown.find((p) => p.pageKey === 'tools')?.views).toBe(0);
 
     const trafficSummary = summarizeMonthlyTrafficBreakdowns({
       postDailyRows: [

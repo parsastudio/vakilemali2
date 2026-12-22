@@ -65,7 +65,8 @@ export default defineEventHandler(async (event) => {
     };
   };
 
-  if (sort === 'random') {
+  const canUseIsrCache = sort !== 'random' && limit === 24 && !/^\d+$/.test(category);
+  if (!canUseIsrCache) {
     return computeArchive();
   }
 
@@ -85,6 +86,10 @@ export default defineEventHandler(async (event) => {
     return fresh;
   }
 
-  await storage.setItem(archiveKey, fresh as object);
+  try {
+    await storage.setItem(archiveKey, fresh as object);
+  } catch (error) {
+    logServerError('isr.archive_save_failed', error, { page, sort, category });
+  }
   return fresh;
 });

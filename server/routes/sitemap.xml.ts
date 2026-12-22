@@ -1,5 +1,6 @@
 import { desc, eq, max } from 'drizzle-orm';
 import { normalizeBaseUrl } from '~/core/routeUtils';
+import { getLiveTools } from '~/core/tools/registry';
 
 function escapeXml(value: string): string {
   return value
@@ -86,6 +87,20 @@ export default defineEventHandler(async (event) => {
       priority: '0.6',
     }));
 
+    const liveTools = getLiveTools();
+    const toolEntries =
+      liveTools.length > 0
+        ? [
+            { loc: `${baseUrl}/tools`, lastmod: latestIso, changefreq: 'weekly', priority: '0.8' },
+            ...liveTools.map((tool) => ({
+              loc: `${baseUrl}${tool.path}`,
+              lastmod: new Date(`${tool.lastReviewedIso}T00:00:00.000Z`).toISOString(),
+              changefreq: 'monthly',
+              priority: '0.8',
+            })),
+          ]
+        : [];
+
     const postEntries = postRows.map((post) => ({
       loc: `${baseUrl}/${encodeURIComponent(post.slug)}`,
       lastmod: new Date(post.updatedAt).toISOString(),
@@ -93,11 +108,14 @@ export default defineEventHandler(async (event) => {
       priority: '0.7',
     }));
 
-      return wrapSitemapXml([...staticEntries, ...categoryEntries, ...postEntries]);
+      return wrapSitemapXml([...staticEntries, ...toolEntries, ...categoryEntries, ...postEntries]);
     });
-  } catch {
-    return wrapSitemapXml([
-      { loc: baseUrl, lastmod: new Date().toISOString(), changefreq: 'daily', priority: '1.0' },
-    ]);
+  } catch (error) {
+    logServerError('sitemap.generation_failed', error);
+    setResponseStatus(event, 503);
+    setResponseHeader(event, 'Content-Type', 'text/plain; charset=utf-8');
+    setResponseHeader(event, 'Cache-Control', 'no-store');
+    setResponseHeader(event, 'Retry-After', 300);
+    return 'Service temporarily unavailable';
   }
 });

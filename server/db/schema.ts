@@ -117,6 +117,7 @@ export const comments = pgTable(
   },
   (table) => [
     index('idx_comments_post_status').on(table.postId, table.status),
+    index('idx_comments_parent_id').on(table.parentId),
     index('idx_comments_created_at').on(table.createdAt),
   ],
 );
@@ -253,6 +254,8 @@ export const contactInquiries = pgTable(
   (table) => [
     index('idx_inquiries_status_created').on(table.status, table.createdAt),
     index('idx_inquiries_quality_created').on(table.leadQuality, table.createdAt),
+    index('idx_inquiries_source_post').on(table.sourcePostId),
+    index('idx_inquiries_phone').on(table.phone),
     index('idx_inquiries_created').on(table.createdAt),
   ],
 );

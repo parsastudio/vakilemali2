@@ -422,7 +422,8 @@ export function computePlacementFunnelStats(
   } else if (
     placement === 'article_cta' ||
     placement === 'article_sidebar' ||
-    placement === 'article_inline'
+    placement === 'article_inline' ||
+    placement === 'tool_page'
   ) {
     assistedConversions = phone + contactForm;
     funnelDenominator = phoneReveal + (modalOpen > 0 ? modalOpen : formStart);

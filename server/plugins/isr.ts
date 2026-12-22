@@ -20,11 +20,19 @@ export default defineNitroPlugin((nitroApp) => {
       return;
     }
 
+    if (response.headers?.['set-cookie']) {
+      return;
+    }
+
     response.headers = {
       ...response.headers,
       'cache-control': CACHE_CONTROL_PUBLIC_REVALIDATE,
     };
 
-    await saveIsrHtmlPage(targetKey, response.body);
+    try {
+      await saveIsrHtmlPage(targetKey, response.body);
+    } catch (error) {
+      logServerError('isr.html_save_failed', error, { key: targetKey });
+    }
   });
 });

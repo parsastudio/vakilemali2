@@ -8,6 +8,7 @@ import { type StatsListDto, StatsListQuerySchema } from '~/domain/stats';
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
+  setResponseHeader(event, 'Cache-Control', CACHE_CONTROL_PRIVATE_NO_STORE);
 
   const { period, startDate: jStart, endDate: jEnd } = validateWithSchema(
     StatsListQuerySchema,
@@ -20,7 +21,17 @@ export default defineEventHandler(async (event) => {
     jEnd,
   );
 
+  const isCacheablePeriod = period !== 'custom';
+  const cacheKey = `stats:list:${period}:${startDate}:${endDate}`;
+  if (isCacheablePeriod) {
+    const cached = await getExpiringCacheItem<StatsListDto>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+  }
+
   const db = getDb();
+  const limitDb = createConcurrencyLimiter(3);
 
   const [
     postTotalRow,
@@ -34,44 +45,50 @@ export default defineEventHandler(async (event) => {
     postTrendRows,
     pageTrendRows,
   ] = await Promise.all([
-    queryTrafficSummaryTotals('postViews', startDate, endDate),
-    queryTrafficSummaryTotals('pageViews', startDate, endDate),
-    queryPageViewsBreakdown(startDate, endDate),
-    db
-      .select({
-        total: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaEvents)
-      .where(and(gte(schema.ctaEvents.eventDate, startDate), lte(schema.ctaEvents.eventDate, endDate))),
-    db
-      .select({
-        total: sql<number>`COUNT(*)::int`,
-      })
-      .from(schema.ctaIntents)
-      .where(and(gte(schema.ctaIntents.eventDate, startDate), lte(schema.ctaIntents.eventDate, endDate))),
-    queryAttributedPostCounts('ctaEvents', startDate, endDate),
-    queryAttributedPostCounts('ctaIntents', startDate, endDate),
-    db
-      .select({
-        id: schema.posts.id,
-        title: schema.posts.title,
-        slug: schema.posts.slug,
-        periodViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
-        engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
-        article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
-        inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
-        bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
-        totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
-        googleViews: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
-        socialViews: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
-      })
-      .from(schema.postViews)
-      .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
-      .where(and(gte(schema.postViews.viewDate, startDate), lte(schema.postViews.viewDate, endDate)))
-      .groupBy(schema.posts.id)
-      .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`)),
-    queryDailyPostViews(chartStartDate, endDate),
-    queryDailyPageViews(chartStartDate, endDate),
+    limitDb(() => queryTrafficSummaryTotals('postViews', startDate, endDate)),
+    limitDb(() => queryTrafficSummaryTotals('pageViews', startDate, endDate)),
+    limitDb(() => queryPageViewsBreakdown(startDate, endDate)),
+    limitDb(() =>
+      db
+        .select({
+          total: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaEvents)
+        .where(and(gte(schema.ctaEvents.eventDate, startDate), lte(schema.ctaEvents.eventDate, endDate))),
+    ),
+    limitDb(() =>
+      db
+        .select({
+          total: sql<number>`COUNT(*)::int`,
+        })
+        .from(schema.ctaIntents)
+        .where(and(gte(schema.ctaIntents.eventDate, startDate), lte(schema.ctaIntents.eventDate, endDate))),
+    ),
+    limitDb(() => queryAttributedPostCounts('ctaEvents', startDate, endDate)),
+    limitDb(() => queryAttributedPostCounts('ctaIntents', startDate, endDate)),
+    limitDb(() =>
+      db
+        .select({
+          id: schema.posts.id,
+          title: schema.posts.title,
+          slug: schema.posts.slug,
+          periodViews: sql<number>`COALESCE(SUM(${schema.postViews.viewCount}), 0)::int`,
+          engagedReads: sql<number>`COALESCE(SUM(${schema.postViews.engagedReads}), 0)::int`,
+          article50Reads: sql<number>`COALESCE(SUM(${schema.postViews.article50Reads}), 0)::int`,
+          inlineImpressions: sql<number>`COALESCE(SUM(${schema.postViews.inlineImpressions}), 0)::int`,
+          bottomImpressions: sql<number>`COALESCE(SUM(${schema.postViews.bottomImpressions}), 0)::int`,
+          totalEngagedSeconds: sql<number>`COALESCE(SUM(${schema.postViews.totalEngagedSeconds}), 0)::int`,
+          googleViews: sql<number>`COALESCE(SUM(${schema.postViews.googleViews}), 0)::int`,
+          socialViews: sql<number>`COALESCE(SUM(${schema.postViews.socialViews}), 0)::int`,
+        })
+        .from(schema.postViews)
+        .innerJoin(schema.posts, eq(schema.postViews.postId, schema.posts.id))
+        .where(and(gte(schema.postViews.viewDate, startDate), lte(schema.postViews.viewDate, endDate)))
+        .groupBy(schema.posts.id)
+        .orderBy(desc(sql`COALESCE(SUM(${schema.postViews.viewCount}), 0)`)),
+    ),
+    limitDb(() => queryDailyPostViews(chartStartDate, endDate)),
+    limitDb(() => queryDailyPageViews(chartStartDate, endDate)),
   ]);
 
   const conversionMap = new Map(ctaPerPostRows.map((c) => [c.targetPostId, c.count]));
@@ -134,7 +151,7 @@ export default defineEventHandler(async (event) => {
   const avgEngagedSeconds =
     totalEngagedReads > 0 ? Math.round(totalEngagedSeconds / totalEngagedReads) : 0;
 
-  return {
+  const response: StatsListDto = {
     period,
     rangeLabel,
     totalViews: totalPostViews,
@@ -160,5 +177,10 @@ export default defineEventHandler(async (event) => {
       startDateKey: chartStartDate,
       endDateKey: endDate,
     }),
-  } satisfies StatsListDto;
+  };
+
+  if (isCacheablePeriod) {
+    await setExpiringCacheItem(cacheKey, response, 60);
+  }
+  return response;
 });

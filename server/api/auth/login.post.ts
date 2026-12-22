@@ -19,6 +19,9 @@ export default defineEventHandler(async (event) => {
   const storedHash = getAdminPasswordHash(event);
   const isValid = await verifyPassword(data.password, storedHash);
   if (!isValid) {
+    logServerWarn('auth.login_failed', 'Invalid admin password attempt', {
+      ip: resolveClientIp(event),
+    });
     throw createError({
       statusCode: 401,
       message: 'رمز عبور وارد شده اشتباه است.',
@@ -28,6 +31,11 @@ export default defineEventHandler(async (event) => {
   await clearRateLimit(event, 'admin-login', 'login');
   const token = await signAdminToken(event, data.rememberMe);
   await setAdminAuthCookie(event, token, data.rememberMe);
+
+  logServerInfo('auth.login_succeeded', 'Admin logged in successfully', {
+    ip: resolveClientIp(event),
+    rememberMe: data.rememberMe,
+  });
 
   return toSessionDto(true);
 });
