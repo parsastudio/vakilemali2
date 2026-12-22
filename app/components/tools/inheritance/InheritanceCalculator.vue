@@ -179,6 +179,18 @@ const showArticle936Toggle = computed(
     form.class3.paternalAbiMales === 1,
 );
 
+watch(showMotherBlockedToggle, (visible) => {
+  if (!visible && form.class1.motherBlocked) {
+    form.class1.motherBlocked = false;
+  }
+});
+
+watch(showArticle936Toggle, (visible) => {
+  if (!visible && form.class3.article936FullMaleCousin) {
+    form.class3.article936FullMaleCousin = false;
+  }
+});
+
 function formatAmountInput(raw: string): string {
   const digits = toEnglishDigits(raw).replace(/[^\d]/g, '').slice(0, 15);
   return digits ? toPersianDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬')) : '';
@@ -767,7 +779,7 @@ const result = computed(() => calculateInheritance(form));
           </label>
 
           <label class="space-y-1">
-            <span class="block text-xs font-bold text-foreground">دیون و مهریه حال (کسر از ترکه)</span>
+            <span class="block text-xs font-bold text-foreground">دیون، مهریه حال، کفن‌ودفن و حقوق عینی</span>
             <input
               type="text"
               inputmode="numeric"
@@ -830,6 +842,10 @@ const result = computed(() => calculateInheritance(form));
           <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
           <span>یکی از وراث غایب مفقودالاثر است.</span>
         </label>
+
+        <p class="mt-1 rounded-lg bg-surface-subtle px-3 py-2 text-[11px] leading-6 text-muted-foreground">
+          موارد خاص خارج از محاسبه خودکار (نیازمند بررسی حقوقی): قتل عمد مورث، اختلاف دین، لعان، ولدالزنا، طلاق یا عقد در مرض موت، فوت هم‌زمان (غرق و هدم)، نکاح منقطع، حبوه، وارث خنثی و اجداد غیرهم‌درجه.
+        </p>
       </UiCollapsibleCard>
     </div>
 

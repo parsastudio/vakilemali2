@@ -332,6 +332,7 @@ function computeClass1(
 
   const daughterFixed =
     daughterBranchCount === 1 ? makeRational(1, 2) : makeRational(2, 3);
+  const daughterArtNum = daughterBranchCount === 1 ? '۹۰۸' : '۹۰۹';
   const sumFixed = sumR([spouseShare, fatherFixed, motherFixed, daughterFixed]);
   const cmp = cmpR(sumFixed, ONE);
 
@@ -341,8 +342,8 @@ function computeClass1(
   let daughterReason =
     daughterBranchCount === 1
       ? 'فرض یک دختر در نبود پسر، ۱/۲ از اصل ترکه است (مواد ۸۹۹ و ۹۰۸).'
-      : 'فرض چند دختر در نبود پسر، مجموعاً ۲/۳ از اصل ترکه است (مواد ۹۰۲ و ۹۰۸).';
-  let parentReason = 'با وجود دختر/دختران، فرض هر یک از پدر و مادر زنده ۱/۶ است (ماده ۹۰۸).';
+      : 'فرض چند دختر در نبود پسر، مجموعاً ۲/۳ از اصل ترکه است (مواد ۹۰۲ و ۹۰۹).';
+  let parentReason = `با وجود دختر/دختران، فرض هر یک از پدر و مادر زنده ۱/۶ است (ماده ${daughterArtNum}).`;
 
   if (cmp === 1) {
     daughterShare = subR(ONE, sumR([spouseShare, fatherFixed, motherFixed]));
@@ -367,12 +368,12 @@ function computeClass1(
     }
     if (motherEligible) {
       motherShare = addR(motherFixed, mulR(surplus, divR(motherFixed, denominatorPool)));
-      parentReason = 'فرض ۱/۶ به‌علاوه سهم از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ۹۰۸).';
+      parentReason = `فرض ۱/۶ به‌علاوه سهم از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ${daughterArtNum}).`;
     } else if (c1.motherAlive && isMotherBlockedEffective) {
       parentReason = 'فرض ۱/۶؛ به‌واسطه وجود حاجب مادر (بند ب ماده ۸۹۲) مادر از رد مازاد سهم نمی‌برد.';
     }
     daughterShare = addR(daughterFixed, mulR(surplus, divR(daughterFixed, denominatorPool)));
-    daughterReason = 'فرض معینه به‌علاوه سهم از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ۹۰۸).';
+    daughterReason = `فرض معینه به‌علاوه سهم از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ${daughterArtNum}).`;
   }
 
   if (c1.fatherAlive) {
@@ -384,7 +385,7 @@ function computeClass1(
       totalShare: fatherShare,
       reason:
         cmp === -1
-          ? 'فرض ۱/۶ پدر به‌علاوه سهم او از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ۹۰۸).'
+          ? `فرض ۱/۶ پدر به‌علاوه سهم او از رد مازاد ترکه به نسبت فروض (مواد ۹۰۵ و ${daughterArtNum}).`
           : parentReason,
     });
   }
@@ -491,9 +492,15 @@ function computeClass2(
     const singleMaternalSiblingOnly = matGPCount === 0 && matSibCount === 1;
     maternalPool = singleMaternalSiblingOnly ? makeRational(1, 6) : makeRational(1, 3);
     paternalPool = subR(subR(ONE, spouseShare), maternalPool);
+    const hasAnySiblings = hasDirectSibs || activeSibBranches.length > 0;
+    const matCitation = hasGrandparents
+      ? hasAnySiblings
+        ? 'ماده ۹۲۴'
+        : 'ماده ۹۲۳'
+      : 'ماده ۹۲۲';
     maternalReason = singleMaternalSiblingOnly
-      ? 'فرض یک برادر یا خواهر امی (در نبود جد/جده امی) برابر ۱/۶ از اصل ترکه است (مواد ۹۲۲ و ۹۲۴).'
-      : 'سهم سمت مادری برابر ۱/۳ از اصل ترکه با تقسیم بالسویه است (مواد ۹۲۲، ۹۲۳ و ۹۲۴).';
+      ? `فرض یک برادر یا خواهر امی (در نبود جد/جده امی) برابر ۱/۶ از اصل ترکه است (${matCitation}).`
+      : `سهم سمت مادری برابر ۱/۳ از اصل ترکه با تقسیم بالسویه است (${matCitation}).`;
 
     if (isPositiveR(spouseShare)) {
       warnings.push({
@@ -698,6 +705,21 @@ function computeClass3(
   const activeMatBranches = activeMatBranchesRaw.filter(
     (b) => !(hasMatFullBranch && b.relation === 'paternal'),
   );
+
+  if (hasPatFullBranch && activePatBranchesRaw.some((b) => b.relation === 'paternal')) {
+    warnings.push({
+      id: 'class3-pat-branch-abi-blocked',
+      tone: 'info',
+      message: 'طبق مواد ۹۳۰ و ۹۳۷ قانون مدنی، با وجود شاخه عمو/عمه ابوینی، فرزندان عمو/عمه ابی محروم شده‌اند.',
+    });
+  }
+  if (hasMatFullBranch && activeMatBranchesRaw.some((b) => b.relation === 'paternal')) {
+    warnings.push({
+      id: 'class3-mat-branch-abi-blocked',
+      tone: 'info',
+      message: 'طبق مواد ۹۳۰ و ۹۳۷ قانون مدنی، با وجود شاخه دایی/خاله ابوینی، فرزندان دایی/خاله ابی محروم شده‌اند.',
+    });
+  }
 
   const hasPatFullDirect = patFullM + patFullF > 0;
   const activePatAbiM = useDirect && !hasPatFullDirect ? patAbiM : 0;
@@ -1035,6 +1057,20 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
     };
   }
 
+  let effectiveActiveClass = input.activeClass;
+  if (
+    input.activeClass !== 'spouse_only' &&
+    rawAllocations.every((a) => a.group === 'spouse' || a.group === 'state')
+  ) {
+    effectiveActiveClass = 'spouse_only';
+    warnings.push({
+      id: 'fallback-spouse-only',
+      tone: 'info',
+      message:
+        'هیچ وارث نسبی در طبقه انتخاب‌شده وارد نشده است؛ محاسبه بر اساس انحصار وارث به همسر دائم (ماده ۹۴۹ قانون مدنی) انجام شد.',
+    });
+  }
+
   let estateSummary: InheritanceEstateSummary | null = null;
   let netMovable = 0n;
   let netImmovable = 0n;
@@ -1078,6 +1114,15 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
       }
       hasImmovableForWife = hasWife && netImmovable > 0n;
 
+      if (hasImmovableForWife && (debts > 0n || effectiveWill > 0n)) {
+        warnings.push({
+          id: 'estate-pro-rata',
+          tone: 'info',
+          message:
+            'دیون و وصیت برای تفکیک سهم زوجه به‌صورت تناسبی میان اموال منقول و غیرمنقول سرشکن شده‌اند.',
+        });
+      }
+
       estateSummary = {
         grossToman: gross.toString(),
         movableToman: movable.toString(),
@@ -1088,6 +1133,13 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
         netToman: netTotal.toString(),
         hasImmovableForWife,
       };
+    } else {
+      warnings.push({
+        id: 'estate-empty-value',
+        tone: 'info',
+        message:
+          'برای محاسبه مبلغ تومانی، ارزش اموال منقول یا غیرمنقول را بزرگ‌تر از صفر وارد کنید.',
+      });
     }
   }
 
@@ -1117,6 +1169,8 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
     let assetNote = 'از ترکه خالص';
     if (alloc.isState) {
       assetNote = 'بلاوارث (ماده ۹۴۹)';
+    } else if (alloc.key === 'husband') {
+      assetNote = 'عین منقول و غیرمنقول (م ۹۴۶)';
     } else if (alloc.isWife) {
       assetNote = hasImmovableForWife
         ? 'عین منقول + قیمت غیرمنقول (م ۹۴۶)'
@@ -1141,13 +1195,28 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
     };
   });
 
+  if (estateSummary !== null && netTotal > 0n) {
+    const roundedSum = rows.reduce((sum, r) => sum + BigInt(r.totalAmountToman ?? '0'), 0n);
+    if (roundedSum !== netTotal) {
+      warnings.push({
+        id: 'estate-rounding-note',
+        tone: 'info',
+        message:
+          'به‌دلیل گرد کردن مبالغ به تومان نزدیک‌تر، ممکن است جمع عددی ردیف‌ها با ترکه خالص چند تومان اختلاف نمایشی داشته باشد.',
+      });
+    }
+  }
+
+  const isSoleWifeState =
+    effectiveActiveClass === 'spouse_only' && input.deceasedGender === 'male';
+
   const hasHighIntentFlag =
     input.flags.hasDispute ||
     hasImmovableForWife ||
     input.flags.hasPregnancy ||
     input.flags.hasAbsentHeir ||
     willExceeded ||
-    (input.activeClass === 'spouse_only' && input.deceasedGender === 'male');
+    isSoleWifeState;
 
   let calloutTitle = 'محاسبه دقیق سهم‌الارث انجام شد؛ گام بعدی تقسیم رسمی یا انحصار وراثت است';
   let calloutDescription =
@@ -1157,10 +1226,18 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
     calloutTitle = 'با وجود اختلاف بین وراث، معامله یا تقسیم غیررسمی پرریسک است';
     calloutDescription =
       'وقتی یکی از وراث همکاری نمی‌کند، اقدام درست ثبت درخواست تحریر ترکه یا دستور فروش ملک مشاع است. خلاصه محاسبه را برای بررسی مسیر قانونی بفرستید.';
+  } else if (isSoleWifeState) {
+    calloutTitle = 'در انحصار وارث به زوجه، ۳/۴ باقی‌مانده متعلق به حاکم است';
+    calloutDescription =
+      'پیش از هر اقدام برای انتقال اموال، اطمینان یابید که هیچ وارث نسبی در طبقات اول تا سوم وجود ندارد؛ زیرا طبق ماده ۹۴۹ فقط ۱/۴ ترکه به زوجه می‌رسد.';
   } else if (hasImmovableForWife) {
     calloutTitle = 'در ترکه غیرمنقول، تعیین سهم زوجه نیازمند کارشناسی دقیق قیمت است';
     calloutDescription =
       'طبق ماده ۹۴۶ و ۹۴۸، در صورت عدم پرداخت قیمت عرصه و اعیان، زوجه حق استیفا از عین مال را دارد. پیش از توافق روی ارزش ملک با وکیل مشورت کنید.';
+  } else if (willExceeded) {
+    calloutTitle = 'مبلغ وصیت از یک‌سوم ترکه بیشتر است و نیاز به بررسی تنفیذ دارد';
+    calloutDescription =
+      'طبق مواد ۸۴۳ و ۸۶۹ قانون مدنی، مازاد بر ثلث بدون اجازه سایر وراث نافذ نیست. پیش از تقسیم ترکه، متن وصیت‌نامه و توافق وراث را بررسی کنید.';
   } else if (input.flags.hasPregnancy || input.flags.hasAbsentHeir) {
     calloutTitle = 'وجود جنین یا غایب مفقودالاثر تقسیم قطعی ارث را مشروط می‌کند';
     calloutDescription =
@@ -1186,7 +1263,7 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
   return {
     status: 'ok',
     message: null,
-    activeClass: input.activeClass,
+    activeClass: effectiveActiveClass,
     rows,
     totalCheck: serializeR(totalCheck),
     warnings,
