@@ -284,3 +284,493 @@ describe('core/tools/inheritance — Iranian Civil Code', () => {
     ).toBe(75000000n);
   });
 });
+
+describe('20 hard & exceptional cases (Iranian Civil Code)', () => {
+  it('01. Art 914 deficit: husband + father + mother + 4 daughters', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, daughters: 4 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/4');
+    expect(findShare(res, 'father')).toBe('1/6');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'daughters')).toBe('5/12');
+    expect(res.rows.find((r) => r.key === 'daughters')?.perPersonShare).toEqual({
+      n: '5',
+      d: '48',
+    });
+    expect(res.warnings.some((w) => w.id === 'class1-deficit')).toBe(true);
+  });
+
+  it('02. Art 914 deficit with mother block: husband + father + blocked mother + 1 daughter', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, motherBlocked: true, daughters: 1 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/4');
+    expect(findShare(res, 'father')).toBe('1/6');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'daughters')).toBe('5/12');
+  });
+
+  it('03. Art 908 surplus return: unblocked mother + 1 daughter (no father, no spouse)', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 0,
+        activeClass: 'class1',
+        class1: { fatherAlive: false, motherAlive: true, motherBlocked: false, daughters: 1 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'mother')).toBe('1/4');
+    expect(findShare(res, 'daughters')).toBe('3/4');
+  });
+
+  it('04. Art 892 & 909: blocked mother excluded from surplus with 2 daughters', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 0,
+        activeClass: 'class1',
+        class1: { fatherAlive: false, motherAlive: true, motherBlocked: true, daughters: 2 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'daughters')).toBe('5/6');
+    expect(res.rows.find((r) => r.key === 'daughters')?.perPersonShare).toEqual({
+      n: '5',
+      d: '12',
+    });
+  });
+
+  it('05. Art 914 & 942: 3 wives + father + mother + 2 daughters triggers deficit on daughters', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 3,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, daughters: 2 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/8');
+    expect(res.rows.find((r) => r.key === 'wife')?.perPersonShare).toEqual({
+      n: '1',
+      d: '24',
+    });
+    expect(findShare(res, 'father')).toBe('1/6');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'daughters')).toBe('13/24');
+    expect(res.rows.find((r) => r.key === 'daughters')?.perPersonShare).toEqual({
+      n: '13',
+      d: '48',
+    });
+  });
+
+  it('06. Art 905 & 908 surplus return excluding wives: 2 wives + father + unblocked mother + 1 daughter', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 2,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, motherBlocked: false, daughters: 1 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/8');
+    expect(res.rows.find((r) => r.key === 'wife')?.perPersonShare).toEqual({
+      n: '1',
+      d: '16',
+    });
+    expect(findShare(res, 'father')).toBe('7/40');
+    expect(findShare(res, 'mother')).toBe('7/40');
+    expect(findShare(res, 'daughters')).toBe('21/40');
+  });
+
+  it('07. Art 892 & 908: 2 wives + father + blocked mother + 1 daughter (mother gets no surplus)', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 2,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, motherBlocked: true, daughters: 1 },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/8');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'father')).toBe('17/96');
+    expect(findShare(res, 'daughters')).toBe('51/96');
+  });
+
+  it('08. Art 906 & 942: 4 wives + father + blocked mother (no descendants)', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 4,
+        activeClass: 'class1',
+        class1: { fatherAlive: true, motherAlive: true, motherBlocked: true },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/4');
+    expect(res.rows.find((r) => r.key === 'wife')?.perPersonShare).toEqual({
+      n: '1',
+      d: '16',
+    });
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'father')).toBe('7/12');
+  });
+
+  it('09. Art 911: deceased son branch (2 granddaughters only) prevents Art 914 deficit', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class1',
+        class1: {
+          fatherAlive: true,
+          motherAlive: true,
+          useGrandchildren: true,
+          grandchildBranches: [
+            { id: 's1', parentGender: 'son', sons: 0, daughters: 2 },
+            { id: 'd1', parentGender: 'daughter', sons: 1, daughters: 1 },
+          ],
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/4');
+    expect(findShare(res, 'father')).toBe('1/6');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'gc-s1-daughters')).toBe('5/18');
+    expect(res.rows.find((r) => r.key === 'gc-s1-daughters')?.perPersonShare).toEqual({
+      n: '5',
+      d: '36',
+    });
+    expect(findShare(res, 'gc-d1-sons')).toBe('5/54');
+    expect(findShare(res, 'gc-d1-daughters')).toBe('5/108');
+  });
+
+  it('10. Art 911 & 914: 2 deceased daughter branches only + parents + husband triggers deficit', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class1',
+        class1: {
+          fatherAlive: true,
+          motherAlive: true,
+          useGrandchildren: true,
+          grandchildBranches: [
+            { id: 'd1', parentGender: 'daughter', sons: 1, daughters: 1 },
+            { id: 'd2', parentGender: 'daughter', sons: 2, daughters: 0 },
+          ],
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/4');
+    expect(findShare(res, 'father')).toBe('1/6');
+    expect(findShare(res, 'mother')).toBe('1/6');
+    expect(findShare(res, 'gc-d1-sons')).toBe('5/36');
+    expect(findShare(res, 'gc-d1-daughters')).toBe('5/72');
+    expect(findShare(res, 'gc-d2-sons')).toBe('5/24');
+    expect(res.rows.find((r) => r.key === 'gc-d2-sons')?.perPersonShare).toEqual({
+      n: '5',
+      d: '48',
+    });
+    expect(res.warnings.some((w) => w.id === 'class1-deficit')).toBe(true);
+  });
+
+  it('11. Art 910: direct children block grandchildren completely', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 0,
+        activeClass: 'class1',
+        class1: {
+          sons: 1,
+          daughters: 1,
+          useGrandchildren: true,
+          grandchildBranches: [
+            { id: 'gc1', parentGender: 'son', sons: 2, daughters: 1 },
+          ],
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'sons')).toBe('2/3');
+    expect(findShare(res, 'daughters')).toBe('1/3');
+    expect(res.rows.some((r) => r.key.startsWith('gc-'))).toBe(false);
+  });
+
+  it('12. Art 918, 924 & 927: all 4 grandparents + full + blocked abi + 2 maternal sibs + husband', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class2',
+        class2: {
+          hasGrandparents: true,
+          paternalGrandfathers: 1,
+          paternalGrandmothers: 1,
+          maternalGrandfathers: 1,
+          maternalGrandmothers: 1,
+          hasSiblings: true,
+          fullBrothers: 1,
+          fullSisters: 1,
+          paternalBrothers: 2,
+          maternalBrothers: 1,
+          maternalSisters: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/2');
+    expect(findShare(res, 'c2-mat-gf')).toBe('1/12');
+    expect(findShare(res, 'c2-mat-gm')).toBe('1/12');
+    expect(findShare(res, 'c2-mat-b')).toBe('1/12');
+    expect(findShare(res, 'c2-mat-s')).toBe('1/12');
+    expect(findShare(res, 'c2-pat-gf')).toBe('1/18');
+    expect(findShare(res, 'c2-pat-gm')).toBe('1/36');
+    expect(findShare(res, 'c2-full-b')).toBe('1/18');
+    expect(findShare(res, 'c2-full-s')).toBe('1/36');
+    expect(res.rows.some((r) => r.key === 'c2-pat-b')).toBe(false);
+  });
+
+  it('13. Art 924 & 927 exception: single maternal sister (no maternal GP) + paternal GP + husband', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class2',
+        class2: {
+          hasGrandparents: true,
+          paternalGrandfathers: 1,
+          hasSiblings: true,
+          maternalSisters: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/2');
+    expect(findShare(res, 'c2-mat-s')).toBe('1/6');
+    expect(findShare(res, 'c2-pat-gf')).toBe('1/3');
+  });
+
+  it('14. Art 918 & 925: sibling children branches with full blocking abi + maternal equality + wife', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 1,
+        activeClass: 'class2',
+        class2: {
+          hasGrandparents: false,
+          hasSiblings: false,
+          useSiblingChildren: true,
+          siblingChildBranches: [
+            { id: 'b1', relation: 'full', parentGender: 'male', sons: 1, daughters: 1 },
+            { id: 'b2', relation: 'paternal', parentGender: 'male', sons: 2, daughters: 0 },
+            { id: 'b3', relation: 'maternal', parentGender: 'female', sons: 1, daughters: 1 },
+          ],
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/4');
+    expect(findShare(res, 'c2-mat-br-b3-sons')).toBe('1/12');
+    expect(findShare(res, 'c2-mat-br-b3-daughters')).toBe('1/12');
+    expect(findShare(res, 'c2-pat-br-b1-sons')).toBe('7/18');
+    expect(findShare(res, 'c2-pat-br-b1-daughters')).toBe('7/36');
+    expect(res.rows.some((r) => r.key.includes('b2'))).toBe(false);
+  });
+
+  it('15. Art 905 & 927: only maternal siblings + wife returns all surplus equally to maternal sibs', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 1,
+        activeClass: 'class2',
+        class2: {
+          hasGrandparents: false,
+          hasSiblings: true,
+          maternalBrothers: 1,
+          maternalSisters: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/4');
+    expect(findShare(res, 'c2-mat-b')).toBe('3/8');
+    expect(findShare(res, 'c2-mat-s')).toBe('3/8');
+  });
+
+  it('16. Art 905 & 927: single maternal sister + husband (husband stays 1/2, sister gets surplus)', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class2',
+        class2: {
+          hasGrandparents: false,
+          hasSiblings: true,
+          maternalSisters: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'husband')).toBe('1/2');
+    expect(findShare(res, 'c2-mat-s')).toBe('1/2');
+  });
+
+  it('17. Art 930, 932, 934, 935 & 938: mixed paternal & maternal uncles (all blocked abi) + wife', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 1,
+        activeClass: 'class3',
+        class3: {
+          hasPaternalUncles: true,
+          paternalFullMales: 1,
+          paternalFullFemales: 1,
+          paternalAbiMales: 2,
+          paternalAmiFemales: 1,
+          hasMaternalUncles: true,
+          maternalFullFemales: 1,
+          maternalAbiMales: 1,
+          maternalAmiMales: 1,
+          maternalAmiFemales: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/4');
+    expect(findShare(res, 'c3-mat-ami-m')).toBe('1/18');
+    expect(findShare(res, 'c3-mat-ami-f')).toBe('1/18');
+    expect(findShare(res, 'c3-mat-full-f')).toBe('2/9');
+    expect(findShare(res, 'c3-pat-ami-f')).toBe('5/72');
+    expect(findShare(res, 'c3-pat-full-m')).toBe('25/108');
+    expect(findShare(res, 'c3-pat-full-f')).toBe('25/216');
+    expect(res.rows.some((r) => r.key === 'c3-pat-abi-m')).toBe(false);
+    expect(res.rows.some((r) => r.key === 'c3-mat-abi-m')).toBe(false);
+  });
+
+  it('18. Art 936 boundary: fires with lone paternal abi uncle + husband, NOT when a maternal aunt exists', () => {
+    const fires = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class3',
+        class3: {
+          hasPaternalUncles: true,
+          paternalAbiMales: 1,
+          article936FullMaleCousin: true,
+        },
+      }),
+    );
+    expectTotalOne(fires);
+    expect(findShare(fires, 'husband')).toBe('1/2');
+    expect(findShare(fires, 'c3-art936-cousin')).toBe('1/2');
+    expect(fires.rows.some((r) => r.key === 'c3-pat-abi-m')).toBe(false);
+
+    const doesNotFire = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'female',
+        spouseCount: 1,
+        activeClass: 'class3',
+        class3: {
+          hasPaternalUncles: true,
+          paternalAbiMales: 1,
+          hasMaternalUncles: true,
+          maternalAmiFemales: 1,
+          article936FullMaleCousin: true,
+        },
+      }),
+    );
+    expectTotalOne(doesNotFire);
+    expect(findShare(doesNotFire, 'husband')).toBe('1/2');
+    expect(findShare(doesNotFire, 'c3-mat-ami-f')).toBe('1/3');
+    expect(findShare(doesNotFire, 'c3-pat-abi-m')).toBe('1/6');
+    expect(doesNotFire.rows.some((r) => r.key === 'c3-art936-cousin')).toBe(false);
+  });
+
+  it('19. Art 931: paternal ami uncles and aunts split strictly equally', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 0,
+        activeClass: 'class3',
+        class3: {
+          hasPaternalUncles: true,
+          paternalAmiMales: 2,
+          paternalAmiFemales: 1,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'c3-pat-ami-m')).toBe('2/3');
+    expect(findShare(res, 'c3-pat-ami-f')).toBe('1/3');
+    expect(res.rows.find((r) => r.key === 'c3-pat-ami-m')?.perPersonShare).toEqual({
+      n: '1',
+      d: '3',
+    });
+  });
+
+  it('20. Art 930, 937, 946 & 869: Class 3 child branches + wife + large BigInt estate + will cap', () => {
+    const res = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 1,
+        activeClass: 'class3',
+        class3: {
+          hasPaternalUncles: false,
+          hasMaternalUncles: false,
+          useChildren: true,
+          childBranches: [
+            { id: 'p1', tier: 'paternal', relation: 'full', parentGender: 'male', sons: 1, daughters: 1 },
+            { id: 'p2', tier: 'paternal', relation: 'paternal', parentGender: 'male', sons: 2, daughters: 0 },
+            { id: 'm1', tier: 'maternal', relation: 'full', parentGender: 'female', sons: 1, daughters: 1 },
+          ],
+        },
+        estate: {
+          enabled: true,
+          movableToman: '10000000000',
+          immovableToman: '50000000000',
+          debtsToman: '12000000000',
+          willToman: '20000000000',
+          willApprovedByHeirs: false,
+        },
+      }),
+    );
+    expectTotalOne(res);
+    expect(findShare(res, 'wife')).toBe('1/4');
+    expect(findShare(res, 'c3-mat-nonami-br-m1-sons')).toBe('1/6');
+    expect(findShare(res, 'c3-mat-nonami-br-m1-daughters')).toBe('1/6');
+    expect(findShare(res, 'c3-pat-nonami-br-p1-sons')).toBe('5/18');
+    expect(findShare(res, 'c3-pat-nonami-br-p1-daughters')).toBe('5/36');
+    expect(res.rows.some((r) => r.key.includes('p2'))).toBe(false);
+
+    expect(res.estateSummary?.effectiveWillToman).toBe('16000000000');
+    expect(res.estateSummary?.netToman).toBe('32000000000');
+    expect(res.warnings.some((w) => w.id === 'will-exceeds-third')).toBe(true);
+
+    const wifeRow = res.rows.find((r) => r.key === 'wife');
+    expect(wifeRow?.totalAmountToman).toBe('8000000000');
+    expect(
+      BigInt(wifeRow?.movableAmountToman ?? '0') + BigInt(wifeRow?.immovableAmountToman ?? '0'),
+    ).toBe(8000000000n);
+  });
+});

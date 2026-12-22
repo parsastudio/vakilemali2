@@ -42,8 +42,8 @@ function createDefaultState(): InheritanceInput {
       paternalGrandmothers: 0,
       maternalGrandfathers: 0,
       maternalGrandmothers: 0,
-      hasSiblings: true,
-      fullBrothers: 1,
+      hasSiblings: false,
+      fullBrothers: 0,
       fullSisters: 0,
       paternalBrothers: 0,
       paternalSisters: 0,
@@ -53,8 +53,8 @@ function createDefaultState(): InheritanceInput {
       siblingChildBranches: [],
     },
     class3: {
-      hasPaternalUncles: true,
-      paternalFullMales: 1,
+      hasPaternalUncles: false,
+      paternalFullMales: 0,
       paternalFullFemales: 0,
       paternalAbiMales: 0,
       paternalAbiFemales: 0,
@@ -140,6 +140,14 @@ const hasDirectSibsC2 = computed(
 
 const hasFullSibsC2 = computed(
   () => form.class2.fullBrothers + form.class2.fullSisters > 0,
+);
+
+const hasPatFullClass3 = computed(
+  () => form.class3.paternalFullMales + form.class3.paternalFullFemales > 0,
+);
+
+const hasMatFullClass3 = computed(
+  () => form.class3.maternalFullMales + form.class3.maternalFullFemales > 0,
 );
 
 const directClass3Count = computed(() => {
@@ -369,7 +377,7 @@ const result = computed(() => calculateInheritance(form));
 
       <fieldset class="space-y-4 rounded-2xl border border-border bg-surface-subtle/40 p-4">
         <legend class="px-1.5 text-xs font-bold text-primary">
-          ۲. انتخاب نزدیک‌ترین طبقه وراث نسبی
+          ۲. نزدیک‌ترین بازماندگان زنده متوفی چه کسانی هستند؟
         </legend>
 
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -596,31 +604,69 @@ const result = computed(() => calculateInheritance(form));
 
           <div
             v-if="form.class3.hasPaternalUncles"
-            class="space-y-2.5 rounded-xl border border-border bg-surface p-3"
+            class="space-y-3 rounded-xl border border-border bg-surface p-3"
           >
-            <p class="text-[11px] font-bold text-primary">اعمام و عمات (عمو و عمه — ۲/۳ در اجتماع با اخوال)</p>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <ToolsInheritanceStepper label="عموی ابوینی" :model-value="form.class3.paternalFullMales" @update:model-value="form.class3.paternalFullMales = $event" />
-              <ToolsInheritanceStepper label="عمه ابوینی" :model-value="form.class3.paternalFullFemales" @update:model-value="form.class3.paternalFullFemales = $event" />
-              <ToolsInheritanceStepper label="عموی ابی" :model-value="form.class3.paternalAbiMales" @update:model-value="form.class3.paternalAbiMales = $event" />
-              <ToolsInheritanceStepper label="عمه ابی" :model-value="form.class3.paternalAbiFemales" @update:model-value="form.class3.paternalAbiFemales = $event" />
-              <ToolsInheritanceStepper label="عموی امی (بالسویه)" :model-value="form.class3.paternalAmiMales" @update:model-value="form.class3.paternalAmiMales = $event" />
-              <ToolsInheritanceStepper label="عمه امی (بالسویه)" :model-value="form.class3.paternalAmiFemales" @update:model-value="form.class3.paternalAmiFemales = $event" />
+            <p class="text-[11px] font-bold text-accent-text">اعمام و عمات (تیره پدری — ۲/۳ در اجتماع با اخوال)</p>
+
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold text-primary">عمو و عمه ابوینی (پدر و مادری)</p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ToolsInheritanceStepper label="عموی ابوینی" :model-value="form.class3.paternalFullMales" @update:model-value="form.class3.paternalFullMales = $event" />
+                <ToolsInheritanceStepper label="عمه ابوینی" :model-value="form.class3.paternalFullFemales" @update:model-value="form.class3.paternalFullFemales = $event" />
+              </div>
+            </div>
+
+            <div class="space-y-2 border-t border-border/70 pt-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-bold text-primary">عمو و عمه ابی (فقط پدری)</p>
+                <span v-if="hasPatFullClass3" class="text-[10px] font-bold text-warning">محروم در حضور ابوینی (م ۹۳۰)</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" :class="hasPatFullClass3 ? 'opacity-60' : ''">
+                <ToolsInheritanceStepper label="عموی ابی" :model-value="form.class3.paternalAbiMales" @update:model-value="form.class3.paternalAbiMales = $event" />
+                <ToolsInheritanceStepper label="عمه ابی" :model-value="form.class3.paternalAbiFemales" @update:model-value="form.class3.paternalAbiFemales = $event" />
+              </div>
+            </div>
+
+            <div class="space-y-2 border-t border-border/70 pt-2.5">
+              <p class="text-[11px] font-bold text-primary">عمو و عمه امی (فقط مادری — بالسویه)</p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ToolsInheritanceStepper label="عموی امی" :model-value="form.class3.paternalAmiMales" @update:model-value="form.class3.paternalAmiMales = $event" />
+                <ToolsInheritanceStepper label="عمه امی" :model-value="form.class3.paternalAmiFemales" @update:model-value="form.class3.paternalAmiFemales = $event" />
+              </div>
             </div>
           </div>
 
           <div
             v-if="form.class3.hasMaternalUncles"
-            class="space-y-2.5 rounded-xl border border-border bg-surface p-3"
+            class="space-y-3 rounded-xl border border-border bg-surface p-3"
           >
-            <p class="text-[11px] font-bold text-primary">اخوال و خالات (دایی و خاله — مطلقاً بالسویه)</p>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <ToolsInheritanceStepper label="دایی ابوینی" :model-value="form.class3.maternalFullMales" @update:model-value="form.class3.maternalFullMales = $event" />
-              <ToolsInheritanceStepper label="خاله ابوینی" :model-value="form.class3.maternalFullFemales" @update:model-value="form.class3.maternalFullFemales = $event" />
-              <ToolsInheritanceStepper label="دایی ابی" :model-value="form.class3.maternalAbiMales" @update:model-value="form.class3.maternalAbiMales = $event" />
-              <ToolsInheritanceStepper label="خاله ابی" :model-value="form.class3.maternalAbiFemales" @update:model-value="form.class3.maternalAbiFemales = $event" />
-              <ToolsInheritanceStepper label="دایی امی" :model-value="form.class3.maternalAmiMales" @update:model-value="form.class3.maternalAmiMales = $event" />
-              <ToolsInheritanceStepper label="خاله امی" :model-value="form.class3.maternalAmiFemales" @update:model-value="form.class3.maternalAmiFemales = $event" />
+            <p class="text-[11px] font-bold text-accent-text">اخوال و خالات (تیره مادری — مطلقاً بالسویه)</p>
+
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold text-primary">دایی و خاله ابوینی (پدر و مادری)</p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ToolsInheritanceStepper label="دایی ابوینی" :model-value="form.class3.maternalFullMales" @update:model-value="form.class3.maternalFullMales = $event" />
+                <ToolsInheritanceStepper label="خاله ابوینی" :model-value="form.class3.maternalFullFemales" @update:model-value="form.class3.maternalFullFemales = $event" />
+              </div>
+            </div>
+
+            <div class="space-y-2 border-t border-border/70 pt-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-bold text-primary">دایی و خاله ابی (فقط پدری)</p>
+                <span v-if="hasMatFullClass3" class="text-[10px] font-bold text-warning">محروم در حضور ابوینی (م ۹۳۰)</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" :class="hasMatFullClass3 ? 'opacity-60' : ''">
+                <ToolsInheritanceStepper label="دایی ابی" :model-value="form.class3.maternalAbiMales" @update:model-value="form.class3.maternalAbiMales = $event" />
+                <ToolsInheritanceStepper label="خاله ابی" :model-value="form.class3.maternalAbiFemales" @update:model-value="form.class3.maternalAbiFemales = $event" />
+              </div>
+            </div>
+
+            <div class="space-y-2 border-t border-border/70 pt-2.5">
+              <p class="text-[11px] font-bold text-primary">دایی و خاله امی (فقط مادری — بالسویه)</p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ToolsInheritanceStepper label="دایی امی" :model-value="form.class3.maternalAmiMales" @update:model-value="form.class3.maternalAmiMales = $event" />
+                <ToolsInheritanceStepper label="خاله امی" :model-value="form.class3.maternalAmiFemales" @update:model-value="form.class3.maternalAmiFemales = $event" />
+              </div>
             </div>
           </div>
 
