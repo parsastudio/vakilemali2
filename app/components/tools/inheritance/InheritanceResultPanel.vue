@@ -66,25 +66,54 @@ function handlePrint(): void {
   });
 }
 
-function formatCompactTomanFa(raw: string): string {
-  const digits = raw.replace(/[^\d]/g, '');
-  if (!digits) return '۰';
-  const amount = BigInt(digits);
-  if (amount >= 1_000_000_000n) {
-    const whole = amount / 1_000_000_000n;
-    const dec = (amount % 1_000_000_000n) / 100_000_000n;
-    return dec > 0n
-      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیارد ت`
-      : `${toPersianDigits(whole.toString())} میلیارد ت`;
+interface ReadableToman {
+  display: string;
+  exact: string;
+  isRounded: boolean;
+}
+
+function formatScaledTomanUnit(
+  amount: bigint,
+  unitDivisor: bigint,
+  decimals: number,
+  unitLabel: string,
+): ReadableToman {
+  const scale = 10n ** BigInt(decimals);
+  const scaledRounded = (amount * scale + unitDivisor / 2n) / unitDivisor;
+  const reconstructed = (scaledRounded * unitDivisor) / scale;
+  const isRounded = reconstructed !== amount;
+
+  const wholePart = scaledRounded / scale;
+  const fracPart = scaledRounded % scale;
+  const wholeFormatted = formatBigIntGroupedFa(wholePart);
+  const fracTrimmed =
+    fracPart > 0n ? fracPart.toString().padStart(decimals, '0').replace(/0+$/, '') : '';
+  const numberText = fracTrimmed
+    ? `${wholeFormatted}٫${toPersianDigits(fracTrimmed)}`
+    : wholeFormatted;
+
+  return {
+    display: `${numberText} ${unitLabel}`,
+    exact: `${formatBigIntGroupedFa(amount)} تومان`,
+    isRounded,
+  };
+}
+
+function formatReadableTomanFa(raw: bigint | string): ReadableToman {
+  const digits = (typeof raw === 'bigint' ? raw.toString() : raw).replace(/[^\d]/g, '');
+  const amount = digits ? BigInt(digits) : 0n;
+  if (amount >= 999_950_000n) {
+    return formatScaledTomanUnit(amount, 1_000_000_000n, 2, 'میلیارد تومان');
   }
   if (amount >= 1_000_000n) {
-    const whole = amount / 1_000_000n;
-    const dec = (amount % 1_000_000n) / 100_000n;
-    return dec > 0n
-      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیون ت`
-      : `${toPersianDigits(whole.toString())} میلیون ت`;
+    return formatScaledTomanUnit(amount, 1_000_000n, 1, 'میلیون تومان');
   }
-  return `${formatBigIntGroupedFa(amount)} ت`;
+  const exact = `${formatBigIntGroupedFa(amount)} تومان`;
+  return { display: exact, exact, isRounded: false };
+}
+
+function formatPercentFa(value: number): string {
+  return `${toPersianDigits(String(value).replace('.', '٫'))}٪`;
 }
 
 function getRowHint(row: InheritanceResultRow): string | null {
@@ -97,25 +126,25 @@ function getRowHint(row: InheritanceResultRow): string | null {
   return null;
 }
 
-function getPrimaryAmountLabel(row: InheritanceResultRow): string {
+function getPrimaryAmount(row: InheritanceResultRow): ReadableToman {
   if (row.count > 1 && row.perPersonAmountToman) {
-    return `${formatBigIntGroupedFa(row.perPersonAmountToman)} تومان`;
+    return formatReadableTomanFa(row.perPersonAmountToman);
   }
-  return `${formatBigIntGroupedFa(row.totalAmountToman ?? '0')} تومان`;
+  return formatReadableTomanFa(row.totalAmountToman ?? '0');
 }
 
 function getSecondaryMetaLine(row: InheritanceResultRow): string {
   if (row.totalAmountToman) {
     if (row.count > 1) {
-      return `سهم هر نفر (${formatSerializedFractionFa(row.perPersonShare)}) · جمع کل: ${formatBigIntGroupedFa(row.totalAmountToman)} تومان`;
+      return `سهم هر نفر (${formatSerializedFractionFa(row.perPersonShare)}) · جمع کل: ${formatReadableTomanFa(row.totalAmountToman).display}`;
     }
-    return `سهم قانونی: ${formatSerializedFractionFa(row.totalShare)} (${toPersianDigits(row.percent)}٪)`;
+    return `سهم قانونی: ${formatSerializedFractionFa(row.totalShare)} (${formatPercentFa(row.percent)})`;
   }
 
   if (row.count > 1) {
-    return `${toPersianDigits(row.perPersonPercent)}٪ هر نفر · جمع ${toPersianDigits(row.count)} نفر: ${formatSerializedFractionFa(row.totalShare)}`;
+    return `${formatPercentFa(row.perPersonPercent)} هر نفر · جمع ${toPersianDigits(row.count)} نفر: ${formatSerializedFractionFa(row.totalShare)}`;
   }
-  return `${toPersianDigits(row.percent)}٪ از کل اموال`;
+  return `${formatPercentFa(row.percent)} از کل اموال`;
 }
 
 const GROUP_COLOR_VAR: Record<InheritanceHeirGroup, string> = {
@@ -151,7 +180,7 @@ const chartSlices = computed<InheritanceChartSlice[]>(() =>
     label: row.label,
     value: row.percent,
     shareLabel: formatSerializedFractionFa(row.totalShare),
-    amountLabel: row.totalAmountToman ? `${formatBigIntGroupedFa(row.totalAmountToman)} تومان` : null,
+    amountLabel: row.totalAmountToman ? formatReadableTomanFa(row.totalAmountToman).display : null,
     group: row.group,
     opacity,
   })),
@@ -169,10 +198,16 @@ const chartCenterTitle = computed(() =>
 
 const chartCenterValue = computed(() => {
   if (props.result.estateSummary) {
-    return formatCompactTomanFa(props.result.estateSummary.netToman);
+    return formatReadableTomanFa(props.result.estateSummary.netToman).display.replace(' تومان', ' ت');
   }
   return `${toPersianDigits(totalHeirsCount.value)} نفر`;
 });
+
+const netEstateReadable = computed(() =>
+  props.result.estateSummary
+    ? formatReadableTomanFa(props.result.estateSummary.netToman)
+    : null,
+);
 
 const hasDeductions = computed(() => {
   const s = props.result.estateSummary;
@@ -251,23 +286,31 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
     </div>
 
     <div
-      v-if="result.estateSummary"
+      v-if="result.estateSummary && netEstateReadable"
       class="print-avoid-break rounded-xl bg-surface-subtle/60 px-4 py-3.5 text-xs tabular-nums sm:px-5"
     >
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <span class="font-medium text-muted-foreground">مبلغ قابل تقسیم بین وراث</span>
-        <strong class="text-base font-extrabold text-primary sm:text-lg">
-          {{ formatBigIntGroupedFa(result.estateSummary.netToman) }} تومان
-        </strong>
+        <div class="text-left">
+          <strong class="block text-base font-extrabold text-primary sm:text-lg">
+            {{ netEstateReadable.display }}
+          </strong>
+          <span
+            v-if="netEstateReadable.isRounded"
+            class="block text-[10px] font-medium text-muted-foreground"
+          >
+            دقیق: {{ netEstateReadable.exact }}
+          </span>
+        </div>
       </div>
 
       <p v-if="hasDeductions" class="mt-1.5 text-[11px] leading-5 text-muted-foreground">
-        از {{ formatBigIntGroupedFa(result.estateSummary.grossToman) }} تومان کل اموال
+        از {{ formatReadableTomanFa(result.estateSummary.grossToman).display }} کل اموال
         <template v-if="BigInt(result.estateSummary.debtsToman) > 0n">
-          ، پس از کسر {{ formatBigIntGroupedFa(result.estateSummary.debtsToman) }} تومان بدهی و مهریه
+          ، پس از کسر {{ formatReadableTomanFa(result.estateSummary.debtsToman).display }} بدهی و مهریه
         </template>
         <template v-if="BigInt(result.estateSummary.effectiveWillToman) > 0n">
-          و {{ formatBigIntGroupedFa(result.estateSummary.effectiveWillToman) }} تومان وصیت
+          و {{ formatReadableTomanFa(result.estateSummary.effectiveWillToman).display }} وصیت
         </template>
       </p>
     </div>
@@ -317,25 +360,31 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
               </div>
 
               <div class="shrink-0 text-left tabular-nums">
-                <p
-                  v-if="row.totalAmountToman"
-                  class="text-sm font-extrabold text-primary sm:text-base"
-                >
-                  {{ getPrimaryAmountLabel(row) }}
-                </p>
-                <p
-                  v-else
-                  dir="ltr"
-                  class="text-lg font-extrabold leading-none text-primary sm:text-xl"
-                >
-                  {{ formatSerializedFractionFa(row.count > 1 ? row.perPersonShare : row.totalShare) }}
-                </p>
-                <p v-if="!row.totalAmountToman && row.count > 1" class="mt-1 text-[11px] font-medium text-muted-foreground">
-                  سهم هر نفر
-                </p>
-                <p v-else-if="row.totalAmountToman && row.count > 1" class="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                  سهم هر نفر
-                </p>
+                <template v-if="row.totalAmountToman">
+                  <p class="text-base font-extrabold leading-tight text-primary sm:text-lg">
+                    {{ getPrimaryAmount(row).display }}
+                  </p>
+                  <p
+                    v-if="getPrimaryAmount(row).isRounded"
+                    class="mt-0.5 text-[10px] font-medium text-muted-foreground"
+                  >
+                    دقیق: {{ getPrimaryAmount(row).exact }}
+                  </p>
+                  <p v-if="row.count > 1" class="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                    سهم هر نفر
+                  </p>
+                </template>
+                <template v-else>
+                  <p
+                    dir="ltr"
+                    class="text-lg font-extrabold leading-none text-primary sm:text-xl"
+                  >
+                    {{ formatSerializedFractionFa(row.count > 1 ? row.perPersonShare : row.totalShare) }}
+                  </p>
+                  <p v-if="row.count > 1" class="mt-1 text-[11px] font-medium text-muted-foreground">
+                    سهم هر نفر
+                  </p>
+                </template>
               </div>
             </div>
 
@@ -343,9 +392,9 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
               v-if="row.movableAmountToman && row.immovableAmountToman"
               class="mt-2.5 mr-6 border-r-2 border-r-accent bg-accent/5 px-3 py-2 text-[11px] leading-6 text-foreground/90 tabular-nums"
             >
-              <strong>{{ formatBigIntGroupedFa(row.movableAmountToman) }} تومان</strong> از اصل پول و وسایل (منقول)
+              <strong>{{ formatReadableTomanFa(row.movableAmountToman).display }}</strong> از اصل پول و وسایل (منقول)
               +
-              <strong>{{ formatBigIntGroupedFa(row.immovableAmountToman) }} تومان</strong> از قیمت ملک و زمین (غیرمنقول)
+              <strong>{{ formatReadableTomanFa(row.immovableAmountToman).display }}</strong> از قیمت ملک و زمین (غیرمنقول)
             </div>
 
             <div class="mr-6 mt-2">
