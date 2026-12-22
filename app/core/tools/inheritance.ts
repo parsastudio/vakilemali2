@@ -1197,12 +1197,18 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
 
   if (estateSummary !== null && netTotal > 0n) {
     const roundedSum = rows.reduce((sum, r) => sum + BigInt(r.totalAmountToman ?? '0'), 0n);
-    if (roundedSum !== netTotal) {
+    const hasPerPersonRoundingDrift = rows.some(
+      (r) =>
+        r.count > 1 &&
+        BigInt(r.perPersonAmountToman ?? '0') * BigInt(r.count) !==
+          BigInt(r.totalAmountToman ?? '0'),
+    );
+    if (roundedSum !== netTotal || hasPerPersonRoundingDrift) {
       warnings.push({
         id: 'estate-rounding-note',
         tone: 'info',
         message:
-          'به‌دلیل گرد کردن مبالغ به تومان نزدیک‌تر، ممکن است جمع عددی ردیف‌ها با ترکه خالص چند تومان اختلاف نمایشی داشته باشد.',
+          'به‌دلیل گرد کردن مبالغ به تومان نزدیک‌تر، ممکن است جمع عددی ردیف‌ها یا ضرب سهم هر نفر در تعداد چند تومان اختلاف نمایشی داشته باشد.',
       });
     }
   }

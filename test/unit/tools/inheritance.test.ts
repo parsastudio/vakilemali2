@@ -136,7 +136,7 @@ describe('core/tools/inheritance — Iranian Civil Code', () => {
     expect(findShare(surplusMotherBlocked, 'wife')).toBe('1/8');
     expect(findShare(surplusMotherBlocked, 'mother')).toBe('1/6');
     expect(findShare(surplusMotherBlocked, 'father')).toBe('17/96');
-    expect(findShare(surplusMotherBlocked, 'daughters')).toBe('51/96');
+    expect(findShare(surplusMotherBlocked, 'daughters')).toBe('17/32');
   });
 
   it('calculates Class 1 grandchildren by branch representation (Article 911)', () => {
@@ -346,7 +346,7 @@ describe('20 hard & exceptional cases (Iranian Civil Code)', () => {
     expect(findShare(res, 'daughters')).toBe('3/4');
   });
 
-  it('04. Art 892 & 909: blocked mother excluded from surplus with 2 daughters', () => {
+  it('04. Art 892(b)(2) & 909: motherBlocked flag is ignored when father is deceased', () => {
     const res = calculateInheritance(
       InheritanceInputSchema.parse({
         deceasedGender: 'male',
@@ -356,11 +356,11 @@ describe('20 hard & exceptional cases (Iranian Civil Code)', () => {
       }),
     );
     expectTotalOne(res);
-    expect(findShare(res, 'mother')).toBe('1/6');
-    expect(findShare(res, 'daughters')).toBe('5/6');
+    expect(findShare(res, 'mother')).toBe('1/5');
+    expect(findShare(res, 'daughters')).toBe('4/5');
     expect(res.rows.find((r) => r.key === 'daughters')?.perPersonShare).toEqual({
-      n: '5',
-      d: '12',
+      n: '2',
+      d: '5',
     });
   });
 
@@ -421,7 +421,7 @@ describe('20 hard & exceptional cases (Iranian Civil Code)', () => {
     expect(findShare(res, 'wife')).toBe('1/8');
     expect(findShare(res, 'mother')).toBe('1/6');
     expect(findShare(res, 'father')).toBe('17/96');
-    expect(findShare(res, 'daughters')).toBe('51/96');
+    expect(findShare(res, 'daughters')).toBe('17/32');
   });
 
   it('08. Art 906 & 942: 4 wives + father + blocked mother (no descendants)', () => {
@@ -1109,7 +1109,7 @@ describe('Boundary, citation, fallback & estate edge cases', () => {
     expect(zeroGross.estateSummary).toBeNull();
     expect(zeroGross.warnings.some((w) => w.id === 'estate-empty-value')).toBe(true);
 
-    const roundingResidual = calculateInheritance(
+    const perPersonRounding = calculateInheritance(
       InheritanceInputSchema.parse({
         deceasedGender: 'male',
         spouseCount: 0,
@@ -1118,7 +1118,18 @@ describe('Boundary, citation, fallback & estate edge cases', () => {
         estate: { enabled: true, movableToman: '100', immovableToman: '0' },
       }),
     );
-    expect(roundingResidual.warnings.some((w) => w.id === 'estate-rounding-note')).toBe(true);
+    expect(perPersonRounding.warnings.some((w) => w.id === 'estate-rounding-note')).toBe(true);
+
+    const rowSumRounding = calculateInheritance(
+      InheritanceInputSchema.parse({
+        deceasedGender: 'male',
+        spouseCount: 0,
+        activeClass: 'class1',
+        class1: { motherAlive: true, sons: 1, daughters: 1 },
+        estate: { enabled: true, movableToman: '100', immovableToman: '0' },
+      }),
+    );
+    expect(rowSumRounding.warnings.some((w) => w.id === 'estate-rounding-note')).toBe(true);
   });
 
   it('28. Empty state, fallback to spouse_only, special flags, and tailored callouts', () => {
