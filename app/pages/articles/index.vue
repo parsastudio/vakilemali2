@@ -96,8 +96,8 @@ if (import.meta.server && isInvalidOrOutOfRange.value) {
   const ssrEvent = useRequestEvent();
   if (ssrEvent) {
     ssrEvent.context.isrSkipSave = true;
-    setResponseHeader(ssrEvent, 'Cache-Control', 'no-store');
   }
+  useResponseHeader('Cache-Control').value = 'no-store';
 }
 
 usePageSeo({

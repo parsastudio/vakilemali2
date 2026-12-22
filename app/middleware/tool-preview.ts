@@ -15,9 +15,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const ssrEvent = useRequestEvent();
     if (ssrEvent) {
       ssrEvent.context.isrSkipSave = true;
-      setResponseHeader(ssrEvent, 'Cache-Control', 'private, no-cache, no-store, must-revalidate');
-      setResponseHeader(ssrEvent, 'X-Robots-Tag', 'noindex, nofollow');
     }
+    useResponseHeader('Cache-Control').value = 'private, no-cache, no-store, must-revalidate';
+    useResponseHeader('X-Robots-Tag').value = 'noindex, nofollow';
   }
 
   const { ensureSessionHydrated } = useAuth();
