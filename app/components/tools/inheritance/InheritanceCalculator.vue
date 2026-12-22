@@ -107,6 +107,14 @@ function createDefaultState(): InheritanceInput {
 }
 
 const form = reactive<InheritanceInput>(createDefaultState());
+const rawMoney = reactive({
+  total: '',
+  movable: '',
+  immovable: '',
+  debts: '',
+  will: '',
+});
+const splitMovableImmovable = ref(false);
 const step = ref<WizardStep>('deceased');
 const rootRef = ref<HTMLElement | null>(null);
 const showSpecialFlags = ref(false);
@@ -126,6 +134,12 @@ function goToStep(next: WizardStep): void {
 
 function resetAll(): void {
   Object.assign(form, createDefaultState());
+  rawMoney.total = '';
+  rawMoney.movable = '';
+  rawMoney.immovable = '';
+  rawMoney.debts = '';
+  rawMoney.will = '';
+  splitMovableImmovable.value = false;
   showSpecialFlags.value = false;
   goToStep('deceased');
 }
@@ -307,31 +321,116 @@ watch(showArticle936Toggle, (visible) => {
   }
 });
 
+type RawMoneyField = keyof typeof rawMoney;
+const FULL_TOMAN_THRESHOLD = 1_000_000n;
+
 function formatAmountInput(raw: string): string {
   const digits = toEnglishDigits(raw).replace(/[^\d]/g, '').slice(0, 15);
   return digits ? toPersianDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬')) : '';
 }
 
-function parseAmountBigInt(raw: string): bigint {
-  const digits = toEnglishDigits(raw).replace(/[^\d]/g, '');
-  if (!digits) return 0n;
-  try {
-    return BigInt(digits);
-  } catch {
-    return 0n;
+function resolveToToman(raw: string): {
+  tomanString: string;
+  amount: bigint;
+  interpretedAsFullToman: boolean;
+  canConvertToMillion: boolean;
+} {
+  const digits = toEnglishDigits(raw).replace(/[^\d]/g, '').slice(0, 15);
+  if (!digits) {
+    return {
+      tomanString: '',
+      amount: 0n,
+      interpretedAsFullToman: false,
+      canConvertToMillion: false,
+    };
+  }
+  const num = BigInt(digits);
+  if (num <= 0n) {
+    return {
+      tomanString: '',
+      amount: 0n,
+      interpretedAsFullToman: false,
+      canConvertToMillion: false,
+    };
+  }
+  const interpretedAsFullToman = num >= FULL_TOMAN_THRESHOLD;
+  const amount = interpretedAsFullToman ? num : num * 1_000_000n;
+  return {
+    tomanString: amount.toString(),
+    amount,
+    interpretedAsFullToman,
+    canConvertToMillion: interpretedAsFullToman && num % 1_000_000n === 0n,
+  };
+}
+
+function formatTomanWordsFa(amount: bigint): string {
+  if (amount <= 0n) return '';
+  if (amount >= 1_000_000_000n) {
+    const whole = amount / 1_000_000_000n;
+    const dec = (amount % 1_000_000_000n) / 100_000_000n;
+    return dec > 0n
+      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیارد تومان`
+      : `${toPersianDigits(whole.toString())} میلیارد تومان`;
+  }
+  if (amount >= 1_000_000n) {
+    const whole = amount / 1_000_000n;
+    const dec = (amount % 1_000_000n) / 100_000n;
+    return dec > 0n
+      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیون تومان`
+      : `${toPersianDigits(whole.toString())} میلیون تومان`;
+  }
+  return `${toPersianDigits(amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬'))} تومان`;
+}
+
+function updateMoneyField(field: RawMoneyField, raw: string): void {
+  rawMoney[field] = toEnglishDigits(raw).replace(/[^\d]/g, '').slice(0, 15);
+}
+
+function convertFieldToMillion(field: RawMoneyField): void {
+  const resolved = resolveToToman(rawMoney[field]);
+  if (resolved.canConvertToMillion) {
+    rawMoney[field] = (resolved.amount / 1_000_000n).toString();
   }
 }
 
+const hasWifeSelected = computed(
+  () => form.deceasedGender === 'male' && form.spouseCount > 0,
+);
+
+const isSplitActive = computed(
+  () => splitMovableImmovable.value && hasWifeSelected.value,
+);
+
+function toggleSplitEstate(): void {
+  if (!splitMovableImmovable.value) {
+    if (!rawMoney.movable && rawMoney.total) {
+      rawMoney.movable = rawMoney.total;
+    }
+    splitMovableImmovable.value = true;
+  } else {
+    const sum = resolveToToman(rawMoney.movable).amount + resolveToToman(rawMoney.immovable).amount;
+    rawMoney.total = sum > 0n && sum % 1_000_000n === 0n ? (sum / 1_000_000n).toString() : sum > 0n ? sum.toString() : '';
+    splitMovableImmovable.value = false;
+  }
+}
+
+const resolvedMoney = computed(() => ({
+  total: resolveToToman(rawMoney.total),
+  movable: resolveToToman(rawMoney.movable),
+  immovable: resolveToToman(rawMoney.immovable),
+  debts: resolveToToman(rawMoney.debts),
+  will: resolveToToman(rawMoney.will),
+}));
+
 const isWillOverThird = computed(() => {
   if (!form.estate.enabled) return false;
-  const gross =
-    parseAmountBigInt(form.estate.movableToman) +
-    parseAmountBigInt(form.estate.immovableToman);
+  const gross = isSplitActive.value
+    ? resolvedMoney.value.movable.amount + resolvedMoney.value.immovable.amount
+    : resolvedMoney.value.total.amount;
   if (gross <= 0n) return false;
-  const debts = parseAmountBigInt(form.estate.debtsToman);
-  const afterDebts = gross > debts ? gross - debts : 0n;
-  const will = parseAmountBigInt(form.estate.willToman);
-  return will > afterDebts / 3n;
+  const afterDebts =
+    gross > resolvedMoney.value.debts.amount ? gross - resolvedMoney.value.debts.amount : 0n;
+  return resolvedMoney.value.will.amount > afterDebts / 3n;
 });
 
 watch(isWillOverThird, (overThird) => {
@@ -339,13 +438,6 @@ watch(isWillOverThird, (overThird) => {
     form.estate.willApprovedByHeirs = false;
   }
 });
-
-function updateEstateField(
-  field: 'movableToman' | 'immovableToman' | 'debtsToman' | 'willToman',
-  raw: string,
-): void {
-  form.estate[field] = toEnglishDigits(raw).replace(/[^\d]/g, '').slice(0, 15);
-}
 
 function addGrandchildBranch(): void {
   const branch: GrandchildBranch = {
@@ -453,7 +545,21 @@ const class3BranchViews = computed(() =>
   })),
 );
 
-const result = computed(() => calculateInheritance(form));
+const effectiveInput = computed<InheritanceInput>(() => ({
+  ...form,
+  estate: {
+    enabled: form.estate.enabled,
+    movableToman: isSplitActive.value
+      ? resolvedMoney.value.movable.tomanString
+      : resolvedMoney.value.total.tomanString,
+    immovableToman: isSplitActive.value ? resolvedMoney.value.immovable.tomanString : '0',
+    debtsToman: resolvedMoney.value.debts.tomanString,
+    willToman: resolvedMoney.value.will.tomanString,
+    willApprovedByHeirs: form.estate.willApprovedByHeirs,
+  },
+}));
+
+const result = computed(() => calculateInheritance(effectiveInput.value));
 const canProceedFromHeirs = computed(() => result.value.status === 'ok');
 
 const summaryLine = computed(() => {
@@ -1161,70 +1267,232 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             </button>
           </div>
 
-          <div v-if="form.estate.enabled" class="space-y-4 pt-3">
-            <p
-              v-if="form.deceasedGender === 'male' && form.spouseCount > 0"
-              class="text-xs leading-6 text-muted-foreground"
-            >
-              چرا این دو جدا پرسیده می‌شوند؟ چون در قانون، همسر زن (زوجه) سهم خود را از اصل پول و وسایل (منقول) و از قیمت ملک و زمین (غیرمنقول) می‌برد.
+          <div v-if="form.estate.enabled" class="space-y-5 pt-3">
+            <p class="text-xs text-muted-foreground">
+              مبلغ‌ها را به <strong class="text-primary">میلیون تومان</strong> وارد کنید (مثلاً برای ۲٫۵ میلیارد تومان بنویسید <span dir="ltr" class="font-bold text-foreground">2500</span>).
             </p>
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label class="space-y-1">
-                <span class="block text-xs font-bold text-foreground">اموال منقول (قابل جابه‌جایی)</span>
-                <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل خانه</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  dir="ltr"
-                  :value="formatAmountInput(form.estate.movableToman)"
-                  placeholder="مبلغ به تومان"
-                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                  @input="updateEstateField('movableToman', ($event.target as HTMLInputElement).value)"
-                >
+            <div v-if="!isSplitActive" class="space-y-1">
+              <label class="block space-y-1">
+                <span class="block text-xs font-bold text-foreground">ارزش کل اموال متوفی</span>
+                <span class="block text-[11px] text-muted-foreground">جمع تقریبی پول نقد، خودرو، طلا، خانه و زمین</span>
+                <div class="relative mt-1">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    dir="ltr"
+                    :value="formatAmountInput(rawMoney.total)"
+                    placeholder="مثلاً 2500"
+                    class="h-12 w-full rounded-xl border border-input-border bg-input-bg pr-28 pl-3.5 text-left text-base font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                    @input="updateMoneyField('total', ($event.target as HTMLInputElement).value)"
+                  >
+                  <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                    میلیون تومان
+                  </span>
+                </div>
               </label>
 
-              <label class="space-y-1">
-                <span class="block text-xs font-bold text-foreground">اموال غیرمنقول (ملک و زمین)</span>
-                <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  dir="ltr"
-                  :value="formatAmountInput(form.estate.immovableToman)"
-                  placeholder="مبلغ به تومان"
-                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                  @input="updateEstateField('immovableToman', ($event.target as HTMLInputElement).value)"
-                >
-              </label>
+              <p
+                v-if="resolvedMoney.total.amount > 0n"
+                class="text-[11px] leading-5"
+                :class="resolvedMoney.total.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
+              >
+                <template v-if="resolvedMoney.total.interpretedAsFullToman">
+                  به نظر می‌رسد به تومان وارد کرده‌اید — معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong> حساب می‌شود.
+                  <button
+                    v-if="resolvedMoney.total.canConvertToMillion"
+                    type="button"
+                    class="mr-1 font-bold underline"
+                    @click="convertFieldToMillion('total')"
+                  >
+                    تبدیل به میلیون
+                  </button>
+                </template>
+                <template v-else>
+                  معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong>
+                </template>
+              </p>
+            </div>
 
-              <label class="space-y-1">
-                <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
-                <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه همسر و هزینه کفن‌ودفن</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  dir="ltr"
-                  :value="formatAmountInput(form.estate.debtsToman)"
-                  placeholder="مبلغ به تومان"
-                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                  @input="updateEstateField('debtsToman', ($event.target as HTMLInputElement).value)"
+            <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1">
+                <label class="block space-y-1">
+                  <span class="block text-xs font-bold text-foreground">اموال قابل جابه‌جایی (منقول)</span>
+                  <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل</span>
+                  <div class="relative mt-1">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      dir="ltr"
+                      :value="formatAmountInput(rawMoney.movable)"
+                      placeholder="مثلاً 500"
+                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                      @input="updateMoneyField('movable', ($event.target as HTMLInputElement).value)"
+                    >
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                      میلیون تومان
+                    </span>
+                  </div>
+                </label>
+                <p
+                  v-if="resolvedMoney.movable.amount > 0n"
+                  class="text-[11px] leading-5"
+                  :class="resolvedMoney.movable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
                 >
-              </label>
+                  <template v-if="resolvedMoney.movable.interpretedAsFullToman">
+                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
+                    <button
+                      v-if="resolvedMoney.movable.canConvertToMillion"
+                      type="button"
+                      class="mr-1 font-bold underline"
+                      @click="convertFieldToMillion('movable')"
+                    >
+                      تبدیل
+                    </button>
+                  </template>
+                  <template v-else>
+                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
+                  </template>
+                </p>
+              </div>
 
-              <label class="space-y-1">
-                <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
-                <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را برای کسی وصیت کرده است</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  dir="ltr"
-                  :value="formatAmountInput(form.estate.willToman)"
-                  placeholder="مبلغ به تومان"
-                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                  @input="updateEstateField('willToman', ($event.target as HTMLInputElement).value)"
+              <div class="space-y-1">
+                <label class="block space-y-1">
+                  <span class="block text-xs font-bold text-foreground">ملک و زمین (غیرمنقول)</span>
+                  <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
+                  <div class="relative mt-1">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      dir="ltr"
+                      :value="formatAmountInput(rawMoney.immovable)"
+                      placeholder="مثلاً 2000"
+                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                      @input="updateMoneyField('immovable', ($event.target as HTMLInputElement).value)"
+                    >
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                      میلیون تومان
+                    </span>
+                  </div>
+                </label>
+                <p
+                  v-if="resolvedMoney.immovable.amount > 0n"
+                  class="text-[11px] leading-5"
+                  :class="resolvedMoney.immovable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
                 >
-              </label>
+                  <template v-if="resolvedMoney.immovable.interpretedAsFullToman">
+                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
+                    <button
+                      v-if="resolvedMoney.immovable.canConvertToMillion"
+                      type="button"
+                      class="mr-1 font-bold underline"
+                      @click="convertFieldToMillion('immovable')"
+                    >
+                      تبدیل
+                    </button>
+                  </template>
+                  <template v-else>
+                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
+                  </template>
+                </p>
+              </div>
+            </div>
+
+            <button
+              v-if="hasWifeSelected"
+              type="button"
+              class="text-xs font-bold text-accent-text underline-offset-4 hover:underline"
+              @click="toggleSplitEstate"
+            >
+              {{
+                isSplitActive
+                  ? 'برگشت به وارد کردن یک عدد کلی'
+                  : 'تفکیک پول و وسایل از ملک و زمین برای سهم همسر زن (اختیاری)'
+              }}
+            </button>
+
+            <div class="grid grid-cols-1 gap-4 border-t border-border/70 pt-4 sm:grid-cols-2">
+              <div class="space-y-1">
+                <label class="block space-y-1">
+                  <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
+                  <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه و کفن‌ودفن</span>
+                  <div class="relative mt-1">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      dir="ltr"
+                      :value="formatAmountInput(rawMoney.debts)"
+                      placeholder="مثلاً 200"
+                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                      @input="updateMoneyField('debts', ($event.target as HTMLInputElement).value)"
+                    >
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                      میلیون تومان
+                    </span>
+                  </div>
+                </label>
+                <p
+                  v-if="resolvedMoney.debts.amount > 0n"
+                  class="text-[11px] leading-5"
+                  :class="resolvedMoney.debts.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
+                >
+                  <template v-if="resolvedMoney.debts.interpretedAsFullToman">
+                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
+                    <button
+                      v-if="resolvedMoney.debts.canConvertToMillion"
+                      type="button"
+                      class="mr-1 font-bold underline"
+                      @click="convertFieldToMillion('debts')"
+                    >
+                      تبدیل
+                    </button>
+                  </template>
+                  <template v-else>
+                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
+                  </template>
+                </p>
+              </div>
+
+              <div class="space-y-1">
+                <label class="block space-y-1">
+                  <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
+                  <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را وصیت کرده است</span>
+                  <div class="relative mt-1">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      dir="ltr"
+                      :value="formatAmountInput(rawMoney.will)"
+                      placeholder="مثلاً 100"
+                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                      @input="updateMoneyField('will', ($event.target as HTMLInputElement).value)"
+                    >
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                      میلیون تومان
+                    </span>
+                  </div>
+                </label>
+                <p
+                  v-if="resolvedMoney.will.amount > 0n"
+                  class="text-[11px] leading-5"
+                  :class="resolvedMoney.will.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
+                >
+                  <template v-if="resolvedMoney.will.interpretedAsFullToman">
+                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
+                    <button
+                      v-if="resolvedMoney.will.canConvertToMillion"
+                      type="button"
+                      class="mr-1 font-bold underline"
+                      @click="convertFieldToMillion('will')"
+                    >
+                      تبدیل
+                    </button>
+                  </template>
+                  <template v-else>
+                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
+                  </template>
+                </p>
+              </div>
             </div>
 
             <label
