@@ -1030,7 +1030,7 @@ export function calculateInheritance(input: InheritanceInput): InheritanceResult
     });
   }
 
-  let rawAllocations: RawAllocation[] = [];
+  let rawAllocations: RawAllocation[];
   if (input.activeClass === 'class1') {
     rawAllocations = computeClass1(input, warnings);
   } else if (input.activeClass === 'class2') {

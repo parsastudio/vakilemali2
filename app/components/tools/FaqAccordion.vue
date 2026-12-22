@@ -61,8 +61,8 @@ function toggle(idx: number): void {
         </h3>
 
         <div
-          :id="`tool-faq-panel-${idx}`"
           v-show="openIndex === idx"
+          :id="`tool-faq-panel-${idx}`"
           role="region"
           :aria-labelledby="`tool-faq-trigger-${idx}`"
           class="border-t border-border/60 bg-surface-subtle/45 px-5 py-4 text-sm leading-7 text-muted-foreground"
