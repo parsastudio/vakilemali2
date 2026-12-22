@@ -6,6 +6,7 @@ const props = withDefaults(
   defineProps<{
     idPrefix?: string;
     defaultSubject?: ContactSubject;
+    initialMessage?: string;
     isSubmitting: boolean;
     isSuccess: boolean;
     successMessage: string;
@@ -15,6 +16,7 @@ const props = withDefaults(
   {
     idPrefix: 'inquiry',
     defaultSubject: 'other',
+    initialMessage: '',
     variant: 'page',
   },
 );
@@ -28,7 +30,7 @@ const emit = defineEmits<{
 
 const name = ref('');
 const phone = ref('');
-const message = ref('');
+const message = ref(props.initialMessage);
 const customSubject = ref<ContactSubject | null>(null);
 const hasEmittedFormStart = ref(false);
 

@@ -4,20 +4,26 @@ import type { CtaChannel, CtaIntentAction, CtaPlacement } from '~/domain/analyti
 import type { ContactSubject } from '~/domain/contact';
 import type { ResolvedCtaCopy } from '~/domain/cta';
 
-defineProps<{
-  isOpen: boolean;
-  ctaCopy: ResolvedCtaCopy;
-  defaultSubject: ContactSubject;
-  articleTitle: string;
-  phoneNumber: string;
-  eitaaId: string;
-  lawyerName: string;
-  placement: CtaPlacement;
-  isSubmitting: boolean;
-  isSuccess: boolean;
-  successMessage: string;
-  errorMessage: string | null;
-}>();
+withDefaults(
+  defineProps<{
+    isOpen: boolean;
+    ctaCopy: ResolvedCtaCopy;
+    defaultSubject: ContactSubject;
+    initialMessage?: string;
+    articleTitle: string;
+    phoneNumber: string;
+    eitaaId: string;
+    lawyerName: string;
+    placement: CtaPlacement;
+    isSubmitting: boolean;
+    isSuccess: boolean;
+    successMessage: string;
+    errorMessage: string | null;
+  }>(),
+  {
+    initialMessage: '',
+  },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -58,6 +64,7 @@ const emit = defineEmits<{
         id-prefix="triage"
         variant="modal"
         :default-subject="defaultSubject"
+        :initial-message="initialMessage"
         :is-submitting="isSubmitting"
         :is-success="isSuccess"
         :success-message="successMessage"

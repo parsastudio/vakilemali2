@@ -17,6 +17,8 @@ export type DualLineChartOption = ComposeOption<
 export function useChartThemeColors() {
   const themeColors = reactive({
     primary: '',
+    primaryLight: '',
+    secondary: '',
     accent: '',
     border: '',
     surface: '',
@@ -27,6 +29,8 @@ export function useChartThemeColors() {
   onMounted(() => {
     const styles = getComputedStyle(document.documentElement);
     themeColors.primary = styles.getPropertyValue('--primary').trim();
+    themeColors.primaryLight = styles.getPropertyValue('--primary-light').trim();
+    themeColors.secondary = styles.getPropertyValue('--secondary').trim();
     themeColors.accent = styles.getPropertyValue('--accent').trim();
     themeColors.border = styles.getPropertyValue('--border').trim();
     themeColors.surface = styles.getPropertyValue('--surface').trim();

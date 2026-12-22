@@ -73,8 +73,8 @@ useIntersectionObserver(
 </script>
 
 <template>
-  <div class="w-full bg-background pb-28 lg:pb-20">
-    <header class="border-b border-border bg-surface pt-8 pb-7 sm:pt-10 sm:pb-9">
+  <div class="w-full bg-background pb-28 lg:pb-20 print:bg-white print:pb-0">
+    <header class="border-b border-border bg-surface pt-8 pb-7 sm:pt-10 sm:pb-9 print:hidden">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div
           v-if="meta.status !== 'live'"
@@ -158,26 +158,26 @@ useIntersectionObserver(
       </div>
     </header>
 
-    <div class="mx-auto max-w-5xl px-4 pt-7 sm:px-6 sm:pt-9">
+    <div class="mx-auto max-w-5xl px-4 pt-7 sm:px-6 sm:pt-9 print:max-w-none print:p-0">
       <UiPageErrorBoundary>
         <section
           aria-label="محیط محاسبه ابزار"
-          class="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-7 md:p-8"
+          class="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-8 md:p-10 print:overflow-visible print:rounded-none print:border-0 print:bg-transparent print:p-0 print:shadow-none"
         >
           <span
             aria-hidden="true"
-            class="pointer-events-none absolute inset-x-10 top-0 h-0.5 bg-gradient-to-l from-transparent via-accent/60 to-transparent"
+            class="pointer-events-none absolute inset-x-10 top-0 h-0.5 bg-gradient-to-l from-transparent via-accent/60 to-transparent print:hidden"
           />
           <slot />
         </section>
       </UiPageErrorBoundary>
 
-      <div v-if="$slots.afterTool" class="mt-4">
+      <div v-if="$slots.afterTool" class="mt-4 print:hidden">
         <slot name="afterTool" />
       </div>
     </div>
 
-    <div class="mx-auto mt-12 max-w-4xl space-y-12 px-4 sm:mt-14 sm:space-y-14 sm:px-6">
+    <div class="mx-auto mt-12 max-w-4xl space-y-12 px-4 sm:mt-14 sm:space-y-14 sm:px-6 print:hidden">
       <ToolsFormulaSection v-if="formula" :section="formula">
         <slot name="formula" />
       </ToolsFormulaSection>
@@ -274,6 +274,7 @@ useIntersectionObserver(
 
     <CtaFloatingCta
       v-if="showFloatingCta"
+      class="print:hidden"
       :phone-number="phoneNumber"
       :eitaa-id="eitaaId"
       :lawyer-name="lawyerName"

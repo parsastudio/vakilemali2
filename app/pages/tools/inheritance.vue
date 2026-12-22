@@ -18,13 +18,15 @@ const toolPage = useToolPage({
 });
 
 const clipboard = useKeyedClipboard();
+const triageInitialMessage = ref('');
 
 function handleCopySummary(summaryText: string): void {
   clipboard.copyValue(summaryText, 'summary');
   toolPage.analytics.trackCtaIntent('contact_link_click', 'tool_page');
 }
 
-function handleOpenTriage(): void {
+function handleOpenTriage(summaryText = ''): void {
+  triageInitialMessage.value = summaryText;
   toolPage.openTriage();
 }
 
@@ -64,6 +66,10 @@ async function handleTriageSubmit(payload: {
     >
       <ToolsInheritanceCalculator
         :copied-summary="clipboard.isCopied('summary')"
+        :site-name="toolPage.config.public.siteName"
+        :lawyer-name="toolPage.config.public.lawyerName"
+        :lawyer-phone="toolPage.config.public.lawyerPhone"
+        :site-url="toolPage.config.public.siteUrl"
         @copy-summary="handleCopySummary"
         @open-triage="handleOpenTriage"
       />
@@ -96,6 +102,7 @@ async function handleTriageSubmit(payload: {
       :is-open="toolPage.isTriageOpen.value"
       :cta-copy="toolPage.ctaCopy.value"
       default-subject="other"
+      :initial-message="triageInitialMessage"
       :article-title="INHERITANCE_TOOL_META.title"
       :phone-number="toolPage.config.public.lawyerPhone"
       :eitaa-id="toolPage.config.public.eitaaId"

@@ -1,22 +1,41 @@
 <script setup lang="ts">
-import { ArrowDown, RotateCcw, SlidersHorizontal, Wallet } from 'lucide-vue-next';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+} from 'lucide-vue-next';
 import { toEnglishDigits, toPersianDigits } from '~/core/normalize';
 import { calculateInheritance } from '~/core/tools/inheritance';
 import type {
   Class3ChildBranch,
   GrandchildBranch,
-  InheritanceClass,
   InheritanceInput,
   SiblingChildBranch,
 } from '~/domain/tools/inheritance';
 
+type WizardStep = 'deceased' | 'heirs' | 'other_relatives' | 'estate' | 'report';
+
+withDefaults(
+  defineProps<{
+    copiedSummary: boolean;
+    siteName?: string;
+    lawyerName?: string;
+    lawyerPhone?: string;
+    siteUrl?: string;
+  }>(),
+  {
+    siteName: 'وکیل مالی',
+    lawyerName: 'مرضیه توانگر',
+    lawyerPhone: '09002450090',
+    siteUrl: 'https://vakilemali.com',
+  },
+);
+
 const emit = defineEmits<{
   openTriage: [summaryText: string];
   copySummary: [summaryText: string];
-}>();
-
-defineProps<{
-  copiedSummary: boolean;
 }>();
 
 let branchSeq = 1;
@@ -25,14 +44,14 @@ const nextBranchId = (prefix: string): string => `${prefix}-${branchSeq++}`;
 function createDefaultState(): InheritanceInput {
   return {
     deceasedGender: 'male',
-    spouseCount: 1,
+    spouseCount: 0,
     activeClass: 'class1',
     class1: {
-      fatherAlive: true,
-      motherAlive: true,
+      fatherAlive: false,
+      motherAlive: false,
       motherBlocked: false,
-      sons: 1,
-      daughters: 1,
+      sons: 0,
+      daughters: 0,
       useGrandchildren: false,
       grandchildBranches: [],
     },
@@ -88,14 +107,53 @@ function createDefaultState(): InheritanceInput {
 }
 
 const form = reactive<InheritanceInput>(createDefaultState());
+const step = ref<WizardStep>('deceased');
+const rootRef = ref<HTMLElement | null>(null);
 const showSpecialFlags = ref(false);
 
-const classOptions: ReadonlyArray<{ value: InheritanceClass; label: string; sub: string }> = [
-  { value: 'class1', label: 'طبقه اول', sub: 'پدر، مادر، اولاد یا نوه' },
-  { value: 'class2', label: 'طبقه دوم', sub: 'اجداد، خواهر و برادر' },
-  { value: 'class3', label: 'طبقه سوم', sub: 'عمو، عمه، دایی و خاله' },
-  { value: 'spouse_only', label: 'فقط همسر', sub: 'بدون هیچ وارث نسبی' },
-];
+function scrollToWizardTop(): void {
+  if (!import.meta.client || !rootRef.value) return;
+  const rect = rootRef.value.getBoundingClientRect();
+  if (rect.top < 0 || rect.top > 180) {
+    rootRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function goToStep(next: WizardStep): void {
+  step.value = next;
+  void nextTick(scrollToWizardTop);
+}
+
+function resetAll(): void {
+  Object.assign(form, createDefaultState());
+  showSpecialFlags.value = false;
+  goToStep('deceased');
+}
+
+function applyPreset(preset: 'male_family' | 'female_parents' | 'male_no_kids'): void {
+  Object.assign(form, createDefaultState());
+  showSpecialFlags.value = false;
+  if (preset === 'male_family') {
+    form.deceasedGender = 'male';
+    form.spouseCount = 1;
+    form.activeClass = 'class1';
+    form.class1.sons = 1;
+    form.class1.daughters = 1;
+  } else if (preset === 'female_parents') {
+    form.deceasedGender = 'female';
+    form.spouseCount = 1;
+    form.activeClass = 'class1';
+    form.class1.fatherAlive = true;
+    form.class1.motherAlive = true;
+  } else {
+    form.deceasedGender = 'male';
+    form.spouseCount = 1;
+    form.activeClass = 'class1';
+    form.class1.fatherAlive = true;
+    form.class1.motherAlive = true;
+  }
+  goToStep('report');
+}
 
 function setDeceasedGender(gender: 'male' | 'female'): void {
   form.deceasedGender = gender;
@@ -104,10 +162,72 @@ function setDeceasedGender(gender: 'male' | 'female'): void {
   }
 }
 
-function resetAll(): void {
-  Object.assign(form, createDefaultState());
-  showSpecialFlags.value = false;
+function setSpouseAlive(alive: boolean): void {
+  if (!alive) {
+    form.spouseCount = 0;
+  } else if (form.spouseCount === 0) {
+    form.spouseCount = 1;
+  }
 }
+
+function enterOtherRelatives(): void {
+  form.class1.fatherAlive = false;
+  form.class1.motherAlive = false;
+  form.class1.motherBlocked = false;
+  form.class1.sons = 0;
+  form.class1.daughters = 0;
+  form.class1.useGrandchildren = false;
+  form.class1.grandchildBranches = [];
+  if (form.activeClass === 'class1') {
+    form.activeClass = 'class2';
+  }
+  goToStep('other_relatives');
+}
+
+function returnToClass1(): void {
+  form.activeClass = 'class1';
+  goToStep('heirs');
+}
+
+const currentStepNumber = computed(() => {
+  if (step.value === 'deceased') return 1;
+  if (step.value === 'heirs' || step.value === 'other_relatives') return 2;
+  if (step.value === 'estate') return 3;
+  return 4;
+});
+
+const progressPercent = computed(() => {
+  if (step.value === 'deceased') return 25;
+  if (step.value === 'heirs' || step.value === 'other_relatives') return 55;
+  if (step.value === 'estate') return 82;
+  return 100;
+});
+
+const stepLabels = [
+  { key: 'deceased' as const, num: 1, label: 'متوفی و همسر' },
+  { key: 'heirs' as const, num: 2, label: 'وراث زنده' },
+  { key: 'estate' as const, num: 3, label: 'ارزش اموال' },
+  { key: 'report' as const, num: 4, label: 'گزارش نهایی' },
+];
+
+const hasDirectChildrenC1 = computed(
+  () => form.class1.sons > 0 || form.class1.daughters > 0,
+);
+
+const hasActiveGrandchildren = computed(
+  () =>
+    !hasDirectChildrenC1.value &&
+    form.class1.useGrandchildren &&
+    form.class1.grandchildBranches.some((b) => b.sons + b.daughters > 0),
+);
+
+const hasAnyClass1Heir = computed(
+  () =>
+    form.class1.fatherAlive ||
+    form.class1.motherAlive ||
+    hasDirectChildrenC1.value ||
+    hasActiveGrandchildren.value,
+);
 
 const showMotherBlockedToggle = computed(
   () =>
@@ -120,10 +240,6 @@ const showMotherBlockedToggle = computed(
       form.class1.useGrandchildren &&
       form.class1.grandchildBranches.some((b) => b.parentGender === 'son' && b.sons + b.daughters > 0)
     ),
-);
-
-const hasDirectChildrenC1 = computed(
-  () => form.class1.sons > 0 || form.class1.daughters > 0,
 );
 
 const hasDirectSibsC2 = computed(
@@ -289,7 +405,7 @@ const grandchildViews = computed(() =>
 const siblingBranchViews = computed(() =>
   form.class2.siblingChildBranches.map((b) => ({
     id: b.id,
-    primaryBadge: b.relation === 'full' ? 'ابوینی' : b.relation === 'paternal' ? 'ابی' : 'امی',
+    primaryBadge: b.relation === 'full' ? 'پدر و مادری' : b.relation === 'paternal' ? 'فقط پدری' : 'فقط مادری',
     parentGender: b.parentGender,
     relation: b.relation,
     sons: b.sons,
@@ -310,552 +426,846 @@ const class3BranchViews = computed(() =>
 );
 
 const result = computed(() => calculateInheritance(form));
+const canProceedFromHeirs = computed(() => result.value.status === 'ok');
+
+const summaryLine = computed(() => {
+  const parts: string[] = [];
+  parts.push(`متوفی: ${form.deceasedGender === 'male' ? 'مرد' : 'زن'}`);
+  if (form.spouseCount > 0) {
+    parts.push(
+      form.deceasedGender === 'female'
+        ? 'شوهر دائم زنده'
+        : `${toPersianDigits(form.spouseCount)} زوجه دائم`,
+    );
+  } else {
+    parts.push('بدون همسر دائم');
+  }
+
+  const effectiveClass = result.value.activeClass;
+  if (effectiveClass === 'class1') {
+    const c1Parts: string[] = [];
+    if (form.class1.fatherAlive) c1Parts.push('پدر');
+    if (form.class1.motherAlive) c1Parts.push('مادر');
+    if (form.class1.sons > 0) c1Parts.push(`${toPersianDigits(form.class1.sons)} پسر`);
+    if (form.class1.daughters > 0) c1Parts.push(`${toPersianDigits(form.class1.daughters)} دختر`);
+    if (hasActiveGrandchildren.value) c1Parts.push('نوه');
+    if (c1Parts.length > 0) parts.push(c1Parts.join('، '));
+  } else if (effectiveClass === 'class2') {
+    parts.push('وراث طبقه دوم (اجداد / خواهر و برادر)');
+  } else if (effectiveClass === 'class3') {
+    parts.push('وراث طبقه سوم (عمو، عمه، دایی و خاله)');
+  } else {
+    parts.push('انحصار به همسر دائم');
+  }
+
+  if (result.value.estateSummary) {
+    parts.push('با محاسبه تومانی');
+  }
+
+  return parts.join('  ·  ');
+});
+
+function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
+  if (target === 'heirs' && form.activeClass !== 'class1') {
+    goToStep('other_relatives');
+    return;
+  }
+  goToStep(target);
+}
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-    <div class="space-y-6 lg:col-span-7">
-      <div class="flex items-center justify-between gap-3">
-        <p class="text-xs font-bold text-muted-foreground">
-          اطلاعات را وارد کنید؛ نتیجه به‌صورت لحظه‌ای سمت مقابل به‌روز می‌شود.
-        </p>
-        <div class="flex items-center gap-2">
-          <a
-            href="#inheritance-result"
-            class="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-[11px] font-bold text-accent-text lg:hidden"
+  <div ref="rootRef" class="mx-auto max-w-3xl scroll-mt-24 print:max-w-none">
+    <nav
+      aria-label="مراحل محاسبه سهم‌الارث"
+      class="mb-8 print:hidden"
+    >
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span
+          v-for="item in stepLabels"
+          :key="item.key"
+          class="flex items-center gap-1.5 transition-colors"
+          :class="
+            currentStepNumber === item.num
+              ? 'font-bold text-primary'
+              : currentStepNumber > item.num
+                ? 'font-medium text-accent-text'
+                : 'text-muted-foreground'
+          "
+        >
+          <span
+            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums transition-colors"
+            :class="
+              currentStepNumber === item.num
+                ? 'bg-primary text-primary-foreground'
+                : currentStepNumber > item.num
+                  ? 'bg-accent/15 text-accent-text'
+                  : 'bg-surface-subtle text-muted-foreground'
+            "
           >
-            <span>مشاهده نتیجه</span>
-            <ArrowDown aria-hidden="true" class="h-3 w-3" />
-          </a>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-primary"
-            @click="resetAll"
-          >
-            <RotateCcw aria-hidden="true" class="h-3.5 w-3.5" />
-            <span>بازنشانی</span>
-          </button>
-        </div>
+            <Check v-if="currentStepNumber > item.num" aria-hidden="true" class="h-3.5 w-3.5" />
+            <template v-else>{{ toPersianDigits(item.num) }}</template>
+          </span>
+          <span class="hidden sm:inline">{{ item.label }}</span>
+        </span>
       </div>
 
-      <fieldset class="space-y-3 rounded-2xl border border-border bg-surface-subtle/40 p-4">
-        <legend class="px-1.5 text-xs font-bold text-primary">
-          ۱. جنسیت و همسر متوفی
-        </legend>
+      <div class="mt-3 h-1 w-full overflow-hidden rounded-full bg-surface-subtle">
+        <div
+          class="h-full rounded-full bg-accent transition-all duration-300"
+          :style="{ width: `${progressPercent}%` }"
+        />
+      </div>
+    </nav>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="space-y-1.5">
-            <span class="block text-[11px] font-bold text-muted-foreground">متوفی</span>
-            <UiSegmentedTabs
-              :model-value="form.deceasedGender"
-              variant="surface"
-              full-width
-              :options="[
-                { value: 'male', label: 'مرد' },
-                { value: 'female', label: 'زن' },
-              ]"
-              @update:model-value="setDeceasedGender"
-            />
+    <div v-if="step === 'deceased'" class="space-y-8">
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-accent-text">گام ۱ از ۳</p>
+        <h2 class="text-xl font-bold text-primary sm:text-2xl">
+          مشخصات متوفی و همسر دائم
+        </h2>
+        <p class="text-sm text-muted-foreground">
+          پاسخ‌ها را انتخاب کنید تا سهم قانونی هر وارث دقیق و مستند محاسبه شود.
+        </p>
+      </div>
+
+      <div class="space-y-7 divide-y divide-border">
+        <div class="space-y-3 pb-7">
+          <p class="text-sm font-bold text-foreground">جنسیت متوفی چه بوده است؟</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              :aria-pressed="form.deceasedGender === 'male'"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              :class="
+                form.deceasedGender === 'male'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="setDeceasedGender('male')"
+            >
+              مرد
+            </button>
+            <button
+              type="button"
+              :aria-pressed="form.deceasedGender === 'female'"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              :class="
+                form.deceasedGender === 'female'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="setDeceasedGender('female')"
+            >
+              زن
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <p class="text-sm font-bold text-foreground">
+            {{ form.deceasedGender === 'male' ? 'آیا متوفی همسر دائم (زوجه) زنده دارد؟' : 'آیا متوفی شوهر دائم زنده دارد؟' }}
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              :aria-pressed="form.spouseCount > 0"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                form.spouseCount > 0
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="setSpouseAlive(true)"
+            >
+              بله، زنده است
+            </button>
+            <button
+              type="button"
+              :aria-pressed="form.spouseCount === 0"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                form.spouseCount === 0
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="setSpouseAlive(false)"
+            >
+              ندارد / فوت شده
+            </button>
           </div>
 
-          <div class="space-y-1.5">
-            <span class="block text-[11px] font-bold text-muted-foreground">
-              {{ form.deceasedGender === 'male' ? 'همسر(ان) دائم زنده' : 'شوهر دائم زنده' }}
-            </span>
-
-            <UiSegmentedTabs
-              v-if="form.deceasedGender === 'female'"
-              :model-value="form.spouseCount > 0 ? 'yes' : 'no'"
-              variant="surface"
-              full-width
-              :options="[
-                { value: 'yes', label: 'زنده است' },
-                { value: 'no', label: 'ندارد / فوت‌شده' },
-              ]"
-              @update:model-value="form.spouseCount = $event === 'yes' ? 1 : 0"
-            />
-
+          <div
+            v-if="form.deceasedGender === 'male' && form.spouseCount > 0"
+            class="mt-3 border-t border-border/70 pt-3"
+          >
             <ToolsInheritanceStepper
-              v-else
-              label="تعداد زوجه دائم"
+              label="تعداد همسران دائم زنده"
+              hint="سهم قانونی همسران به صورت مساوی بین آن‌ها تقسیم می‌شود"
               :model-value="form.spouseCount"
+              :min="1"
               :max="4"
               unit-label="نفر"
               @update:model-value="form.spouseCount = $event"
             />
           </div>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset class="space-y-4 rounded-2xl border border-border bg-surface-subtle/40 p-4">
-        <legend class="px-1.5 text-xs font-bold text-primary">
-          ۲. نزدیک‌ترین بازماندگان زنده متوفی چه کسانی هستند؟
-        </legend>
-
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
+          <span>مثال سریع:</span>
           <button
-            v-for="opt in classOptions"
-            :key="opt.value"
             type="button"
-            :aria-pressed="form.activeClass === opt.value"
-            class="rounded-xl border px-3 py-2.5 text-right transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            :class="
-              form.activeClass === opt.value
-                ? 'border-primary bg-primary text-primary-foreground shadow-card'
-                : 'border-border bg-surface text-foreground hover:border-primary/40'
-            "
-            @click="form.activeClass = opt.value"
+            class="font-bold text-primary/80 underline-offset-4 hover:text-accent-text hover:underline"
+            @click="applyPreset('male_family')"
           >
-            <span class="block text-xs font-bold">{{ opt.label }}</span>
-            <span
-              class="mt-0.5 block truncate text-[10px]"
-              :class="
-                form.activeClass === opt.value
-                  ? 'text-primary-foreground/80'
-                  : 'text-muted-foreground'
-              "
-            >
-              {{ opt.sub }}
-            </span>
+            همسر + پسر و دختر
+          </button>
+          <span class="text-border">•</span>
+          <button
+            type="button"
+            class="font-bold text-primary/80 underline-offset-4 hover:text-accent-text hover:underline"
+            @click="applyPreset('female_parents')"
+          >
+            شوهر + پدر و مادر
           </button>
         </div>
 
-        <div v-if="form.activeClass === 'class1'" class="space-y-3 pt-1">
-          <div class="grid grid-cols-2 gap-2.5">
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-colors"
-              :class="
-                form.class1.fatherAlive
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
-            >
-              <span>پدر زنده است</span>
-              <input v-model="form.class1.fatherAlive" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
+        <button
+          type="button"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          @click="goToStep('heirs')"
+        >
+          <span>ادامه</span>
+          <ArrowLeft aria-hidden="true" class="h-4 w-4" />
+        </button>
+      </div>
+    </div>
 
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-colors"
-              :class="
-                form.class1.motherAlive
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
-            >
-              <span>مادر زنده است</span>
-              <input v-model="form.class1.motherAlive" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
-          </div>
+    <div v-else-if="step === 'heirs'" class="space-y-7">
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-accent-text">گام ۲ از ۳</p>
+        <h2 class="text-xl font-bold text-primary sm:text-2xl">
+          پدر، مادر و فرزندان زنده متوفی
+        </h2>
+        <p class="text-sm text-muted-foreground">
+          فقط افرادی را که در زمان فوت متوفی زنده بوده‌اند مشخص کنید.
+        </p>
+      </div>
 
-          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <ToolsInheritanceStepper
-              label="تعداد پسران زنده"
-              :model-value="form.class1.sons"
-              @update:model-value="form.class1.sons = $event"
-            />
-            <ToolsInheritanceStepper
-              label="تعداد دختران زنده"
-              :model-value="form.class1.daughters"
-              @update:model-value="form.class1.daughters = $event"
-            />
-          </div>
-
-          <label
-            v-if="showMotherBlockedToggle"
-            class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning-border/80 bg-warning-surface/65 p-3 text-xs"
+      <div class="divide-y divide-border border-y border-border">
+        <div class="grid grid-cols-1 gap-3 py-5 sm:grid-cols-2">
+          <button
+            type="button"
+            :aria-pressed="form.class1.fatherAlive"
+            class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            :class="
+              form.class1.fatherAlive
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-surface text-foreground hover:border-primary/40'
+            "
+            @click="form.class1.fatherAlive = !form.class1.fatherAlive"
           >
+            <span>پدر در قید حیات است</span>
+            <Check
+              aria-hidden="true"
+              class="h-4 w-4 transition-opacity"
+              :class="form.class1.fatherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
+            />
+          </button>
+
+          <button
+            type="button"
+            :aria-pressed="form.class1.motherAlive"
+            class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            :class="
+              form.class1.motherAlive
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-surface text-foreground hover:border-primary/40'
+            "
+            @click="form.class1.motherAlive = !form.class1.motherAlive"
+          >
+            <span>مادر در قید حیات است</span>
+            <Check
+              aria-hidden="true"
+              class="h-4 w-4 transition-opacity"
+              :class="form.class1.motherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
+            />
+          </button>
+        </div>
+
+        <div class="divide-y divide-border/70 py-1">
+          <ToolsInheritanceStepper
+            label="تعداد پسران زنده"
+            :model-value="form.class1.sons"
+            @update:model-value="form.class1.sons = $event"
+          />
+          <ToolsInheritanceStepper
+            label="تعداد دختران زنده"
+            :model-value="form.class1.daughters"
+            @update:model-value="form.class1.daughters = $event"
+          />
+        </div>
+
+        <div v-if="showMotherBlockedToggle" class="py-4">
+          <label class="flex cursor-pointer items-start gap-3 text-xs leading-6 text-foreground">
             <input
               v-model="form.class1.motherBlocked"
               type="checkbox"
-              class="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              class="mt-1 h-4 w-4 shrink-0 accent-primary"
             >
-            <span class="leading-6 text-foreground">
-              <strong>حاجب مادر دارد (ماده ۸۹۲):</strong> وجود حداقل ۲ برادر، یا ۱ برادر و ۲ خواهر، یا ۴ خواهر (ابوینی یا ابی) در کنار پدر زنده.
+            <span>
+              <strong>آیا متوفی حداقل ۲ برادر (یا ۱ برادر و ۲ خواهر، یا ۴ خواهر) پدرومادری یا پدری دارد؟</strong>
+              <span class="block text-[11px] text-muted-foreground">
+                با وجود این شرایط و زنده بودن پدر، سهم مادر از ۱/۳ به ۱/۶ کاهش می‌یابد (بند ب ماده ۸۹۲).
+              </span>
             </span>
           </label>
-
-          <div v-if="!hasDirectChildrenC1" class="space-y-2.5">
-            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-bold text-foreground">
-              <span>متوفی نوه (فرزندِ فرزند فوت‌شده) دارد؟</span>
-              <input v-model="form.class1.useGrandchildren" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
-
-            <ToolsInheritanceBranchEditor
-              v-if="form.class1.useGrandchildren"
-              title="شاخه‌های اولاد اولاد (نوه‌ها)"
-              description="برای هر فرزند فوت‌شده که نوه زنده دارد یک شاخه اضافه کنید (ماده ۹۱۱)."
-              add-label="افزودن شاخه"
-              :branches="grandchildViews"
-              @add="addGrandchildBranch"
-              @remove="form.class1.grandchildBranches = form.class1.grandchildBranches.filter((b) => b.id !== $event)"
-              @update="updateGrandchildBranch"
-            />
-          </div>
         </div>
 
-        <div v-else-if="form.activeClass === 'class2'" class="space-y-3 pt-1">
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold"
-              :class="
-                form.class2.hasGrandparents
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
+        <div v-if="!hasDirectChildrenC1" class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium text-foreground">
+            <span>آیا متوفی نوه (فرزندِ پسر یا دختر فوت‌شده) زنده دارد؟</span>
+            <input
+              v-model="form.class1.useGrandchildren"
+              type="checkbox"
+              class="h-4 w-4 shrink-0 accent-primary"
             >
-              <span>اجداد و جدات زنده دارد</span>
-              <input v-model="form.class2.hasGrandparents" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
+          </label>
 
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold"
-              :class="
-                form.class2.hasSiblings
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
-            >
-              <span>برادر یا خواهر زنده دارد</span>
-              <input v-model="form.class2.hasSiblings" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
+          <ToolsInheritanceBranchEditor
+            v-if="form.class1.useGrandchildren"
+            title="شاخه‌های نوه‌های متوفی"
+            description="برای هر فرزند فوت‌شده که نوه زنده دارد، یک شاخه اضافه کنید (ماده ۹۱۱ قانون مدنی)."
+            add-label="افزودن شاخه"
+            :branches="grandchildViews"
+            @add="addGrandchildBranch"
+            @remove="form.class1.grandchildBranches = form.class1.grandchildBranches.filter((b) => b.id !== $event)"
+            @update="updateGrandchildBranch"
+          />
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-surface-subtle/65 px-4 py-3 text-xs leading-6">
+        <button
+          type="button"
+          class="inline-flex flex-wrap items-center gap-1.5 font-bold text-primary transition-colors hover:text-accent-text"
+          @click="enterOtherRelatives"
+        >
+          <span>هیچ‌کدام از پدر، مادر، فرزندان یا نوه‌ها زنده نیستند — بررسی سایر اقوام (خواهر و برادر، اجداد، عمو و دایی)</span>
+          <ChevronLeft aria-hidden="true" class="h-4 w-4 shrink-0" />
+        </button>
+      </div>
+
+      <p
+        v-if="!hasAnyClass1Heir && form.spouseCount > 0"
+        class="text-xs leading-6 text-muted-foreground"
+      >
+        هیچ وارثی در این بخش انتخاب نشده؛ اگر ادامه دهید، سهم به عنوان انحصار به همسر دائم محاسبه می‌شود.
+      </p>
+      <p
+        v-else-if="!canProceedFromHeirs"
+        class="text-xs font-medium text-warning"
+      >
+        برای ادامه، حداقل یکی از وراث زنده را مشخص کنید یا از گزینه «بررسی سایر اقوام» استفاده نمایید.
+      </p>
+
+      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
+          @click="goToStep('deceased')"
+        >
+          <ArrowRight aria-hidden="true" class="h-4 w-4" />
+          <span>مرحله قبل</span>
+        </button>
+
+        <button
+          type="button"
+          :disabled="!canProceedFromHeirs"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+          @click="goToStep('estate')"
+        >
+          <span>ادامه</span>
+          <ArrowLeft aria-hidden="true" class="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+
+    <div v-else-if="step === 'other_relatives'" class="space-y-7">
+      <div class="space-y-1.5">
+        <button
+          type="button"
+          class="mb-1 inline-flex items-center gap-1 text-xs font-bold text-accent-text hover:underline"
+          @click="returnToClass1"
+        >
+          <ArrowRight aria-hidden="true" class="h-3.5 w-3.5" />
+          <span>بازگشت به پدر، مادر، فرزندان و نوه‌ها</span>
+        </button>
+        <p class="text-xs font-bold text-accent-text">گام ۲ از ۳ — سایر اقوام</p>
+        <h2 class="text-xl font-bold text-primary sm:text-2xl">
+          کدام گروه از نزدیکان متوفی در قید حیات هستند؟
+        </h2>
+        <p class="text-sm text-muted-foreground">
+          بر اساس قانون مدنی ایران، نزدیک‌ترین گروه زنده مانع ارث بردن گروه‌های بعدی می‌شود.
+        </p>
+      </div>
+
+      <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <button
+          type="button"
+          :aria-pressed="form.activeClass === 'class2'"
+          class="flex w-full items-center justify-between gap-3 px-4 py-4 text-right transition-colors"
+          :class="form.activeClass === 'class2' ? 'bg-primary/6' : 'hover:bg-surface-subtle/60'"
+          @click="form.activeClass = 'class2'"
+        >
+          <div class="space-y-0.5">
+            <p class="text-sm font-bold text-primary">خواهر و برادر یا پدربزرگ و مادربزرگ</p>
+            <p class="text-xs text-muted-foreground">طبقه دوم — شامل فرزندان خواهر و برادر فوت‌شده در نبود خودشان</p>
           </div>
-
-          <div
-            v-if="form.class2.hasGrandparents"
-            class="grid grid-cols-1 gap-2 rounded-xl border border-border bg-surface p-3 sm:grid-cols-2"
+          <span
+            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+            :class="form.activeClass === 'class2' ? 'border-primary bg-primary text-primary-foreground' : 'border-input-border'"
           >
-            <p class="text-[11px] font-bold text-muted-foreground sm:col-span-2">
-              فقط نزدیک‌ترین نسل زنده اجداد (ماده ۸۹۰)
-            </p>
+            <Check v-if="form.activeClass === 'class2'" aria-hidden="true" class="h-3 w-3" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          :aria-pressed="form.activeClass === 'class3'"
+          class="flex w-full items-center justify-between gap-3 px-4 py-4 text-right transition-colors"
+          :class="form.activeClass === 'class3' ? 'bg-primary/6' : 'hover:bg-surface-subtle/60'"
+          @click="form.activeClass = 'class3'"
+        >
+          <div class="space-y-0.5">
+            <p class="text-sm font-bold text-primary">عمو، عمه، دایی یا خاله</p>
+            <p class="text-xs text-muted-foreground">طبقه سوم — شامل فرزندانشان در نبود تمام عمو، عمه، دایی و خاله‌ها</p>
+          </div>
+          <span
+            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+            :class="form.activeClass === 'class3' ? 'border-primary bg-primary text-primary-foreground' : 'border-input-border'"
+          >
+            <Check v-if="form.activeClass === 'class3'" aria-hidden="true" class="h-3 w-3" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          :aria-pressed="form.activeClass === 'spouse_only'"
+          class="flex w-full items-center justify-between gap-3 px-4 py-4 text-right transition-colors"
+          :class="form.activeClass === 'spouse_only' ? 'bg-primary/6' : 'hover:bg-surface-subtle/60'"
+          @click="form.activeClass = 'spouse_only'"
+        >
+          <div class="space-y-0.5">
+            <p class="text-sm font-bold text-primary">هیچ‌کدام — فقط همسر دائم زنده است</p>
+            <p class="text-xs text-muted-foreground">محاسبه بر اساس ماده ۹۴۹ قانون مدنی (نبود هرگونه وارث نسبی)</p>
+          </div>
+          <span
+            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+            :class="form.activeClass === 'spouse_only' ? 'border-primary bg-primary text-primary-foreground' : 'border-input-border'"
+          >
+            <Check v-if="form.activeClass === 'spouse_only'" aria-hidden="true" class="h-3 w-3" />
+          </span>
+        </button>
+      </div>
+
+      <div v-if="form.activeClass === 'class2'" class="space-y-5 divide-y divide-border border-t border-border pt-2">
+        <div class="space-y-2 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-bold text-primary">
+            <span>پدربزرگ یا مادربزرگ زنده دارد</span>
+            <input v-model="form.class2.hasGrandparents" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
+          <div v-if="form.class2.hasGrandparents" class="divide-y divide-border/70 pt-2">
+            <p class="pb-2 text-xs text-muted-foreground">فقط نزدیک‌ترین نسل زنده اجداد (ماده ۸۹۰)</p>
             <ToolsInheritanceStepper label="جد پدری" :model-value="form.class2.paternalGrandfathers" :max="10" @update:model-value="form.class2.paternalGrandfathers = $event" />
             <ToolsInheritanceStepper label="جده پدری" :model-value="form.class2.paternalGrandmothers" :max="10" @update:model-value="form.class2.paternalGrandmothers = $event" />
             <ToolsInheritanceStepper label="جد مادری" :model-value="form.class2.maternalGrandfathers" :max="10" @update:model-value="form.class2.maternalGrandfathers = $event" />
             <ToolsInheritanceStepper label="جده مادری" :model-value="form.class2.maternalGrandmothers" :max="10" @update:model-value="form.class2.maternalGrandmothers = $event" />
           </div>
+        </div>
 
-          <div
-            v-if="form.class2.hasSiblings"
-            class="space-y-3 rounded-xl border border-border bg-surface p-3"
-          >
-            <div class="space-y-2">
-              <p class="text-[11px] font-bold text-primary">برادر و خواهر ابوینی (پدر و مادری)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="برادر ابوینی" :model-value="form.class2.fullBrothers" @update:model-value="form.class2.fullBrothers = $event" />
-                <ToolsInheritanceStepper label="خواهر ابوینی" :model-value="form.class2.fullSisters" @update:model-value="form.class2.fullSisters = $event" />
+        <div class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-bold text-primary">
+            <span>برادر یا خواهر زنده دارد</span>
+            <input v-model="form.class2.hasSiblings" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
+
+          <div v-if="form.class2.hasSiblings" class="space-y-4 pt-2">
+            <div>
+              <p class="mb-1 text-xs font-bold text-foreground">از یک پدر و مادر (ابوینی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="برادر پدرومادری" :model-value="form.class2.fullBrothers" @update:model-value="form.class2.fullBrothers = $event" />
+                <ToolsInheritanceStepper label="خواهر پدرومادری" :model-value="form.class2.fullSisters" @update:model-value="form.class2.fullSisters = $event" />
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[11px] font-bold text-primary">برادر و خواهر ابی (فقط پدری)</p>
-                <span v-if="hasFullSibsC2" class="text-[10px] font-bold text-warning">محروم در حضور ابوینی (م ۹۱۸)</span>
+            <div class="border-t border-border/70 pt-3" :class="hasFullSibsC2 ? 'opacity-55' : ''">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-foreground">فقط از طرف پدر (ابی)</p>
+                <span v-if="hasFullSibsC2" class="text-[11px] font-medium text-warning">با حضور ابوینی ارث نمی‌برند</span>
               </div>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" :class="hasFullSibsC2 ? 'opacity-60' : ''">
-                <ToolsInheritanceStepper label="برادر ابی" :model-value="form.class2.paternalBrothers" @update:model-value="form.class2.paternalBrothers = $event" />
-                <ToolsInheritanceStepper label="خواهر ابی" :model-value="form.class2.paternalSisters" @update:model-value="form.class2.paternalSisters = $event" />
-              </div>
-            </div>
-
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <p class="text-[11px] font-bold text-primary">برادر و خواهر امی (فقط مادری — بالسویه)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="برادر امی" :model-value="form.class2.maternalBrothers" @update:model-value="form.class2.maternalBrothers = $event" />
-                <ToolsInheritanceStepper label="خواهر امی" :model-value="form.class2.maternalSisters" @update:model-value="form.class2.maternalSisters = $event" />
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="برادر پدری" :model-value="form.class2.paternalBrothers" @update:model-value="form.class2.paternalBrothers = $event" />
+                <ToolsInheritanceStepper label="خواهر پدری" :model-value="form.class2.paternalSisters" @update:model-value="form.class2.paternalSisters = $event" />
               </div>
             </div>
-          </div>
 
-          <div v-if="!hasDirectSibsC2" class="space-y-2.5">
-            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-bold text-foreground">
-              <span>فرزندان برادر یا خواهر فوت‌شده (اولاد اخوه)؟</span>
-              <input v-model="form.class2.useSiblingChildren" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
-
-            <ToolsInheritanceBranchEditor
-              v-if="form.class2.useSiblingChildren"
-              title="شاخه‌های اولاد اخوه (ماده ۹۲۵)"
-              description="برای هر برادر یا خواهر فوت‌شده که فرزند زنده دارد یک شاخه ثبت کنید."
-              add-label="افزودن شاخه"
-              show-relation
-              male-parent-label="برادر فوت‌شده"
-              female-parent-label="خواهر فوت‌شده"
-              :branches="siblingBranchViews"
-              @add="addSiblingBranch"
-              @remove="form.class2.siblingChildBranches = form.class2.siblingChildBranches.filter((b) => b.id !== $event)"
-              @update="updateSiblingBranch"
-            />
+            <div class="border-t border-border/70 pt-3">
+              <p class="mb-1 text-xs font-bold text-foreground">فقط از طرف مادر (امی — سهم مساوی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="برادر مادری" :model-value="form.class2.maternalBrothers" @update:model-value="form.class2.maternalBrothers = $event" />
+                <ToolsInheritanceStepper label="خواهر مادری" :model-value="form.class2.maternalSisters" @update:model-value="form.class2.maternalSisters = $event" />
+              </div>
+            </div>
           </div>
         </div>
 
-        <div v-else-if="form.activeClass === 'class3'" class="space-y-3 pt-1">
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold"
-              :class="
-                form.class3.hasPaternalUncles
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
-            >
-              <span>عمو یا عمه زنده دارد (تیره پدری)</span>
-              <input v-model="form.class3.hasPaternalUncles" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
+        <div v-if="!hasDirectSibsC2" class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-medium text-foreground">
+            <span>فرزندان برادر یا خواهر فوت‌شده زنده هستند؟</span>
+            <input v-model="form.class2.useSiblingChildren" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
+          <ToolsInheritanceBranchEditor
+            v-if="form.class2.useSiblingChildren"
+            title="شاخه‌های فرزندان برادر/خواهر فوت‌شده"
+            description="برای هر برادر یا خواهر فوت‌شده که فرزند زنده دارد، یک شاخه ثبت کنید (ماده ۹۲۵)."
+            add-label="افزودن شاخه"
+            show-relation
+            male-parent-label="برادر فوت‌شده"
+            female-parent-label="خواهر فوت‌شده"
+            :branches="siblingBranchViews"
+            @add="addSiblingBranch"
+            @remove="form.class2.siblingChildBranches = form.class2.siblingChildBranches.filter((b) => b.id !== $event)"
+            @update="updateSiblingBranch"
+          />
+        </div>
+      </div>
 
-            <label
-              class="flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold"
-              :class="
-                form.class3.hasMaternalUncles
-                  ? 'border-primary/45 bg-primary/5 text-primary'
-                  : 'border-border bg-surface text-muted-foreground'
-              "
-            >
-              <span>دایی یا خاله زنده دارد (تیره مادری)</span>
-              <input v-model="form.class3.hasMaternalUncles" type="checkbox" class="h-4 w-4 accent-primary">
-            </label>
-          </div>
+      <div v-else-if="form.activeClass === 'class3'" class="space-y-5 divide-y divide-border border-t border-border pt-2">
+        <div class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-bold text-primary">
+            <span>عمو یا عمه زنده دارد (تیره پدری)</span>
+            <input v-model="form.class3.hasPaternalUncles" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
 
-          <div
-            v-if="form.class3.hasPaternalUncles"
-            class="space-y-3 rounded-xl border border-border bg-surface p-3"
-          >
-            <p class="text-[11px] font-bold text-accent-text">اعمام و عمات (تیره پدری — ۲/۳ در اجتماع با اخوال)</p>
-
-            <div class="space-y-2">
-              <p class="text-[11px] font-bold text-primary">عمو و عمه ابوینی (پدر و مادری)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="عموی ابوینی" :model-value="form.class3.paternalFullMales" @update:model-value="form.class3.paternalFullMales = $event" />
-                <ToolsInheritanceStepper label="عمه ابوینی" :model-value="form.class3.paternalFullFemales" @update:model-value="form.class3.paternalFullFemales = $event" />
+          <div v-if="form.class3.hasPaternalUncles" class="space-y-4 pt-2">
+            <div>
+              <p class="mb-1 text-xs font-bold text-foreground">پدرومادری (ابوینی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="عموی پدرومادری" :model-value="form.class3.paternalFullMales" @update:model-value="form.class3.paternalFullMales = $event" />
+                <ToolsInheritanceStepper label="عمه پدرومادری" :model-value="form.class3.paternalFullFemales" @update:model-value="form.class3.paternalFullFemales = $event" />
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[11px] font-bold text-primary">عمو و عمه ابی (فقط پدری)</p>
-                <span v-if="hasPatFullClass3" class="text-[10px] font-bold text-warning">محروم در حضور ابوینی (م ۹۳۰)</span>
+            <div class="border-t border-border/70 pt-3" :class="hasPatFullClass3 ? 'opacity-55' : ''">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-foreground">فقط پدری (ابی)</p>
+                <span v-if="hasPatFullClass3" class="text-[11px] font-medium text-warning">با حضور ابوینی ارث نمی‌برند</span>
               </div>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" :class="hasPatFullClass3 ? 'opacity-60' : ''">
-                <ToolsInheritanceStepper label="عموی ابی" :model-value="form.class3.paternalAbiMales" @update:model-value="form.class3.paternalAbiMales = $event" />
-                <ToolsInheritanceStepper label="عمه ابی" :model-value="form.class3.paternalAbiFemales" @update:model-value="form.class3.paternalAbiFemales = $event" />
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="عموی پدری" :model-value="form.class3.paternalAbiMales" @update:model-value="form.class3.paternalAbiMales = $event" />
+                <ToolsInheritanceStepper label="عمه پدری" :model-value="form.class3.paternalAbiFemales" @update:model-value="form.class3.paternalAbiFemales = $event" />
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <p class="text-[11px] font-bold text-primary">عمو و عمه امی (فقط مادری — بالسویه)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="عموی امی" :model-value="form.class3.paternalAmiMales" @update:model-value="form.class3.paternalAmiMales = $event" />
-                <ToolsInheritanceStepper label="عمه امی" :model-value="form.class3.paternalAmiFemales" @update:model-value="form.class3.paternalAmiFemales = $event" />
+            <div class="border-t border-border/70 pt-3">
+              <p class="mb-1 text-xs font-bold text-foreground">فقط مادری (امی — سهم مساوی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="عموی مادری" :model-value="form.class3.paternalAmiMales" @update:model-value="form.class3.paternalAmiMales = $event" />
+                <ToolsInheritanceStepper label="عمه مادری" :model-value="form.class3.paternalAmiFemales" @update:model-value="form.class3.paternalAmiFemales = $event" />
               </div>
             </div>
           </div>
+        </div>
 
-          <div
-            v-if="form.class3.hasMaternalUncles"
-            class="space-y-3 rounded-xl border border-border bg-surface p-3"
-          >
-            <p class="text-[11px] font-bold text-accent-text">اخوال و خالات (تیره مادری — مطلقاً بالسویه)</p>
+        <div class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-bold text-primary">
+            <span>دایی یا خاله زنده دارد (تیره مادری — سهم مساوی)</span>
+            <input v-model="form.class3.hasMaternalUncles" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
 
-            <div class="space-y-2">
-              <p class="text-[11px] font-bold text-primary">دایی و خاله ابوینی (پدر و مادری)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="دایی ابوینی" :model-value="form.class3.maternalFullMales" @update:model-value="form.class3.maternalFullMales = $event" />
-                <ToolsInheritanceStepper label="خاله ابوینی" :model-value="form.class3.maternalFullFemales" @update:model-value="form.class3.maternalFullFemales = $event" />
+          <div v-if="form.class3.hasMaternalUncles" class="space-y-4 pt-2">
+            <div>
+              <p class="mb-1 text-xs font-bold text-foreground">پدرومادری (ابوینی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="دایی پدرومادری" :model-value="form.class3.maternalFullMales" @update:model-value="form.class3.maternalFullMales = $event" />
+                <ToolsInheritanceStepper label="خاله پدرومادری" :model-value="form.class3.maternalFullFemales" @update:model-value="form.class3.maternalFullFemales = $event" />
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-[11px] font-bold text-primary">دایی و خاله ابی (فقط پدری)</p>
-                <span v-if="hasMatFullClass3" class="text-[10px] font-bold text-warning">محروم در حضور ابوینی (م ۹۳۰)</span>
+            <div class="border-t border-border/70 pt-3" :class="hasMatFullClass3 ? 'opacity-55' : ''">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-foreground">فقط پدری (ابی)</p>
+                <span v-if="hasMatFullClass3" class="text-[11px] font-medium text-warning">با حضور ابوینی ارث نمی‌برند</span>
               </div>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" :class="hasMatFullClass3 ? 'opacity-60' : ''">
-                <ToolsInheritanceStepper label="دایی ابی" :model-value="form.class3.maternalAbiMales" @update:model-value="form.class3.maternalAbiMales = $event" />
-                <ToolsInheritanceStepper label="خاله ابی" :model-value="form.class3.maternalAbiFemales" @update:model-value="form.class3.maternalAbiFemales = $event" />
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="دایی پدری" :model-value="form.class3.maternalAbiMales" @update:model-value="form.class3.maternalAbiMales = $event" />
+                <ToolsInheritanceStepper label="خاله پدری" :model-value="form.class3.maternalAbiFemales" @update:model-value="form.class3.maternalAbiFemales = $event" />
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-border/70 pt-2.5">
-              <p class="text-[11px] font-bold text-primary">دایی و خاله امی (فقط مادری — بالسویه)</p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <ToolsInheritanceStepper label="دایی امی" :model-value="form.class3.maternalAmiMales" @update:model-value="form.class3.maternalAmiMales = $event" />
-                <ToolsInheritanceStepper label="خاله امی" :model-value="form.class3.maternalAmiFemales" @update:model-value="form.class3.maternalAmiFemales = $event" />
+            <div class="border-t border-border/70 pt-3">
+              <p class="mb-1 text-xs font-bold text-foreground">فقط مادری (امی)</p>
+              <div class="grid grid-cols-1 gap-x-6 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0">
+                <ToolsInheritanceStepper label="دایی مادری" :model-value="form.class3.maternalAmiMales" @update:model-value="form.class3.maternalAmiMales = $event" />
+                <ToolsInheritanceStepper label="خاله مادری" :model-value="form.class3.maternalAmiFemales" @update:model-value="form.class3.maternalAmiFemales = $event" />
               </div>
             </div>
           </div>
+        </div>
 
-          <label
-            v-if="showArticle936Toggle"
-            class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning-border/80 bg-warning-surface/65 p-3 text-xs"
-          >
+        <div v-if="showArticle936Toggle" class="py-4">
+          <label class="flex cursor-pointer items-start gap-3 text-xs leading-6 text-foreground">
             <input
               v-model="form.class3.article936FullMaleCousin"
               type="checkbox"
-              class="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              class="mt-1 h-4 w-4 shrink-0 accent-primary"
             >
-            <span class="leading-6 text-foreground">
-              <strong>استثنای ماده ۹۳۶:</strong> آیا یک پسرعموی ابوینی هم زنده است؟ (در این حالت پسرعموی ابوینی، عموی ابی تنها را محروم می‌کند.)
+            <span>
+              <strong>آیا یک پسرعموی پدرومادری هم در قید حیات است؟</strong>
+              <span class="block text-[11px] text-muted-foreground">
+                طبق استثنای ماده ۹۳۶ قانون مدنی، پسرعموی ابوینی تنها عموی ابی را از ارث محروم می‌کند.
+              </span>
             </span>
           </label>
+        </div>
 
-          <div v-if="directClass3Count === 0" class="space-y-2.5">
-            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-bold text-foreground">
-              <span>فرزندان عمو/عمه یا دایی/خاله (اولاد طبقه سوم)؟</span>
-              <input v-model="form.class3.useChildren" type="checkbox" class="h-4 w-4 accent-primary">
+        <div v-if="directClass3Count === 0" class="space-y-3 py-4">
+          <label class="flex cursor-pointer items-center justify-between text-sm font-medium text-foreground">
+            <span>فرزندان عمو/عمه یا دایی/خاله فوت‌شده زنده هستند؟</span>
+            <input v-model="form.class3.useChildren" type="checkbox" class="h-4 w-4 accent-primary">
+          </label>
+          <ToolsInheritanceBranchEditor
+            v-if="form.class3.useChildren"
+            title="شاخه‌های فرزندان عمو/عمه و دایی/خاله"
+            description="برای هر یک که فرزند زنده دارد یک شاخه ثبت کنید (ماده ۹۳۷)."
+            add-label="افزودن شاخه"
+            show-tier
+            show-relation
+            male-parent-label="عمو / دایی فوت‌شده"
+            female-parent-label="عمه / خاله فوت‌شده"
+            :branches="class3BranchViews"
+            @add="addClass3Branch"
+            @remove="form.class3.childBranches = form.class3.childBranches.filter((b) => b.id !== $event)"
+            @update="updateClass3Branch"
+          />
+        </div>
+      </div>
+
+      <p
+        v-else-if="form.spouseCount === 0"
+        class="rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs font-medium leading-6 text-warning"
+      >
+        در گام اول همسری انتخاب نشده است. برای محاسبه انحصار به همسر،
+        <button
+          type="button"
+          class="font-bold underline"
+          @click="goToStep('deceased')"
+        >
+          به گام ۱ برگردید
+        </button>
+        و همسر دائم را مشخص کنید.
+      </p>
+
+      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
+          @click="returnToClass1"
+        >
+          <ArrowRight aria-hidden="true" class="h-4 w-4" />
+          <span>بازگشت</span>
+        </button>
+
+        <button
+          type="button"
+          :disabled="!canProceedFromHeirs"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+          @click="goToStep('estate')"
+        >
+          <span>ادامه</span>
+          <ArrowLeft aria-hidden="true" class="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+
+    <div v-else-if="step === 'estate'" class="space-y-8">
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-accent-text">گام ۳ از ۳ (اختیاری)</p>
+        <h2 class="text-xl font-bold text-primary sm:text-2xl">
+          محاسبه مبلغ تومانی و شرایط خاص
+        </h2>
+        <p class="text-sm text-muted-foreground">
+          اگر فقط سهم کسری و درصد را می‌خواهید، مستقیماً گزارش نهایی را ببینید.
+        </p>
+      </div>
+
+      <div class="space-y-5 divide-y divide-border border-y border-border">
+        <div class="space-y-4 py-5">
+          <p class="text-sm font-bold text-foreground">آیا می‌خواهید مبلغ تومانی هر وارث هم حساب شود؟</p>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              :aria-pressed="!form.estate.enabled"
+              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                !form.estate.enabled
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="form.estate.enabled = false"
+            >
+              خیر، فقط سهم کسری و درصد
+            </button>
+            <button
+              type="button"
+              :aria-pressed="form.estate.enabled"
+              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                form.estate.enabled
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="form.estate.enabled = true"
+            >
+              بله، وارد کردن ارزش اموال
+            </button>
+          </div>
+
+          <div v-if="form.estate.enabled" class="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
+            <label class="space-y-1.5">
+              <span class="block text-xs font-bold text-foreground">اموال منقول (پول، خودرو، طلا...)</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                dir="ltr"
+                :value="formatAmountInput(form.estate.movableToman)"
+                placeholder="به تومان"
+                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                @input="updateEstateField('movableToman', ($event.target as HTMLInputElement).value)"
+              >
             </label>
 
-            <ToolsInheritanceBranchEditor
-              v-if="form.class3.useChildren"
-              title="شاخه‌های اولاد اعمام و اخوال (ماده ۹۳۷)"
-              description="برای هر عمو، عمه، دایی یا خاله فوت‌شده که فرزند زنده دارد یک شاخه اضافه کنید."
-              add-label="افزودن شاخه"
-              show-tier
-              show-relation
-              male-parent-label="عمو / دایی فوت‌شده"
-              female-parent-label="عمه / خاله فوت‌شده"
-              :branches="class3BranchViews"
-              @add="addClass3Branch"
-              @remove="form.class3.childBranches = form.class3.childBranches.filter((b) => b.id !== $event)"
-              @update="updateClass3Branch"
-            />
+            <label class="space-y-1.5">
+              <span class="block text-xs font-bold text-foreground">اموال غیرمنقول (ملک و زمین)</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                dir="ltr"
+                :value="formatAmountInput(form.estate.immovableToman)"
+                placeholder="به تومان"
+                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                @input="updateEstateField('immovableToman', ($event.target as HTMLInputElement).value)"
+              >
+            </label>
+
+            <label class="space-y-1.5">
+              <span class="block text-xs font-bold text-foreground">بدهی‌ها، مهریه حال و کفن‌ودفن</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                dir="ltr"
+                :value="formatAmountInput(form.estate.debtsToman)"
+                placeholder="به تومان"
+                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                @input="updateEstateField('debtsToman', ($event.target as HTMLInputElement).value)"
+              >
+            </label>
+
+            <label class="space-y-1.5">
+              <span class="block text-xs font-bold text-foreground">مبلغ وصیت (تا ۱/۳ بدون اجازه ورثه)</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                dir="ltr"
+                :value="formatAmountInput(form.estate.willToman)"
+                placeholder="به تومان"
+                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                @input="updateEstateField('willToman', ($event.target as HTMLInputElement).value)"
+              >
+            </label>
+
+            <label class="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground sm:col-span-2">
+              <input v-model="form.estate.willApprovedByHeirs" type="checkbox" class="h-4 w-4 accent-primary">
+              <span>وصیت مازاد بر یک‌سوم توسط تمام وراث تایید (تنفیذ) شده است.</span>
+            </label>
           </div>
         </div>
 
-        <p
-          v-else
-          class="rounded-xl border border-border bg-surface p-3.5 text-xs leading-6 text-muted-foreground"
-        >
-          در نبود هیچ وارث نسبی در طبقات اول تا سوم، سهم همسر طبق ماده ۹۴۹ محاسبه می‌شود: اگر متوفی زن باشد کل ترکه به شوهر می‌رسد و اگر متوفی مرد باشد، زوجه فقط ۱/۴ را می‌برد.
-        </p>
-      </fieldset>
-
-      <UiCollapsibleCard
-        :is-open="form.estate.enabled"
-        header-class="px-4 py-3.5"
-        body-class="space-y-3 p-4"
-        @toggle="form.estate.enabled = !form.estate.enabled"
-      >
-        <template #title>
-          <Wallet aria-hidden="true" class="h-4 w-4 text-accent" />
-          <span>محاسبه مبلغ تومانی و تفکیک ملک (اختیاری)</span>
-        </template>
-
-        <template #meta>
-          <span
-            class="rounded-md border px-2 py-0.5 text-[10px] font-bold"
-            :class="
-              form.estate.enabled
-                ? 'border-accent/35 bg-accent/10 text-accent-text'
-                : 'border-border bg-surface-subtle text-muted-foreground'
-            "
+        <div class="py-4">
+          <button
+            type="button"
+            :aria-expanded="showSpecialFlags"
+            class="flex w-full items-center justify-between gap-2 text-right text-sm font-bold text-primary"
+            @click="showSpecialFlags = !showSpecialFlags"
           >
-            {{ form.estate.enabled ? 'فعال' : 'خاموش' }}
-          </span>
-        </template>
+            <span>شرایط خاص پرونده (اختلاف، جنین یا وارث غایب)</span>
+            <ChevronDown
+              aria-hidden="true"
+              class="h-4 w-4 text-muted-foreground transition-transform"
+              :class="showSpecialFlags ? 'rotate-180' : ''"
+            />
+          </button>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label class="space-y-1">
-            <span class="block text-xs font-bold text-foreground">اموال منقول (پول، خودرو، طلا...)</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              dir="ltr"
-              :value="formatAmountInput(form.estate.movableToman)"
-              placeholder="تومان"
-              class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-              @input="updateEstateField('movableToman', ($event.target as HTMLInputElement).value)"
-            >
-          </label>
+          <div v-show="showSpecialFlags" class="mt-4 space-y-2.5">
+            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+              <input v-model="form.flags.hasDispute" type="checkbox" class="h-4 w-4 accent-primary">
+              <span>بین وراث اختلاف وجود دارد یا یکی از وراث برای فروش یا تقسیم همکاری نمی‌کند.</span>
+            </label>
 
-          <label class="space-y-1">
-            <span class="block text-xs font-bold text-foreground">اموال غیرمنقول (ملک و زمین)</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              dir="ltr"
-              :value="formatAmountInput(form.estate.immovableToman)"
-              placeholder="تومان"
-              class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-              @input="updateEstateField('immovableToman', ($event.target as HTMLInputElement).value)"
-            >
-          </label>
+            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+              <input v-model="form.flags.hasPregnancy" type="checkbox" class="h-4 w-4 accent-primary">
+              <span>در زمان فوت، وارث جنین (حمل) وجود داشته است.</span>
+            </label>
 
-          <label class="space-y-1">
-            <span class="block text-xs font-bold text-foreground">دیون، مهریه حال، کفن‌ودفن و حقوق عینی</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              dir="ltr"
-              :value="formatAmountInput(form.estate.debtsToman)"
-              placeholder="تومان"
-              class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-              @input="updateEstateField('debtsToman', ($event.target as HTMLInputElement).value)"
-            >
-          </label>
+            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+              <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
+              <span>یکی از وراث غایب مفقودالاثر است.</span>
+            </label>
 
-          <label class="space-y-1">
-            <span class="block text-xs font-bold text-foreground">مبلغ وصیت (تا ۱/۳ بدون اجازه ورثه)</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              dir="ltr"
-              :value="formatAmountInput(form.estate.willToman)"
-              placeholder="تومان"
-              class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-              @input="updateEstateField('willToman', ($event.target as HTMLInputElement).value)"
-            >
-          </label>
+            <p class="pt-2 text-[11px] leading-6 text-muted-foreground">
+              موارد خاص نیازمند بررسی اختصاصی وکیل: قتل عمد مورث، اختلاف دین، طلاق یا عقد در مرض موت، فوت هم‌زمان، نکاح منقطع، حبوه، لعان و اجداد غیرهم‌درجه.
+            </p>
+          </div>
         </div>
+      </div>
 
-        <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input v-model="form.estate.willApprovedByHeirs" type="checkbox" class="h-4 w-4 accent-primary">
-          <span>وصیت مازاد بر یک‌سوم توسط تمام وراث تنفیذ (تایید) شده است.</span>
-        </label>
-      </UiCollapsibleCard>
+      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
+          @click="handleEditStep('heirs')"
+        >
+          <ArrowRight aria-hidden="true" class="h-4 w-4" />
+          <span>مرحله قبل</span>
+        </button>
 
-      <UiCollapsibleCard
-        :is-open="showSpecialFlags"
-        header-class="px-4 py-3"
-        body-class="space-y-2 p-4"
-        @toggle="showSpecialFlags = !showSpecialFlags"
-      >
-        <template #title>
-          <SlidersHorizontal aria-hidden="true" class="h-4 w-4 text-accent" />
-          <span>شرایط خاص پرونده (اختیاری)</span>
-        </template>
-
-        <template #meta>
-          <span class="text-[11px] font-medium text-muted-foreground">
-            اختلاف، جنین، غایب
-          </span>
-        </template>
-
-        <label class="flex cursor-pointer items-center gap-2.5 rounded-lg p-2 text-xs font-medium text-foreground hover:bg-surface-subtle">
-          <input v-model="form.flags.hasDispute" type="checkbox" class="h-4 w-4 accent-primary">
-          <span>بین وراث اختلاف وجود دارد یا یکی از وراث برای فروش/تقسیم همکاری نمی‌کند.</span>
-        </label>
-
-        <label class="flex cursor-pointer items-center gap-2.5 rounded-lg p-2 text-xs font-medium text-foreground hover:bg-surface-subtle">
-          <input v-model="form.flags.hasPregnancy" type="checkbox" class="h-4 w-4 accent-primary">
-          <span>در زمان فوت، وارث جنین (حمل) وجود داشته است.</span>
-        </label>
-
-        <label class="flex cursor-pointer items-center gap-2.5 rounded-lg p-2 text-xs font-medium text-foreground hover:bg-surface-subtle">
-          <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
-          <span>یکی از وراث غایب مفقودالاثر است.</span>
-        </label>
-
-        <p class="mt-1 rounded-lg bg-surface-subtle px-3 py-2 text-[11px] leading-6 text-muted-foreground">
-          موارد خاص خارج از محاسبه خودکار (نیازمند بررسی حقوقی): قتل عمد مورث، اختلاف دین، لعان، ولدالزنا، طلاق یا عقد در مرض موت، فوت هم‌زمان (غرق و هدم)، نکاح منقطع، حبوه، وارث خنثی و اجداد غیرهم‌درجه.
-        </p>
-      </UiCollapsibleCard>
+        <button
+          type="button"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          @click="goToStep('report')"
+        >
+          <span>مشاهده گزارش سهم‌الارث</span>
+          <ArrowLeft aria-hidden="true" class="h-4 w-4" />
+        </button>
+      </div>
     </div>
 
-    <div class="lg:sticky lg:top-24 lg:col-span-5">
-      <ToolsInheritanceResultPanel
-        :result="result"
-        :copied="copiedSummary"
-        @copy="emit('copySummary', result.summaryText)"
-        @open-triage="emit('openTriage', result.summaryText)"
-      />
-    </div>
+    <ToolsInheritanceResultPanel
+      v-else
+      :result="result"
+      :summary-line="summaryLine"
+      :copied="copiedSummary"
+      :site-name="siteName"
+      :lawyer-name="lawyerName"
+      :lawyer-phone="lawyerPhone"
+      :site-url="siteUrl"
+      @copy="emit('copySummary', result.summaryText)"
+      @open-triage="emit('openTriage', result.summaryText)"
+      @edit-step="handleEditStep"
+      @restart="resetAll"
+    />
   </div>
 </template>

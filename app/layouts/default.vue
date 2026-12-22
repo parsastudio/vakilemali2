@@ -62,6 +62,7 @@ function handleCloseSearch(): void {
   <div class="flex min-h-screen flex-col bg-background text-foreground">
     <ClientOnly>
       <LayoutAdminBar
+        class="print:hidden"
         :authenticated="isAuthenticated"
         :edit-post-id="editPostId"
         :is-logging-out="isSubmitting"
@@ -73,6 +74,7 @@ function handleCloseSearch(): void {
     </ClientOnly>
 
     <LayoutSiteHeader
+      class="print:hidden"
       :site-name="config.public.siteName"
       :lawyer-name="config.public.lawyerName"
       :current-path="route.path"
@@ -120,6 +122,7 @@ function handleCloseSearch(): void {
     </main>
 
     <LayoutSiteFooter
+      class="print:hidden"
       :site-name="config.public.siteName"
       :lawyer-name="config.public.lawyerName"
       :lawyer-phone="config.public.lawyerPhone"

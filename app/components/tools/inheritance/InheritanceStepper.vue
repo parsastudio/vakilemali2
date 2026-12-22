@@ -36,29 +36,25 @@ function increment(): void {
 </script>
 
 <template>
-  <div
-    class="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors"
-    :class="
-      modelValue > 0
-        ? 'border-primary/40 bg-primary/4'
-        : 'border-border bg-surface hover:border-border/90'
-    "
-  >
+  <div class="flex items-center justify-between gap-4 py-3">
     <div class="min-w-0">
-      <p class="truncate text-xs font-bold text-foreground sm:text-[13px]">
+      <p
+        class="truncate text-sm transition-colors"
+        :class="modelValue > 0 ? 'font-bold text-primary' : 'font-medium text-foreground'"
+      >
         {{ label }}
       </p>
-      <p v-if="hint" class="truncate text-[11px] text-muted-foreground">
+      <p v-if="hint" class="mt-0.5 text-xs text-muted-foreground">
         {{ hint }}
       </p>
     </div>
 
-    <div class="flex shrink-0 items-center gap-2">
+    <div class="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface p-1">
       <button
         type="button"
         :disabled="modelValue <= min"
         :aria-label="`کاهش ${label}`"
-        class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
+        class="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-30"
         @click="decrement"
       >
         <Minus class="h-3.5 w-3.5" />
@@ -72,7 +68,7 @@ function increment(): void {
         type="button"
         :disabled="modelValue >= max"
         :aria-label="`افزایش ${label}`"
-        class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
+        class="flex h-8 w-8 items-center justify-center rounded-full bg-surface-subtle text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-30"
         @click="increment"
       >
         <Plus class="h-3.5 w-3.5" />
