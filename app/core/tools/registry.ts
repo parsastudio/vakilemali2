@@ -1,3 +1,4 @@
+import { INHERITANCE_TOOL_META } from '~/core/tools/inheritanceContent';
 import type { ToolCategory, ToolMeta } from '~/domain/tools';
 
 export const TOOL_CATEGORY_LABELS: Record<ToolCategory, string> = {
@@ -9,7 +10,7 @@ export const TOOL_CATEGORY_LABELS: Record<ToolCategory, string> = {
   labor: 'روابط کار',
 };
 
-export const TOOLS_REGISTRY: readonly ToolMeta[] = [];
+export const TOOLS_REGISTRY: readonly ToolMeta[] = [INHERITANCE_TOOL_META];
 
 export function getLiveTools(registry: readonly ToolMeta[] = TOOLS_REGISTRY): ToolMeta[] {
   return registry.filter((tool) => tool.status === 'live');
