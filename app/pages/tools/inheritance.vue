@@ -8,6 +8,10 @@ import {
 } from '~/core/tools/inheritanceContent';
 import type { ContactSubject } from '~/domain/contact';
 
+definePageMeta({
+  middleware: 'tool-preview',
+});
+
 const toolPage = useToolPage({
   meta: INHERITANCE_TOOL_META,
   relatedCategorySlug: 'ers',

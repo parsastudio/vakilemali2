@@ -8,7 +8,12 @@ import {
   resolveTrailingSlashRedirect,
 } from '~/core/routeUtils';
 import { ArchivePostsDtoSchema } from '~/domain/post';
-import { classifyPublicPageForIsr, hashCacheSegment } from '#server/utils/isrKeys';
+import { getLiveTools, getToolBySlug } from '~/core/tools/registry';
+import {
+  buildToolPageIsrKey,
+  classifyPublicPageForIsr,
+  hashCacheSegment,
+} from '#server/utils/isrKeys';
 
 describe('server/utils/isrKeys', () => {
   it('generates distinct collision-free cache keys for Persian UTF-8 slugs', () => {
@@ -39,12 +44,22 @@ describe('server/utils/isrKeys', () => {
     const about = classifyPublicPageForIsr('/about-us', new URLSearchParams());
     expect(about).toBe('page:static:about-us');
 
+    const hasLiveTools = getLiveTools().length > 0;
     const toolsHub = classifyPublicPageForIsr('/tools', new URLSearchParams());
-    expect(toolsHub).toBe('page:tools:index');
+    expect(toolsHub).toBe(hasLiveTools ? 'page:tools:index' : null);
 
+    const inheritanceTool = getToolBySlug('inheritance');
     const toolDetail = classifyPublicPageForIsr('/tools/inheritance', new URLSearchParams());
-    expect(toolDetail).toBe(`page:tools:${hashCacheSegment('inheritance')}`);
+    expect(toolDetail).toBe(
+      inheritanceTool?.status === 'live'
+        ? buildToolPageIsrKey('inheritance')
+        : null,
+    );
 
+    expect(buildToolPageIsrKey('inheritance')).toBe(
+      `page:tools:${hashCacheSegment('inheritance')}`,
+    );
+    expect(classifyPublicPageForIsr('/tools/non-existent-tool', new URLSearchParams())).toBeNull();
     expect(classifyPublicPageForIsr('/tools/nested/path', new URLSearchParams())).toBeNull();
     expect(isReservedPostSlug('tools')).toBe(true);
 

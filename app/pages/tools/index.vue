@@ -16,6 +16,10 @@ import {
 import { buildToolsHubBreadcrumbJsonLd } from '~/core/tools/schemaOrg';
 import type { ToolCategory } from '~/domain/tools';
 
+definePageMeta({
+  middleware: 'tool-preview',
+});
+
 const config = useRuntimeConfig();
 const analytics = useAnalytics();
 const siteSchemaConfig = useSiteSchemaConfig();
@@ -69,6 +73,14 @@ usePageSeo({
   <div class="min-h-screen bg-background pb-20">
     <header class="border-b border-border bg-surface py-12 sm:py-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div
+          v-if="liveTools.length === 0"
+          role="status"
+          class="mb-5 rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs font-bold text-warning"
+        >
+          حالت پیش‌نمایش مدیریتی — تا انتشار حداقل یک ابزار فعال، این صفحه برای عموم و گوگل HTTP 404 برمی‌گرداند.
+        </div>
+
         <nav
           aria-label="مسیر صفحه"
           class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"

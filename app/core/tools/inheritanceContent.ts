@@ -13,7 +13,7 @@ export const INHERITANCE_TOOL_META: ToolMeta = {
   description:
     'محاسبه دقیق کسری سهم‌الارث در هر سه طبقه وراث، سهم زوج و زوجه (با تفکیک عین منقول و قیمت غیرمنقول)، حاجب مادر، رد و نقص، همراه با توضیح ماده قانونی هر سهم.',
   category: 'inheritance',
-  status: 'live',
+  status: 'coming_soon',
   iconName: 'scale',
   legalBasis: 'مواد ۸۶۱ تا ۹۴۹ قانون مدنی (اصلاحیه ۱۳۸۷)',
   lastReviewedIso: '2026-12-22',

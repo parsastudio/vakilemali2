@@ -76,6 +76,20 @@ useIntersectionObserver(
   <div class="w-full bg-background pb-28 lg:pb-20">
     <header class="border-b border-border bg-surface pt-8 pb-7 sm:pt-10 sm:pb-9">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div
+          v-if="meta.status !== 'live'"
+          role="status"
+          class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs font-bold text-warning"
+        >
+          <span>حالت پیش‌نمایش مدیریتی — این ابزار فعلاً برای عموم و موتورهای جستجو در دسترس نیست (HTTP 404).</span>
+          <NuxtLink
+            to="/tools"
+            class="rounded-lg bg-surface px-3 py-1 text-primary shadow-card transition-colors hover:bg-surface-subtle"
+          >
+            فهرست ابزارها
+          </NuxtLink>
+        </div>
+
         <nav
           aria-label="مسیر صفحه"
           class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"

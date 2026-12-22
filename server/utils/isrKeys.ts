@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isBypassedRoutePath, normalizePathname } from '~/core/routeUtils';
+import { getLiveTools, getToolBySlug } from '~/core/tools/registry';
 import { ISR_KEYS } from '#server/utils/cache';
 
 export function hashCacheSegment(input: string): string {
@@ -91,7 +92,7 @@ export function classifyPublicPageForIsr(
   }
 
   if (pathname === '/tools') {
-    return ISR_KEYS.toolsHub;
+    return getLiveTools().length > 0 ? ISR_KEYS.toolsHub : null;
   }
 
   if (pathname.startsWith('/tools/')) {
@@ -99,7 +100,8 @@ export function classifyPublicPageForIsr(
     if (!toolSlug || toolSlug.includes('/')) {
       return null;
     }
-    return buildToolPageIsrKey(toolSlug);
+    const tool = getToolBySlug(toolSlug);
+    return tool && tool.status === 'live' ? buildToolPageIsrKey(toolSlug) : null;
   }
 
   const slug = pathname.replace(/^\/+/, '');
