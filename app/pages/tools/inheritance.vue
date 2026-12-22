@@ -17,13 +17,7 @@ const toolPage = useToolPage({
   relatedCategorySlug: 'ers',
 });
 
-const clipboard = useKeyedClipboard();
 const triageInitialMessage = ref('');
-
-function handleCopySummary(summaryText: string): void {
-  clipboard.copyValue(summaryText, 'summary');
-  toolPage.analytics.trackCtaIntent('contact_link_click', 'tool_page');
-}
 
 function handleOpenTriage(summaryText = ''): void {
   triageInitialMessage.value = summaryText;
@@ -65,12 +59,10 @@ async function handleTriageSubmit(payload: {
       @retry-related="toolPage.refreshRelatedPosts"
     >
       <ToolsInheritanceCalculator
-        :copied-summary="clipboard.isCopied('summary')"
         :site-name="toolPage.config.public.siteName"
         :lawyer-name="toolPage.config.public.lawyerName"
         :lawyer-phone="toolPage.config.public.lawyerPhone"
         :site-url="toolPage.config.public.siteUrl"
-        @copy-summary="handleCopySummary"
         @open-triage="handleOpenTriage"
       />
 

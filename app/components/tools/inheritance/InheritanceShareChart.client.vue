@@ -90,24 +90,24 @@ const option = computed<DonutOption>(() => ({
 </script>
 
 <template>
-  <div class="relative mx-auto flex h-56 w-56 items-center justify-center sm:h-60 sm:w-60 print:h-48 print:w-48">
+  <div class="relative mx-auto flex h-[216px] w-[216px] shrink-0 items-center justify-center">
     <VChart
       v-if="slices.length > 0 && themeColors.primary"
       :option="option"
       :init-options="initOptions"
       autoresize
-      class="h-full w-full"
+      class="h-[216px] w-[216px]"
     />
     <div
       v-else
-      class="h-44 w-44 animate-pulse rounded-full border-[18px] border-muted bg-transparent"
+      class="h-[172px] w-[172px] animate-pulse rounded-full border-[18px] border-muted bg-transparent"
     />
 
-    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-7 text-center">
       <span class="text-[11px] font-medium text-muted-foreground">
         {{ centerTitle }}
       </span>
-      <span class="mt-0.5 text-sm font-extrabold leading-tight tabular-nums text-primary sm:text-base">
+      <span class="mt-0.5 text-sm font-extrabold leading-tight tabular-nums text-primary">
         {{ centerValue }}
       </span>
     </div>

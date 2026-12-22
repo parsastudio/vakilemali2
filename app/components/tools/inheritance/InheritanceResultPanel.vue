@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import {
   AlertTriangle,
-  Check,
   ChevronDown,
-  Copy,
   FileText,
   Info,
   Pencil,
@@ -22,7 +20,6 @@ const props = withDefaults(
   defineProps<{
     result: InheritanceResult;
     summaryLine: string;
-    copied: boolean;
     siteName?: string;
     lawyerName?: string;
     lawyerPhone?: string;
@@ -37,7 +34,6 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  copy: [];
   openTriage: [];
   editStep: [target: 'deceased' | 'heirs' | 'estate'];
   restart: [];
@@ -315,8 +311,8 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
       </p>
     </div>
 
-    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 print:grid-cols-12 print:gap-6">
-      <div class="print-avoid-break flex flex-col items-center lg:col-span-5 print:col-span-4">
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 print:flex print:flex-row print:items-center print:gap-8">
+      <div class="print-avoid-break flex flex-col items-center lg:col-span-5 print:w-[216px] print:shrink-0">
         <ClientOnly>
           <ToolsInheritanceShareChart
             :slices="chartSlices"
@@ -324,14 +320,14 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
             :center-value="chartCenterValue"
           />
           <template #fallback>
-            <div class="flex h-56 w-56 items-center justify-center sm:h-60 sm:w-60">
-              <div class="h-44 w-44 animate-pulse rounded-full border-[18px] border-muted bg-transparent" />
+            <div class="flex h-[216px] w-[216px] shrink-0 items-center justify-center">
+              <div class="h-[172px] w-[172px] animate-pulse rounded-full border-[18px] border-muted bg-transparent" />
             </div>
           </template>
         </ClientOnly>
       </div>
 
-      <div class="lg:col-span-7 print:col-span-8">
+      <div class="lg:col-span-7 print:min-w-0 print:flex-1">
         <ul class="divide-y divide-border border-y border-border">
           <li
             v-for="{ row, colorVar, opacity } in decoratedRows"
@@ -413,15 +409,19 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
               </button>
 
               <div
-                class="grid transition-[grid-template-rows,opacity] duration-200 ease-out print:!grid-rows-[1fr] print:!opacity-100"
+                class="grid transition-[grid-template-rows,opacity] duration-200 ease-out print:hidden"
                 :class="expandedKeys.includes(row.key) ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
               >
                 <div class="overflow-hidden">
-                  <p class="mt-1.5 border-r-2 border-r-border pr-3 text-xs leading-6 text-muted-foreground print:mt-1 print:text-[11px]">
+                  <p class="mt-1.5 border-r-2 border-r-border pr-3 text-xs leading-6 text-muted-foreground">
                     {{ row.reason }}
                   </p>
                 </div>
               </div>
+
+              <p class="hidden border-r-2 border-r-border pr-2.5 text-[11px] leading-5 text-muted-foreground print:block">
+                {{ row.reason }}
+              </p>
             </div>
           </li>
         </ul>
@@ -442,26 +442,14 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          class="inline-flex h-10 items-center gap-2 rounded-lg border border-primary/25 bg-surface px-4 text-xs font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          @click="handlePrint"
-        >
-          <Printer aria-hidden="true" class="h-4 w-4" />
-          <span>چاپ / ذخیره PDF</span>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          @click="emit('copy')"
-        >
-          <Check v-if="copied" aria-hidden="true" class="h-4 w-4 text-success" />
-          <Copy v-else aria-hidden="true" class="h-4 w-4 text-accent" />
-          <span>{{ copied ? 'کپی شد' : 'کپی خلاصه' }}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="inline-flex h-10 items-center gap-2 rounded-lg border border-primary/30 bg-surface px-4 text-xs font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        @click="handlePrint"
+      >
+        <Printer aria-hidden="true" class="h-4 w-4 text-accent" />
+        <span>چاپ / ذخیره PDF</span>
+      </button>
 
       <button
         type="button"

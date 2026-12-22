@@ -59,7 +59,7 @@ function handleCloseSearch(): void {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-background text-foreground">
+  <div class="flex min-h-screen flex-col bg-background text-foreground print:block print:min-h-0 print:bg-white">
     <ClientOnly>
       <LayoutAdminBar
         class="print:hidden"

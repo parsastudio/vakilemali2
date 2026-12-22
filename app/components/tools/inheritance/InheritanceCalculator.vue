@@ -19,7 +19,6 @@ type WizardStep = 'deceased' | 'heirs' | 'other_relatives' | 'estate' | 'report'
 
 withDefaults(
   defineProps<{
-    copiedSummary: boolean;
     siteName?: string;
     lawyerName?: string;
     lawyerPhone?: string;
@@ -35,7 +34,6 @@ withDefaults(
 
 const emit = defineEmits<{
   openTriage: [summaryText: string];
-  copySummary: [summaryText: string];
 }>();
 
 let branchSeq = 1;
@@ -1632,12 +1630,10 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
       v-else
       :result="result"
       :summary-line="summaryLine"
-      :copied="copiedSummary"
       :site-name="siteName"
       :lawyer-name="lawyerName"
       :lawyer-phone="lawyerPhone"
       :site-url="siteUrl"
-      @copy="emit('copySummary', result.summaryText)"
       @open-triage="emit('openTriage', result.summaryText)"
       @edit-step="handleEditStep"
       @restart="resetAll"
