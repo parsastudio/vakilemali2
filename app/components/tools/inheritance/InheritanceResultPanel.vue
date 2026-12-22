@@ -363,12 +363,16 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
                 />
               </button>
 
-              <p
-                v-show="expandedKeys.includes(row.key)"
-                class="mt-1.5 border-r-2 border-r-border pr-3 text-xs leading-6 text-muted-foreground print:!block print:mt-1 print:text-[11px]"
+              <div
+                class="grid transition-[grid-template-rows,opacity] duration-200 ease-out print:!grid-rows-[1fr] print:!opacity-100"
+                :class="expandedKeys.includes(row.key) ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
               >
-                {{ row.reason }}
-              </p>
+                <div class="overflow-hidden">
+                  <p class="mt-1.5 border-r-2 border-r-border pr-3 text-xs leading-6 text-muted-foreground print:mt-1 print:text-[11px]">
+                    {{ row.reason }}
+                  </p>
+                </div>
+              </div>
             </div>
           </li>
         </ul>

@@ -122,7 +122,7 @@ const showSpecialFlags = ref(false);
 function scrollToWizardTop(): void {
   if (!import.meta.client || !rootRef.value) return;
   const rect = rootRef.value.getBoundingClientRect();
-  if (rect.top < 0 || rect.top > 180) {
+  if (rect.top < 16) {
     rootRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -652,7 +652,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
       </div>
     </nav>
 
-    <div v-if="step === 'deceased'" class="space-y-8">
+    <div v-if="step === 'deceased'" class="flex min-h-[450px] flex-col gap-8 sm:min-h-[470px]">
       <div class="space-y-1.5">
         <p class="text-xs font-bold text-accent-text">گام ۱ از ۳</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
@@ -663,14 +663,14 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         </p>
       </div>
 
-      <div class="space-y-7 divide-y divide-border">
+      <div class="flex-1 divide-y divide-border">
         <div class="space-y-3 pb-7">
           <p class="text-sm font-bold text-foreground">جنسیت متوفی چه بوده است؟</p>
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
               :aria-pressed="form.deceasedGender === 'male'"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
               :class="
                 form.deceasedGender === 'male'
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -683,7 +683,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <button
               type="button"
               :aria-pressed="form.deceasedGender === 'female'"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
               :class="
                 form.deceasedGender === 'female'
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -696,7 +696,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           </div>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-3 pt-7">
           <p class="text-sm font-bold text-foreground">
             {{ form.deceasedGender === 'male' ? 'آیا متوفی همسر دائم (زوجه) زنده دارد؟' : 'آیا متوفی شوهر دائم زنده دارد؟' }}
           </p>
@@ -704,7 +704,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <button
               type="button"
               :aria-pressed="form.spouseCount > 0"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 form.spouseCount > 0
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -717,7 +717,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <button
               type="button"
               :aria-pressed="form.spouseCount === 0"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 form.spouseCount === 0
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -730,23 +730,26 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           </div>
 
           <div
-            v-if="form.deceasedGender === 'male' && form.spouseCount > 0"
-            class="mt-3 border-t border-border/70 pt-3"
+            class="min-h-[76px] pt-2 transition-opacity duration-200"
+            :class="form.deceasedGender === 'male' && form.spouseCount > 0 ? 'opacity-100' : 'pointer-events-none opacity-0'"
+            :inert="!(form.deceasedGender === 'male' && form.spouseCount > 0)"
           >
-            <ToolsInheritanceStepper
-              label="تعداد همسران دائم زنده"
-              hint="سهم قانونی همسران به صورت مساوی بین آن‌ها تقسیم می‌شود"
-              :model-value="form.spouseCount"
-              :min="1"
-              :max="4"
-              unit-label="نفر"
-              @update:model-value="form.spouseCount = $event"
-            />
+            <div class="border-t border-border/70 pt-2">
+              <ToolsInheritanceStepper
+                label="تعداد همسران دائم زنده"
+                hint="سهم قانونی همسران به صورت مساوی بین آن‌ها تقسیم می‌شود"
+                :model-value="Math.max(1, form.spouseCount)"
+                :min="1"
+                :max="4"
+                unit-label="نفر"
+                @update:model-value="form.spouseCount = $event"
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
+      <div class="mt-auto flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
           <span>مثال سریع:</span>
           <button
@@ -777,7 +780,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
       </div>
     </div>
 
-    <div v-else-if="step === 'heirs'" class="space-y-7">
+    <div v-else-if="step === 'heirs'" class="flex min-h-[450px] flex-col gap-6 sm:min-h-[470px]">
       <div class="space-y-1.5">
         <p class="text-xs font-bold text-accent-text">گام ۲ از ۳</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
@@ -788,124 +791,145 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         </p>
       </div>
 
-      <div class="divide-y divide-border border-y border-border">
-        <div class="grid grid-cols-1 gap-3 py-5 sm:grid-cols-2">
+      <div class="flex-1">
+        <div class="divide-y divide-border border-y border-border">
+          <div class="grid grid-cols-1 gap-3 py-5 sm:grid-cols-2">
+            <button
+              type="button"
+              :aria-pressed="form.class1.fatherAlive"
+              class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                form.class1.fatherAlive
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="form.class1.fatherAlive = !form.class1.fatherAlive"
+            >
+              <span>پدر در قید حیات است</span>
+              <Check
+                aria-hidden="true"
+                class="h-4 w-4 transition-opacity"
+                :class="form.class1.fatherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
+              />
+            </button>
+
+            <button
+              type="button"
+              :aria-pressed="form.class1.motherAlive"
+              class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              :class="
+                form.class1.motherAlive
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+              "
+              @click="form.class1.motherAlive = !form.class1.motherAlive"
+            >
+              <span>مادر در قید حیات است</span>
+              <Check
+                aria-hidden="true"
+                class="h-4 w-4 transition-opacity"
+                :class="form.class1.motherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
+              />
+            </button>
+          </div>
+
+          <div class="divide-y divide-border/70 py-1">
+            <ToolsInheritanceStepper
+              label="تعداد پسران زنده"
+              :model-value="form.class1.sons"
+              @update:model-value="form.class1.sons = $event"
+            />
+            <ToolsInheritanceStepper
+              label="تعداد دختران زنده"
+              :model-value="form.class1.daughters"
+              @update:model-value="form.class1.daughters = $event"
+            />
+          </div>
+
+          <div
+            class="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+            :class="showMotherBlockedToggle ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+            :inert="!showMotherBlockedToggle"
+          >
+            <div class="overflow-hidden">
+              <div class="py-4">
+                <label class="flex cursor-pointer items-start gap-3 text-xs leading-6 text-foreground">
+                  <input
+                    v-model="form.class1.motherBlocked"
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 shrink-0 accent-primary"
+                  >
+                  <span>
+                    <strong>آیا متوفی حداقل ۲ برادر (یا ۱ برادر و ۲ خواهر، یا ۴ خواهر) زنده دارد؟</strong>
+                    <span class="block text-[11px] text-muted-foreground">
+                      در کنار پدر زنده، بودن این خواهر و برادرها سهم مادر را کمتر می‌کند.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+            :class="!hasDirectChildrenC1 ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+            :inert="hasDirectChildrenC1"
+          >
+            <div class="overflow-hidden">
+              <div class="space-y-3 py-4">
+                <label class="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium text-foreground">
+                  <span>آیا متوفی نوه (فرزندِ پسر یا دختر فوت‌شده) زنده دارد؟</span>
+                  <input
+                    v-model="form.class1.useGrandchildren"
+                    type="checkbox"
+                    class="h-4 w-4 shrink-0 accent-primary"
+                  >
+                </label>
+
+                <div
+                  class="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+                  :class="form.class1.useGrandchildren ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+                  :inert="!form.class1.useGrandchildren"
+                >
+                  <div class="overflow-hidden">
+                    <ToolsInheritanceBranchEditor
+                      title="نوه‌های متوفی"
+                      description="برای هر پسر یا دختر فوت‌شده که فرزند زنده دارد، یک ردیف اضافه کنید."
+                      add-label="افزودن"
+                      :branches="grandchildViews"
+                      @add="addGrandchildBranch"
+                      @remove="form.class1.grandchildBranches = form.class1.grandchildBranches.filter((b) => b.id !== $event)"
+                      @update="updateGrandchildBranch"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-xl bg-surface-subtle/65 px-4 py-3 text-xs leading-6">
           <button
             type="button"
-            :aria-pressed="form.class1.fatherAlive"
-            class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            :class="
-              form.class1.fatherAlive
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-surface text-foreground hover:border-primary/40'
-            "
-            @click="form.class1.fatherAlive = !form.class1.fatherAlive"
+            class="inline-flex flex-wrap items-center gap-1.5 font-bold text-primary transition-colors hover:text-accent-text"
+            @click="enterOtherRelatives"
           >
-            <span>پدر در قید حیات است</span>
-            <Check
-              aria-hidden="true"
-              class="h-4 w-4 transition-opacity"
-              :class="form.class1.fatherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
-            />
-          </button>
-
-          <button
-            type="button"
-            :aria-pressed="form.class1.motherAlive"
-            class="flex h-12 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            :class="
-              form.class1.motherAlive
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-surface text-foreground hover:border-primary/40'
-            "
-            @click="form.class1.motherAlive = !form.class1.motherAlive"
-          >
-            <span>مادر در قید حیات است</span>
-            <Check
-              aria-hidden="true"
-              class="h-4 w-4 transition-opacity"
-              :class="form.class1.motherAlive ? 'opacity-100 text-accent' : 'opacity-20'"
-            />
+            <span>هیچ‌کدام از پدر، مادر، فرزندان یا نوه‌ها زنده نیستند — بررسی سایر اقوام (خواهر و برادر، اجداد، عمو و دایی)</span>
+            <ChevronLeft aria-hidden="true" class="h-4 w-4 shrink-0" />
           </button>
         </div>
 
-        <div class="divide-y divide-border/70 py-1">
-          <ToolsInheritanceStepper
-            label="تعداد پسران زنده"
-            :model-value="form.class1.sons"
-            @update:model-value="form.class1.sons = $event"
-          />
-          <ToolsInheritanceStepper
-            label="تعداد دختران زنده"
-            :model-value="form.class1.daughters"
-            @update:model-value="form.class1.daughters = $event"
-          />
-        </div>
-
-        <div v-if="showMotherBlockedToggle" class="py-4">
-          <label class="flex cursor-pointer items-start gap-3 text-xs leading-6 text-foreground">
-            <input
-              v-model="form.class1.motherBlocked"
-              type="checkbox"
-              class="mt-1 h-4 w-4 shrink-0 accent-primary"
-            >
-            <span>
-              <strong>آیا متوفی حداقل ۲ برادر (یا ۱ برادر و ۲ خواهر، یا ۴ خواهر) زنده دارد؟</strong>
-              <span class="block text-[11px] text-muted-foreground">
-                در کنار پدر زنده، بودن این خواهر و برادرها سهم مادر را کمتر می‌کند.
-              </span>
-            </span>
-          </label>
-        </div>
-
-        <div v-if="!hasDirectChildrenC1" class="space-y-3 py-4">
-          <label class="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium text-foreground">
-            <span>آیا متوفی نوه (فرزندِ پسر یا دختر فوت‌شده) زنده دارد؟</span>
-            <input
-              v-model="form.class1.useGrandchildren"
-              type="checkbox"
-              class="h-4 w-4 shrink-0 accent-primary"
-            >
-          </label>
-
-          <ToolsInheritanceBranchEditor
-            v-if="form.class1.useGrandchildren"
-            title="نوه‌های متوفی"
-            description="برای هر پسر یا دختر فوت‌شده که فرزند زنده دارد، یک ردیف اضافه کنید."
-            add-label="افزودن"
-            :branches="grandchildViews"
-            @add="addGrandchildBranch"
-            @remove="form.class1.grandchildBranches = form.class1.grandchildBranches.filter((b) => b.id !== $event)"
-            @update="updateGrandchildBranch"
-          />
+        <div class="mt-3 min-h-[1.5rem] text-xs leading-6">
+          <p v-if="!hasAnyClass1Heir && form.spouseCount > 0" class="text-muted-foreground">
+            هیچ وارثی در این بخش انتخاب نشده؛ اگر ادامه دهید، سهم به عنوان انحصار به همسر دائم محاسبه می‌شود.
+          </p>
+          <p v-else-if="!canProceedFromHeirs" class="font-medium text-warning">
+            برای ادامه، حداقل یکی از وراث زنده را مشخص کنید یا از گزینه «بررسی سایر اقوام» استفاده نمایید.
+          </p>
         </div>
       </div>
 
-      <div class="rounded-xl bg-surface-subtle/65 px-4 py-3 text-xs leading-6">
-        <button
-          type="button"
-          class="inline-flex flex-wrap items-center gap-1.5 font-bold text-primary transition-colors hover:text-accent-text"
-          @click="enterOtherRelatives"
-        >
-          <span>هیچ‌کدام از پدر، مادر، فرزندان یا نوه‌ها زنده نیستند — بررسی سایر اقوام (خواهر و برادر، اجداد، عمو و دایی)</span>
-          <ChevronLeft aria-hidden="true" class="h-4 w-4 shrink-0" />
-        </button>
-      </div>
-
-      <p
-        v-if="!hasAnyClass1Heir && form.spouseCount > 0"
-        class="text-xs leading-6 text-muted-foreground"
-      >
-        هیچ وارثی در این بخش انتخاب نشده؛ اگر ادامه دهید، سهم به عنوان انحصار به همسر دائم محاسبه می‌شود.
-      </p>
-      <p
-        v-else-if="!canProceedFromHeirs"
-        class="text-xs font-medium text-warning"
-      >
-        برای ادامه، حداقل یکی از وراث زنده را مشخص کنید یا از گزینه «بررسی سایر اقوام» استفاده نمایید.
-      </p>
-
-      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+      <div class="mt-auto flex items-center justify-between gap-4 border-t border-border pt-6">
         <button
           type="button"
           class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
@@ -927,7 +951,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
       </div>
     </div>
 
-    <div v-else-if="step === 'other_relatives'" class="space-y-7">
+    <div v-else-if="step === 'other_relatives'" class="flex min-h-[450px] flex-col gap-6 sm:min-h-[470px]">
       <div class="space-y-1.5">
         <button
           type="button"
@@ -1202,7 +1226,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         و همسر دائم را مشخص کنید.
       </p>
 
-      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+      <div class="mt-auto flex items-center justify-between gap-4 border-t border-border pt-6">
         <button
           type="button"
           class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
@@ -1224,7 +1248,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
       </div>
     </div>
 
-    <div v-else-if="step === 'estate'" class="space-y-8">
+    <div v-else-if="step === 'estate'" class="flex min-h-[450px] flex-col gap-6 sm:min-h-[470px]">
       <div class="space-y-1.5">
         <p class="text-xs font-bold text-accent-text">گام ۳ از ۳ (اختیاری)</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
@@ -1235,14 +1259,14 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         </p>
       </div>
 
-      <div class="space-y-5 divide-y divide-border border-y border-border">
+      <div class="flex-1 divide-y divide-border border-y border-border">
         <div class="space-y-4 py-5">
           <p class="text-sm font-bold text-foreground">آیا می‌خواهید مبلغ تومانی هر وارث هم حساب شود؟</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               :aria-pressed="!form.estate.enabled"
-              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 !form.estate.enabled
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -1255,7 +1279,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <button
               type="button"
               :aria-pressed="form.estate.enabled"
-              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 form.estate.enabled
                   ? 'border-primary bg-primary text-primary-foreground'
@@ -1267,250 +1291,273 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             </button>
           </div>
 
-          <div v-if="form.estate.enabled" class="space-y-5 pt-3">
-            <p class="text-xs text-muted-foreground">
-              مبلغ‌ها را به <strong class="text-primary">میلیون تومان</strong> وارد کنید (مثلاً برای ۲٫۵ میلیارد تومان بنویسید <span dir="ltr" class="font-bold text-foreground">2500</span>).
-            </p>
+          <div
+            class="grid transition-[grid-template-rows,opacity] duration-250 ease-out"
+            :class="form.estate.enabled ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+            :inert="!form.estate.enabled"
+          >
+            <div class="overflow-hidden px-0.5">
+              <div class="space-y-5 pt-3 pb-1">
+                <p class="text-xs text-muted-foreground">
+                  مبلغ‌ها را به <strong class="text-primary">میلیون تومان</strong> وارد کنید (مثلاً برای ۲٫۵ میلیارد تومان بنویسید <span dir="ltr" class="font-bold text-foreground">2500</span>).
+                </p>
 
-            <div v-if="!isSplitActive" class="space-y-1">
-              <label class="block space-y-1">
-                <span class="block text-xs font-bold text-foreground">ارزش کل اموال متوفی</span>
-                <span class="block text-[11px] text-muted-foreground">جمع تقریبی پول نقد، خودرو، طلا، خانه و زمین</span>
-                <div class="relative mt-1">
-                  <input
-                    type="text"
-                    inputmode="numeric"
-                    dir="ltr"
-                    :value="formatAmountInput(rawMoney.total)"
-                    placeholder="مثلاً 2500"
-                    class="h-12 w-full rounded-xl border border-input-border bg-input-bg pr-28 pl-3.5 text-left text-base font-bold tabular-nums text-foreground outline-none focus:border-primary"
-                    @input="updateMoneyField('total', ($event.target as HTMLInputElement).value)"
+                <div v-if="!isSplitActive" class="space-y-1">
+                  <label class="block space-y-1">
+                    <span class="block text-xs font-bold text-foreground">ارزش کل اموال متوفی</span>
+                    <span class="block text-[11px] text-muted-foreground">جمع تقریبی پول نقد، خودرو، طلا، خانه و زمین</span>
+                    <div class="relative mt-1">
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        dir="ltr"
+                        :value="formatAmountInput(rawMoney.total)"
+                        placeholder="مثلاً 2500"
+                        class="h-12 w-full rounded-xl border border-input-border bg-input-bg pr-28 pl-3.5 text-left text-base font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                        @input="updateMoneyField('total', ($event.target as HTMLInputElement).value)"
+                      >
+                      <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                        میلیون تومان
+                      </span>
+                    </div>
+                  </label>
+
+                  <p
+                    class="min-h-[1.35rem] text-[11px] leading-5 transition-opacity duration-150"
+                    :class="[
+                      resolvedMoney.total.amount > 0n ? 'opacity-100' : 'opacity-0',
+                      resolvedMoney.total.interpretedAsFullToman ? 'text-warning' : 'text-accent-text',
+                    ]"
                   >
-                  <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">
-                    میلیون تومان
-                  </span>
+                    <template v-if="resolvedMoney.total.amount > 0n && resolvedMoney.total.interpretedAsFullToman">
+                      به نظر می‌رسد به تومان وارد کرده‌اید — معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong> حساب می‌شود.
+                      <button
+                        v-if="resolvedMoney.total.canConvertToMillion"
+                        type="button"
+                        class="mr-1 font-bold underline"
+                        @click="convertFieldToMillion('total')"
+                      >
+                        تبدیل به میلیون
+                      </button>
+                    </template>
+                    <template v-else-if="resolvedMoney.total.amount > 0n">
+                      معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong>
+                    </template>
+                  </p>
                 </div>
-              </label>
 
-              <p
-                v-if="resolvedMoney.total.amount > 0n"
-                class="text-[11px] leading-5"
-                :class="resolvedMoney.total.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
-              >
-                <template v-if="resolvedMoney.total.interpretedAsFullToman">
-                  به نظر می‌رسد به تومان وارد کرده‌اید — معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong> حساب می‌شود.
-                  <button
-                    v-if="resolvedMoney.total.canConvertToMillion"
-                    type="button"
-                    class="mr-1 font-bold underline"
-                    @click="convertFieldToMillion('total')"
-                  >
-                    تبدیل به میلیون
-                  </button>
-                </template>
-                <template v-else>
-                  معادل <strong>{{ formatTomanWordsFa(resolvedMoney.total.amount) }}</strong>
-                </template>
-              </p>
+                <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div class="space-y-1">
+                    <label class="block space-y-1">
+                      <span class="block text-xs font-bold text-foreground">اموال قابل جابه‌جایی (منقول)</span>
+                      <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل</span>
+                      <div class="relative mt-1">
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          dir="ltr"
+                          :value="formatAmountInput(rawMoney.movable)"
+                          placeholder="مثلاً 500"
+                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                          @input="updateMoneyField('movable', ($event.target as HTMLInputElement).value)"
+                        >
+                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                          میلیون تومان
+                        </span>
+                      </div>
+                    </label>
+                    <p
+                      class="min-h-[1.35rem] text-[11px] leading-5 transition-opacity duration-150"
+                      :class="[
+                        resolvedMoney.movable.amount > 0n ? 'opacity-100' : 'opacity-0',
+                        resolvedMoney.movable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text',
+                      ]"
+                    >
+                      <template v-if="resolvedMoney.movable.amount > 0n && resolvedMoney.movable.interpretedAsFullToman">
+                        به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
+                        <button
+                          v-if="resolvedMoney.movable.canConvertToMillion"
+                          type="button"
+                          class="mr-1 font-bold underline"
+                          @click="convertFieldToMillion('movable')"
+                        >
+                          تبدیل
+                        </button>
+                      </template>
+                      <template v-else-if="resolvedMoney.movable.amount > 0n">
+                        معادل <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
+                      </template>
+                    </p>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label class="block space-y-1">
+                      <span class="block text-xs font-bold text-foreground">ملک و زمین (غیرمنقول)</span>
+                      <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
+                      <div class="relative mt-1">
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          dir="ltr"
+                          :value="formatAmountInput(rawMoney.immovable)"
+                          placeholder="مثلاً 2000"
+                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                          @input="updateMoneyField('immovable', ($event.target as HTMLInputElement).value)"
+                        >
+                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                          میلیون تومان
+                        </span>
+                      </div>
+                    </label>
+                    <p
+                      class="min-h-[1.35rem] text-[11px] leading-5 transition-opacity duration-150"
+                      :class="[
+                        resolvedMoney.immovable.amount > 0n ? 'opacity-100' : 'opacity-0',
+                        resolvedMoney.immovable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text',
+                      ]"
+                    >
+                      <template v-if="resolvedMoney.immovable.amount > 0n && resolvedMoney.immovable.interpretedAsFullToman">
+                        به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
+                        <button
+                          v-if="resolvedMoney.immovable.canConvertToMillion"
+                          type="button"
+                          class="mr-1 font-bold underline"
+                          @click="convertFieldToMillion('immovable')"
+                        >
+                          تبدیل
+                        </button>
+                      </template>
+                      <template v-else-if="resolvedMoney.immovable.amount > 0n">
+                        معادل <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
+                      </template>
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  v-if="hasWifeSelected"
+                  type="button"
+                  class="text-xs font-bold text-accent-text underline-offset-4 hover:underline"
+                  @click="toggleSplitEstate"
+                >
+                  {{
+                    isSplitActive
+                      ? 'برگشت به وارد کردن یک عدد کلی'
+                      : 'تفکیک پول و وسایل از ملک و زمین برای سهم همسر زن (اختیاری)'
+                  }}
+                </button>
+
+                <div class="grid grid-cols-1 gap-4 border-t border-border/70 pt-4 sm:grid-cols-2">
+                  <div class="space-y-1">
+                    <label class="block space-y-1">
+                      <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
+                      <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه و کفن‌ودفن</span>
+                      <div class="relative mt-1">
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          dir="ltr"
+                          :value="formatAmountInput(rawMoney.debts)"
+                          placeholder="مثلاً 200"
+                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                          @input="updateMoneyField('debts', ($event.target as HTMLInputElement).value)"
+                        >
+                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                          میلیون تومان
+                        </span>
+                      </div>
+                    </label>
+                    <p
+                      class="min-h-[1.35rem] text-[11px] leading-5 transition-opacity duration-150"
+                      :class="[
+                        resolvedMoney.debts.amount > 0n ? 'opacity-100' : 'opacity-0',
+                        resolvedMoney.debts.interpretedAsFullToman ? 'text-warning' : 'text-accent-text',
+                      ]"
+                    >
+                      <template v-if="resolvedMoney.debts.amount > 0n && resolvedMoney.debts.interpretedAsFullToman">
+                        به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
+                        <button
+                          v-if="resolvedMoney.debts.canConvertToMillion"
+                          type="button"
+                          class="mr-1 font-bold underline"
+                          @click="convertFieldToMillion('debts')"
+                        >
+                          تبدیل
+                        </button>
+                      </template>
+                      <template v-else-if="resolvedMoney.debts.amount > 0n">
+                        معادل <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
+                      </template>
+                    </p>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label class="block space-y-1">
+                      <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
+                      <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را وصیت کرده است</span>
+                      <div class="relative mt-1">
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          dir="ltr"
+                          :value="formatAmountInput(rawMoney.will)"
+                          placeholder="مثلاً 100"
+                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                          @input="updateMoneyField('will', ($event.target as HTMLInputElement).value)"
+                        >
+                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                          میلیون تومان
+                        </span>
+                      </div>
+                    </label>
+                    <p
+                      class="min-h-[1.35rem] text-[11px] leading-5 transition-opacity duration-150"
+                      :class="[
+                        resolvedMoney.will.amount > 0n ? 'opacity-100' : 'opacity-0',
+                        resolvedMoney.will.interpretedAsFullToman ? 'text-warning' : 'text-accent-text',
+                      ]"
+                    >
+                      <template v-if="resolvedMoney.will.amount > 0n && resolvedMoney.will.interpretedAsFullToman">
+                        به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
+                        <button
+                          v-if="resolvedMoney.will.canConvertToMillion"
+                          type="button"
+                          class="mr-1 font-bold underline"
+                          @click="convertFieldToMillion('will')"
+                        >
+                          تبدیل
+                        </button>
+                      </template>
+                      <template v-else-if="resolvedMoney.will.amount > 0n">
+                        معادل <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
+                      </template>
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  class="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+                  :class="isWillOverThird ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+                  :inert="!isWillOverThird"
+                >
+                  <div class="overflow-hidden">
+                    <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning-border/80 bg-warning-surface/65 p-3 text-xs leading-6 text-foreground">
+                      <input
+                        v-model="form.estate.willApprovedByHeirs"
+                        type="checkbox"
+                        class="mt-1 h-4 w-4 shrink-0 accent-primary"
+                      >
+                      <span>
+                        <strong>آیا همه وراث با این مبلغ وصیت موافق‌اند؟</strong>
+                        <span class="block text-[11px] text-muted-foreground">
+                          مبلغ واردشده بیشتر از یک‌سوم اموال است؛ اگر وراث موافق نباشند، طبق قانون فقط تا یک‌سوم حساب می‌شود.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
             </div>
-
-            <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div class="space-y-1">
-                <label class="block space-y-1">
-                  <span class="block text-xs font-bold text-foreground">اموال قابل جابه‌جایی (منقول)</span>
-                  <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل</span>
-                  <div class="relative mt-1">
-                    <input
-                      type="text"
-                      inputmode="numeric"
-                      dir="ltr"
-                      :value="formatAmountInput(rawMoney.movable)"
-                      placeholder="مثلاً 500"
-                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
-                      @input="updateMoneyField('movable', ($event.target as HTMLInputElement).value)"
-                    >
-                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                      میلیون تومان
-                    </span>
-                  </div>
-                </label>
-                <p
-                  v-if="resolvedMoney.movable.amount > 0n"
-                  class="text-[11px] leading-5"
-                  :class="resolvedMoney.movable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
-                >
-                  <template v-if="resolvedMoney.movable.interpretedAsFullToman">
-                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
-                    <button
-                      v-if="resolvedMoney.movable.canConvertToMillion"
-                      type="button"
-                      class="mr-1 font-bold underline"
-                      @click="convertFieldToMillion('movable')"
-                    >
-                      تبدیل
-                    </button>
-                  </template>
-                  <template v-else>
-                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.movable.amount) }}</strong>
-                  </template>
-                </p>
-              </div>
-
-              <div class="space-y-1">
-                <label class="block space-y-1">
-                  <span class="block text-xs font-bold text-foreground">ملک و زمین (غیرمنقول)</span>
-                  <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
-                  <div class="relative mt-1">
-                    <input
-                      type="text"
-                      inputmode="numeric"
-                      dir="ltr"
-                      :value="formatAmountInput(rawMoney.immovable)"
-                      placeholder="مثلاً 2000"
-                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
-                      @input="updateMoneyField('immovable', ($event.target as HTMLInputElement).value)"
-                    >
-                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                      میلیون تومان
-                    </span>
-                  </div>
-                </label>
-                <p
-                  v-if="resolvedMoney.immovable.amount > 0n"
-                  class="text-[11px] leading-5"
-                  :class="resolvedMoney.immovable.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
-                >
-                  <template v-if="resolvedMoney.immovable.interpretedAsFullToman">
-                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
-                    <button
-                      v-if="resolvedMoney.immovable.canConvertToMillion"
-                      type="button"
-                      class="mr-1 font-bold underline"
-                      @click="convertFieldToMillion('immovable')"
-                    >
-                      تبدیل
-                    </button>
-                  </template>
-                  <template v-else>
-                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.immovable.amount) }}</strong>
-                  </template>
-                </p>
-              </div>
-            </div>
-
-            <button
-              v-if="hasWifeSelected"
-              type="button"
-              class="text-xs font-bold text-accent-text underline-offset-4 hover:underline"
-              @click="toggleSplitEstate"
-            >
-              {{
-                isSplitActive
-                  ? 'برگشت به وارد کردن یک عدد کلی'
-                  : 'تفکیک پول و وسایل از ملک و زمین برای سهم همسر زن (اختیاری)'
-              }}
-            </button>
-
-            <div class="grid grid-cols-1 gap-4 border-t border-border/70 pt-4 sm:grid-cols-2">
-              <div class="space-y-1">
-                <label class="block space-y-1">
-                  <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
-                  <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه و کفن‌ودفن</span>
-                  <div class="relative mt-1">
-                    <input
-                      type="text"
-                      inputmode="numeric"
-                      dir="ltr"
-                      :value="formatAmountInput(rawMoney.debts)"
-                      placeholder="مثلاً 200"
-                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                      @input="updateMoneyField('debts', ($event.target as HTMLInputElement).value)"
-                    >
-                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                      میلیون تومان
-                    </span>
-                  </div>
-                </label>
-                <p
-                  v-if="resolvedMoney.debts.amount > 0n"
-                  class="text-[11px] leading-5"
-                  :class="resolvedMoney.debts.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
-                >
-                  <template v-if="resolvedMoney.debts.interpretedAsFullToman">
-                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
-                    <button
-                      v-if="resolvedMoney.debts.canConvertToMillion"
-                      type="button"
-                      class="mr-1 font-bold underline"
-                      @click="convertFieldToMillion('debts')"
-                    >
-                      تبدیل
-                    </button>
-                  </template>
-                  <template v-else>
-                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.debts.amount) }}</strong>
-                  </template>
-                </p>
-              </div>
-
-              <div class="space-y-1">
-                <label class="block space-y-1">
-                  <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
-                  <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را وصیت کرده است</span>
-                  <div class="relative mt-1">
-                    <input
-                      type="text"
-                      inputmode="numeric"
-                      dir="ltr"
-                      :value="formatAmountInput(rawMoney.will)"
-                      placeholder="مثلاً 100"
-                      class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                      @input="updateMoneyField('will', ($event.target as HTMLInputElement).value)"
-                    >
-                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                      میلیون تومان
-                    </span>
-                  </div>
-                </label>
-                <p
-                  v-if="resolvedMoney.will.amount > 0n"
-                  class="text-[11px] leading-5"
-                  :class="resolvedMoney.will.interpretedAsFullToman ? 'text-warning' : 'text-accent-text'"
-                >
-                  <template v-if="resolvedMoney.will.interpretedAsFullToman">
-                    به تومان حساب شد: <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
-                    <button
-                      v-if="resolvedMoney.will.canConvertToMillion"
-                      type="button"
-                      class="mr-1 font-bold underline"
-                      @click="convertFieldToMillion('will')"
-                    >
-                      تبدیل
-                    </button>
-                  </template>
-                  <template v-else>
-                    معادل <strong>{{ formatTomanWordsFa(resolvedMoney.will.amount) }}</strong>
-                  </template>
-                </p>
-              </div>
-            </div>
-
-            <label
-              v-if="isWillOverThird"
-              class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning-border/80 bg-warning-surface/65 p-3 text-xs leading-6 text-foreground"
-            >
-              <input
-                v-model="form.estate.willApprovedByHeirs"
-                type="checkbox"
-                class="mt-1 h-4 w-4 shrink-0 accent-primary"
-              >
-              <span>
-                <strong>آیا همه وراث با این مبلغ وصیت موافق‌اند؟</strong>
-                <span class="block text-[11px] text-muted-foreground">
-                  مبلغ واردشده بیشتر از یک‌سوم اموال است؛ اگر وراث موافق نباشند، طبق قانون فقط تا یک‌سوم حساب می‌شود.
-                </span>
-              </span>
-            </label>
           </div>
         </div>
 
@@ -1524,35 +1571,43 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <span>شرایط خاص پرونده (اختیاری)</span>
             <ChevronDown
               aria-hidden="true"
-              class="h-4 w-4 text-muted-foreground transition-transform"
+              class="h-4 w-4 text-muted-foreground transition-transform duration-200"
               :class="showSpecialFlags ? 'rotate-180' : ''"
             />
           </button>
 
-          <div v-show="showSpecialFlags" class="mt-4 space-y-2.5">
-            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-              <input v-model="form.flags.hasDispute" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>بین وراث اختلاف هست یا کسی برای فروش و تقسیم همکاری نمی‌کند.</span>
-            </label>
+          <div
+            class="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+            :class="showSpecialFlags ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'"
+            :inert="!showSpecialFlags"
+          >
+            <div class="overflow-hidden">
+              <div class="space-y-2.5 pt-4">
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+                  <input v-model="form.flags.hasDispute" type="checkbox" class="h-4 w-4 accent-primary">
+                  <span>بین وراث اختلاف هست یا کسی برای فروش و تقسیم همکاری نمی‌کند.</span>
+                </label>
 
-            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-              <input v-model="form.flags.hasPregnancy" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>در زمان فوت، خانم باردار (فرزندِ به‌دنیا‌نیامده) وجود داشته است.</span>
-            </label>
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+                  <input v-model="form.flags.hasPregnancy" type="checkbox" class="h-4 w-4 accent-primary">
+                  <span>در زمان فوت، خانم باردار (فرزندِ به‌دنیا‌نیامده) وجود داشته است.</span>
+                </label>
 
-            <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-              <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>یکی از وراث ناپدید است و از زنده یا مرده بودنش خبری نیست.</span>
-            </label>
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+                  <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
+                  <span>یکی از وراث ناپدید است و از زنده یا مرده بودنش خبری نیست.</span>
+                </label>
 
-            <p class="pt-1 text-[11px] leading-6 text-muted-foreground">
-              در موارد خاص مثل اختلاف دین، قتل یا طلاق در زمان بیماری، محاسبه نهایی نیاز به بررسی وکیل دارد.
-            </p>
+                <p class="pt-1 text-[11px] leading-6 text-muted-foreground">
+                  در موارد خاص مثل اختلاف دین، قتل یا طلاق در زمان بیماری، محاسبه نهایی نیاز به بررسی وکیل دارد.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-4 border-t border-border pt-6">
+      <div class="mt-auto flex items-center justify-between gap-4 border-t border-border pt-6">
         <button
           type="button"
           class="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
