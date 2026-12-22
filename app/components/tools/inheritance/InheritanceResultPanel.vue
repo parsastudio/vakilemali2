@@ -2,7 +2,6 @@
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
   ChevronDown,
   Copy,
   FileText,
@@ -17,7 +16,7 @@ import {
   formatBigIntGroupedFa,
   formatSerializedFractionFa,
 } from '~/core/tools/inheritanceFraction';
-import type { InheritanceHeirGroup, InheritanceResult } from '~/domain/tools/inheritance';
+import type { InheritanceHeirGroup, InheritanceResult, InheritanceResultRow } from '~/domain/tools/inheritance';
 
 const props = withDefaults(
   defineProps<{
@@ -67,6 +66,58 @@ function handlePrint(): void {
   });
 }
 
+function formatCompactTomanFa(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, '');
+  if (!digits) return '۰';
+  const amount = BigInt(digits);
+  if (amount >= 1_000_000_000n) {
+    const whole = amount / 1_000_000_000n;
+    const dec = (amount % 1_000_000_000n) / 100_000_000n;
+    return dec > 0n
+      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیارد ت`
+      : `${toPersianDigits(whole.toString())} میلیارد ت`;
+  }
+  if (amount >= 1_000_000n) {
+    const whole = amount / 1_000_000n;
+    const dec = (amount % 1_000_000n) / 100_000n;
+    return dec > 0n
+      ? `${toPersianDigits(whole.toString())}٫${toPersianDigits(dec.toString())} میلیون ت`
+      : `${toPersianDigits(whole.toString())} میلیون ت`;
+  }
+  return `${formatBigIntGroupedFa(amount)} ت`;
+}
+
+function getRowHint(row: InheritanceResultRow): string | null {
+  if (row.key === 'state') {
+    return 'بدون وارث نسبی (بلاوارث)';
+  }
+  if (row.key === 'wife' && props.result.estateSummary?.hasImmovableForWife) {
+    return 'از اصل پول و وسایل + قیمت ملک و زمین';
+  }
+  return null;
+}
+
+function getPrimaryAmountLabel(row: InheritanceResultRow): string {
+  if (row.count > 1 && row.perPersonAmountToman) {
+    return `${formatBigIntGroupedFa(row.perPersonAmountToman)} تومان`;
+  }
+  return `${formatBigIntGroupedFa(row.totalAmountToman ?? '0')} تومان`;
+}
+
+function getSecondaryMetaLine(row: InheritanceResultRow): string {
+  if (row.totalAmountToman) {
+    if (row.count > 1) {
+      return `سهم هر نفر (${formatSerializedFractionFa(row.perPersonShare)}) · جمع کل: ${formatBigIntGroupedFa(row.totalAmountToman)} تومان`;
+    }
+    return `سهم قانونی: ${formatSerializedFractionFa(row.totalShare)} (${toPersianDigits(row.percent)}٪)`;
+  }
+
+  if (row.count > 1) {
+    return `${toPersianDigits(row.perPersonPercent)}٪ هر نفر · جمع ${toPersianDigits(row.count)} نفر: ${formatSerializedFractionFa(row.totalShare)}`;
+  }
+  return `${toPersianDigits(row.percent)}٪ از کل اموال`;
+}
+
 const GROUP_COLOR_VAR: Record<InheritanceHeirGroup, string> = {
   spouse: 'var(--accent)',
   parent: 'var(--primary-light)',
@@ -113,25 +164,27 @@ const totalHeirsCount = computed(() =>
 );
 
 const chartCenterTitle = computed(() =>
-  props.result.estateSummary ? 'ترکه خالص' : 'تعداد وراث',
+  props.result.estateSummary ? 'قابل تقسیم' : 'تعداد وراث',
 );
 
 const chartCenterValue = computed(() => {
   if (props.result.estateSummary) {
-    return `${formatBigIntGroupedFa(props.result.estateSummary.netToman)} ت`;
+    return formatCompactTomanFa(props.result.estateSummary.netToman);
   }
   return `${toPersianDigits(totalHeirsCount.value)} نفر`;
 });
 
-const isTotalOne = computed(
-  () => props.result.totalCheck.n === '1' && props.result.totalCheck.d === '1',
-);
+const hasDeductions = computed(() => {
+  const s = props.result.estateSummary;
+  if (!s) return false;
+  return BigInt(s.debtsToman) > 0n || BigInt(s.effectiveWillToman) > 0n;
+});
 
 const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, ''));
 </script>
 
 <template>
-  <div id="inheritance-result" class="space-y-8 print:space-y-5">
+  <div id="inheritance-result" class="space-y-7 print:space-y-5">
     <div class="hidden border-b-2 border-primary pb-4 print:flex print:items-center print:justify-between print:gap-4">
       <div class="flex items-center gap-3">
         <img src="/logo.svg" :alt="`لوگو ${siteName}`" class="h-12 w-12 shrink-0 object-contain">
@@ -150,39 +203,28 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
       </div>
     </div>
 
-    <div class="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end print:border-b print:pb-3">
-      <div class="space-y-1.5">
-        <p class="text-xs font-bold text-accent-text print:hidden">گزارش محاسبه آماده شد</p>
+    <div class="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end print:pb-3">
+      <div class="space-y-1">
         <h2 class="text-xl font-bold text-primary sm:text-2xl print:text-lg">
-          جدول رسمی تقسیم سهم‌الارث
+          سهم هر یک از وراث
         </h2>
         <p class="text-xs leading-6 text-muted-foreground sm:text-[13px]">
           {{ summaryLine }}
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 print:hidden">
-        <span
-          v-if="result.status === 'ok' && isTotalOne"
-          class="inline-flex items-center gap-1.5 text-xs font-bold text-success"
-        >
-          <CheckCircle2 aria-hidden="true" class="h-4 w-4" />
-          <span>مجموع دقیق: ۱/۱</span>
-        </span>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-          @click="emit('editStep', 'heirs')"
-        >
-          <Pencil aria-hidden="true" class="h-3.5 w-3.5 text-accent" />
-          <span>ویرایش وراث</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary print:hidden"
+        @click="emit('editStep', 'heirs')"
+      >
+        <Pencil aria-hidden="true" class="h-3.5 w-3.5 text-accent" />
+        <span>ویرایش</span>
+      </button>
     </div>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground print:hidden">
-      <span class="font-medium">ویرایش سریع:</span>
+      <span class="font-medium">تغییر سریع:</span>
       <button
         type="button"
         class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
@@ -196,7 +238,7 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
         class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
         @click="emit('editStep', 'heirs')"
       >
-        وراث و تعداد
+        وراث
       </button>
       <span class="text-border">•</span>
       <button
@@ -204,38 +246,30 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
         class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
         @click="emit('editStep', 'estate')"
       >
-        مبلغ ترکه و شرایط خاص
+        مبلغ اموال
       </button>
     </div>
 
     <div
       v-if="result.estateSummary"
-      class="print-avoid-break grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border bg-surface-subtle/45 px-4 py-4 text-xs tabular-nums sm:grid-cols-4 sm:px-5"
+      class="print-avoid-break rounded-xl bg-surface-subtle/60 px-4 py-3.5 text-xs tabular-nums sm:px-5"
     >
-      <div>
-        <p class="text-[11px] text-muted-foreground">جمع کل اموال</p>
-        <p class="mt-0.5 text-sm font-bold text-foreground">
-          {{ formatBigIntGroupedFa(result.estateSummary.grossToman) }} تومان
-        </p>
-      </div>
-      <div>
-        <p class="text-[11px] text-muted-foreground">دیون، مهریه و کفن‌ودفن</p>
-        <p class="mt-0.5 text-sm font-bold text-foreground">
-          {{ formatBigIntGroupedFa(result.estateSummary.debtsToman) }} تومان
-        </p>
-      </div>
-      <div>
-        <p class="text-[11px] text-muted-foreground">وصیت اعمال‌شده</p>
-        <p class="mt-0.5 text-sm font-bold text-foreground">
-          {{ formatBigIntGroupedFa(result.estateSummary.effectiveWillToman) }} تومان
-        </p>
-      </div>
-      <div>
-        <p class="text-[11px] text-muted-foreground">ترکه خالص قابل تقسیم</p>
-        <p class="mt-0.5 text-sm font-extrabold text-primary">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <span class="font-medium text-muted-foreground">مبلغ قابل تقسیم بین وراث</span>
+        <strong class="text-base font-extrabold text-primary sm:text-lg">
           {{ formatBigIntGroupedFa(result.estateSummary.netToman) }} تومان
-        </p>
+        </strong>
       </div>
+
+      <p v-if="hasDeductions" class="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+        از {{ formatBigIntGroupedFa(result.estateSummary.grossToman) }} تومان کل اموال
+        <template v-if="BigInt(result.estateSummary.debtsToman) > 0n">
+          ، پس از کسر {{ formatBigIntGroupedFa(result.estateSummary.debtsToman) }} تومان بدهی و مهریه
+        </template>
+        <template v-if="BigInt(result.estateSummary.effectiveWillToman) > 0n">
+          و {{ formatBigIntGroupedFa(result.estateSummary.effectiveWillToman) }} تومان وصیت
+        </template>
+      </p>
     </div>
 
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 print:grid-cols-12 print:gap-6">
@@ -252,19 +286,10 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
             </div>
           </template>
         </ClientOnly>
-
-        <p class="mt-3 text-center text-[11px] leading-5 text-muted-foreground">
-          نسبت سهام بر اساس قوانین جاری مدنی ایران محاسبه شده و جمع کل دقیقاً برابر ۱/۱ است.
-        </p>
       </div>
 
       <div class="lg:col-span-7 print:col-span-8">
-        <div class="flex items-center justify-between border-b border-primary/20 pb-2 text-[11px] font-bold text-muted-foreground">
-          <span>وارث / گروه</span>
-          <span>سهم قانونی</span>
-        </div>
-
-        <ul class="divide-y divide-border">
+        <ul class="divide-y divide-border border-y border-border">
           <li
             v-for="{ row, colorVar, opacity } in decoratedRows"
             :key="row.key"
@@ -282,64 +307,45 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
                   <p class="text-sm font-bold text-primary sm:text-[15px]">
                     {{ row.label }}
                   </p>
-                  <p class="text-xs text-muted-foreground">
-                    {{ row.assetNote }}
+                  <p v-if="getRowHint(row)" class="text-xs text-muted-foreground">
+                    {{ getRowHint(row) }}
+                  </p>
+                  <p class="text-xs text-muted-foreground tabular-nums">
+                    {{ getSecondaryMetaLine(row) }}
                   </p>
                 </div>
               </div>
 
               <div class="shrink-0 text-left tabular-nums">
-                <p dir="ltr" class="text-lg font-extrabold leading-none text-primary sm:text-xl">
-                  {{ formatSerializedFractionFa(row.totalShare) }}
+                <p
+                  v-if="row.totalAmountToman"
+                  class="text-sm font-extrabold text-primary sm:text-base"
+                >
+                  {{ getPrimaryAmountLabel(row) }}
                 </p>
-                <p class="mt-1 text-xs font-bold text-accent-text">
-                  {{ toPersianDigits(row.percent) }}٪
+                <p
+                  v-else
+                  dir="ltr"
+                  class="text-lg font-extrabold leading-none text-primary sm:text-xl"
+                >
+                  {{ formatSerializedFractionFa(row.count > 1 ? row.perPersonShare : row.totalShare) }}
+                </p>
+                <p v-if="!row.totalAmountToman && row.count > 1" class="mt-1 text-[11px] font-medium text-muted-foreground">
+                  سهم هر نفر
+                </p>
+                <p v-else-if="row.totalAmountToman && row.count > 1" class="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                  سهم هر نفر
                 </p>
               </div>
             </div>
 
             <div
-              v-if="row.count > 1 || row.totalAmountToman"
-              class="mt-3 mr-6 space-y-1 text-xs tabular-nums"
+              v-if="row.movableAmountToman && row.immovableAmountToman"
+              class="mt-2.5 mr-6 border-r-2 border-r-accent bg-accent/5 px-3 py-2 text-[11px] leading-6 text-foreground/90 tabular-nums"
             >
-              <div v-if="row.count > 1" class="flex items-center justify-between text-muted-foreground">
-                <span>سهم هر نفر ({{ toPersianDigits(row.count) }} نفر)</span>
-                <span class="font-bold text-foreground">
-                  <span dir="ltr">{{ formatSerializedFractionFa(row.perPersonShare) }}</span>
-                  <span class="mr-1 font-normal text-muted-foreground">({{ toPersianDigits(row.perPersonPercent) }}٪)</span>
-                </span>
-              </div>
-
-              <div v-if="row.totalAmountToman" class="flex items-center justify-between">
-                <span class="text-muted-foreground">مبلغ کل</span>
-                <span class="font-bold text-primary">
-                  {{ formatBigIntGroupedFa(row.totalAmountToman) }} تومان
-                </span>
-              </div>
-
-              <div
-                v-if="row.count > 1 && row.perPersonAmountToman"
-                class="flex items-center justify-between text-muted-foreground"
-              >
-                <span>مبلغ هر نفر</span>
-                <span class="font-bold text-foreground">
-                  {{ formatBigIntGroupedFa(row.perPersonAmountToman) }} تومان
-                </span>
-              </div>
-
-              <div
-                v-if="row.movableAmountToman && row.immovableAmountToman"
-                class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 border-r-2 border-r-accent bg-accent/5 px-3 py-2 text-[11px]"
-              >
-                <span>
-                  <span class="text-muted-foreground">عین منقول:</span>
-                  <strong class="mr-1 text-primary">{{ formatBigIntGroupedFa(row.movableAmountToman) }} تومان</strong>
-                </span>
-                <span>
-                  <span class="text-muted-foreground">قیمت غیرمنقول (عرصه/اعیان):</span>
-                  <strong class="mr-1 text-accent-text">{{ formatBigIntGroupedFa(row.immovableAmountToman) }} تومان</strong>
-                </span>
-              </div>
+              <strong>{{ formatBigIntGroupedFa(row.movableAmountToman) }} تومان</strong> از اصل پول و وسایل (منقول)
+              +
+              <strong>{{ formatBigIntGroupedFa(row.immovableAmountToman) }} تومان</strong> از قیمت ملک و زمین (غیرمنقول)
             </div>
 
             <div class="mr-6 mt-2">
@@ -349,7 +355,7 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
                 class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-primary print:hidden"
                 @click="toggleReason(row.key)"
               >
-                <span>مستند قانونی این سهم</span>
+                <span>چرا این سهم؟ (مستند قانونی)</span>
                 <ChevronDown
                   aria-hidden="true"
                   class="h-3.5 w-3.5 transition-transform"
@@ -366,14 +372,6 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
             </div>
           </li>
         </ul>
-
-        <div class="flex items-center justify-between border-t-2 border-primary/15 pt-3 text-xs font-bold tabular-nums">
-          <span class="text-muted-foreground">جمع کل سهام محاسبه‌شده</span>
-          <span class="text-primary">
-            <span dir="ltr">{{ formatSerializedFractionFa(result.totalCheck) }}</span>
-            <span class="mr-1.5 text-accent-text">(۱۰۰٪)</span>
-          </span>
-        </div>
       </div>
     </div>
 
@@ -408,7 +406,7 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
         >
           <Check v-if="copied" aria-hidden="true" class="h-4 w-4 text-success" />
           <Copy v-else aria-hidden="true" class="h-4 w-4 text-accent" />
-          <span>{{ copied ? 'خلاصه کپی شد' : 'کپی خلاصه محاسبه' }}</span>
+          <span>{{ copied ? 'کپی شد' : 'کپی خلاصه' }}</span>
         </button>
       </div>
 
@@ -435,14 +433,14 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
           @click="emit('openTriage')"
         >
           <FileText aria-hidden="true" class="h-3.5 w-3.5 text-accent" />
-          <span>ارسال این گزارش برای بررسی وکیل</span>
+          <span>ارسال برای بررسی وکیل</span>
         </button>
       </template>
     </ToolsResultCallout>
 
     <div class="hidden border-t border-border pt-3 text-[10px] leading-5 text-muted-foreground print:flex print:items-center print:justify-between print:gap-4">
       <span>
-        این گزارش جنبه برآورد اولیه دارد و جایگزین گواهی انحصار وراثت یا نظر کارشناسی رسمی نیست.
+        این برآورد جنبه راهنمایی اولیه دارد و جایگزین گواهی انحصار وراثت یا نظر کارشناسی رسمی نیست.
       </span>
       <span dir="ltr" class="shrink-0 font-bold text-primary">
         {{ cleanSiteHost }} • {{ formatPhoneDisplay(lawyerPhone) }}

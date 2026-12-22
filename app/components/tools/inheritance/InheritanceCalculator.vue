@@ -312,6 +312,34 @@ function formatAmountInput(raw: string): string {
   return digits ? toPersianDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬')) : '';
 }
 
+function parseAmountBigInt(raw: string): bigint {
+  const digits = toEnglishDigits(raw).replace(/[^\d]/g, '');
+  if (!digits) return 0n;
+  try {
+    return BigInt(digits);
+  } catch {
+    return 0n;
+  }
+}
+
+const isWillOverThird = computed(() => {
+  if (!form.estate.enabled) return false;
+  const gross =
+    parseAmountBigInt(form.estate.movableToman) +
+    parseAmountBigInt(form.estate.immovableToman);
+  if (gross <= 0n) return false;
+  const debts = parseAmountBigInt(form.estate.debtsToman);
+  const afterDebts = gross > debts ? gross - debts : 0n;
+  const will = parseAmountBigInt(form.estate.willToman);
+  return will > afterDebts / 3n;
+});
+
+watch(isWillOverThird, (overThird) => {
+  if (!overThird && form.estate.willApprovedByHeirs) {
+    form.estate.willApprovedByHeirs = false;
+  }
+});
+
 function updateEstateField(
   field: 'movableToman' | 'immovableToman' | 'debtsToman' | 'willToman',
   raw: string,
@@ -716,9 +744,9 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
               class="mt-1 h-4 w-4 shrink-0 accent-primary"
             >
             <span>
-              <strong>آیا متوفی حداقل ۲ برادر (یا ۱ برادر و ۲ خواهر، یا ۴ خواهر) پدرومادری یا پدری دارد؟</strong>
+              <strong>آیا متوفی حداقل ۲ برادر (یا ۱ برادر و ۲ خواهر، یا ۴ خواهر) زنده دارد؟</strong>
               <span class="block text-[11px] text-muted-foreground">
-                با وجود این شرایط و زنده بودن پدر، سهم مادر از ۱/۳ به ۱/۶ کاهش می‌یابد (بند ب ماده ۸۹۲).
+                در کنار پدر زنده، بودن این خواهر و برادرها سهم مادر را کمتر می‌کند.
               </span>
             </span>
           </label>
@@ -736,9 +764,9 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
 
           <ToolsInheritanceBranchEditor
             v-if="form.class1.useGrandchildren"
-            title="شاخه‌های نوه‌های متوفی"
-            description="برای هر فرزند فوت‌شده که نوه زنده دارد، یک شاخه اضافه کنید (ماده ۹۱۱ قانون مدنی)."
-            add-label="افزودن شاخه"
+            title="نوه‌های متوفی"
+            description="برای هر پسر یا دختر فوت‌شده که فرزند زنده دارد، یک ردیف اضافه کنید."
+            add-label="افزودن"
             :branches="grandchildViews"
             @add="addGrandchildBranch"
             @remove="form.class1.grandchildBranches = form.class1.grandchildBranches.filter((b) => b.id !== $event)"
@@ -822,7 +850,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         >
           <div class="space-y-0.5">
             <p class="text-sm font-bold text-primary">خواهر و برادر یا پدربزرگ و مادربزرگ</p>
-            <p class="text-xs text-muted-foreground">طبقه دوم — شامل فرزندان خواهر و برادر فوت‌شده در نبود خودشان</p>
+            <p class="text-xs text-muted-foreground">اگر خواهر و برادر فوت شده باشند، فرزندانشان هم شامل می‌شوند</p>
           </div>
           <span
             class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
@@ -841,7 +869,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
         >
           <div class="space-y-0.5">
             <p class="text-sm font-bold text-primary">عمو، عمه، دایی یا خاله</p>
-            <p class="text-xs text-muted-foreground">طبقه سوم — شامل فرزندانشان در نبود تمام عمو، عمه، دایی و خاله‌ها</p>
+            <p class="text-xs text-muted-foreground">اگر هیچ‌کدام زنده نباشند، فرزندانشان شامل می‌شوند</p>
           </div>
           <span
             class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
@@ -859,8 +887,8 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           @click="form.activeClass = 'spouse_only'"
         >
           <div class="space-y-0.5">
-            <p class="text-sm font-bold text-primary">هیچ‌کدام — فقط همسر دائم زنده است</p>
-            <p class="text-xs text-muted-foreground">محاسبه بر اساس ماده ۹۴۹ قانون مدنی (نبود هرگونه وارث نسبی)</p>
+            <p class="text-sm font-bold text-primary">هیچ‌کدام — فقط همسر زنده است</p>
+            <p class="text-xs text-muted-foreground">وقتی متوفی هیچ خویشاوند نسبی زنده‌ای ندارد</p>
           </div>
           <span
             class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
@@ -878,11 +906,10 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <input v-model="form.class2.hasGrandparents" type="checkbox" class="h-4 w-4 accent-primary">
           </label>
           <div v-if="form.class2.hasGrandparents" class="divide-y divide-border/70 pt-2">
-            <p class="pb-2 text-xs text-muted-foreground">فقط نزدیک‌ترین نسل زنده اجداد (ماده ۸۹۰)</p>
-            <ToolsInheritanceStepper label="جد پدری" :model-value="form.class2.paternalGrandfathers" :max="10" @update:model-value="form.class2.paternalGrandfathers = $event" />
-            <ToolsInheritanceStepper label="جده پدری" :model-value="form.class2.paternalGrandmothers" :max="10" @update:model-value="form.class2.paternalGrandmothers = $event" />
-            <ToolsInheritanceStepper label="جد مادری" :model-value="form.class2.maternalGrandfathers" :max="10" @update:model-value="form.class2.maternalGrandfathers = $event" />
-            <ToolsInheritanceStepper label="جده مادری" :model-value="form.class2.maternalGrandmothers" :max="10" @update:model-value="form.class2.maternalGrandmothers = $event" />
+            <ToolsInheritanceStepper label="پدربزرگ پدری" :model-value="form.class2.paternalGrandfathers" :max="10" @update:model-value="form.class2.paternalGrandfathers = $event" />
+            <ToolsInheritanceStepper label="مادربزرگ پدری" :model-value="form.class2.paternalGrandmothers" :max="10" @update:model-value="form.class2.paternalGrandmothers = $event" />
+            <ToolsInheritanceStepper label="پدربزرگ مادری" :model-value="form.class2.maternalGrandfathers" :max="10" @update:model-value="form.class2.maternalGrandfathers = $event" />
+            <ToolsInheritanceStepper label="مادربزرگ مادری" :model-value="form.class2.maternalGrandmothers" :max="10" @update:model-value="form.class2.maternalGrandmothers = $event" />
           </div>
         </div>
 
@@ -1134,62 +1161,87 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             </button>
           </div>
 
-          <div v-if="form.estate.enabled" class="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
-            <label class="space-y-1.5">
-              <span class="block text-xs font-bold text-foreground">اموال منقول (پول، خودرو، طلا...)</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                dir="ltr"
-                :value="formatAmountInput(form.estate.movableToman)"
-                placeholder="به تومان"
-                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                @input="updateEstateField('movableToman', ($event.target as HTMLInputElement).value)"
-              >
-            </label>
+          <div v-if="form.estate.enabled" class="space-y-4 pt-3">
+            <p
+              v-if="form.deceasedGender === 'male' && form.spouseCount > 0"
+              class="text-xs leading-6 text-muted-foreground"
+            >
+              چرا این دو جدا پرسیده می‌شوند؟ چون در قانون، همسر زن (زوجه) سهم خود را از اصل پول و وسایل (منقول) و از قیمت ملک و زمین (غیرمنقول) می‌برد.
+            </p>
 
-            <label class="space-y-1.5">
-              <span class="block text-xs font-bold text-foreground">اموال غیرمنقول (ملک و زمین)</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                dir="ltr"
-                :value="formatAmountInput(form.estate.immovableToman)"
-                placeholder="به تومان"
-                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                @input="updateEstateField('immovableToman', ($event.target as HTMLInputElement).value)"
-              >
-            </label>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="space-y-1">
+                <span class="block text-xs font-bold text-foreground">اموال منقول (قابل جابه‌جایی)</span>
+                <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل خانه</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  :value="formatAmountInput(form.estate.movableToman)"
+                  placeholder="مبلغ به تومان"
+                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                  @input="updateEstateField('movableToman', ($event.target as HTMLInputElement).value)"
+                >
+              </label>
 
-            <label class="space-y-1.5">
-              <span class="block text-xs font-bold text-foreground">بدهی‌ها، مهریه حال و کفن‌ودفن</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                dir="ltr"
-                :value="formatAmountInput(form.estate.debtsToman)"
-                placeholder="به تومان"
-                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                @input="updateEstateField('debtsToman', ($event.target as HTMLInputElement).value)"
-              >
-            </label>
+              <label class="space-y-1">
+                <span class="block text-xs font-bold text-foreground">اموال غیرمنقول (ملک و زمین)</span>
+                <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  :value="formatAmountInput(form.estate.immovableToman)"
+                  placeholder="مبلغ به تومان"
+                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                  @input="updateEstateField('immovableToman', ($event.target as HTMLInputElement).value)"
+                >
+              </label>
 
-            <label class="space-y-1.5">
-              <span class="block text-xs font-bold text-foreground">مبلغ وصیت (تا ۱/۳ بدون اجازه ورثه)</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                dir="ltr"
-                :value="formatAmountInput(form.estate.willToman)"
-                placeholder="به تومان"
-                class="h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
-                @input="updateEstateField('willToman', ($event.target as HTMLInputElement).value)"
-              >
-            </label>
+              <label class="space-y-1">
+                <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
+                <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه همسر و هزینه کفن‌ودفن</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  :value="formatAmountInput(form.estate.debtsToman)"
+                  placeholder="مبلغ به تومان"
+                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                  @input="updateEstateField('debtsToman', ($event.target as HTMLInputElement).value)"
+                >
+              </label>
 
-            <label class="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground sm:col-span-2">
-              <input v-model="form.estate.willApprovedByHeirs" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>وصیت مازاد بر یک‌سوم توسط تمام وراث تایید (تنفیذ) شده است.</span>
+              <label class="space-y-1">
+                <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
+                <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را برای کسی وصیت کرده است</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  :value="formatAmountInput(form.estate.willToman)"
+                  placeholder="مبلغ به تومان"
+                  class="mt-1 h-11 w-full rounded-xl border border-input-border bg-input-bg px-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                  @input="updateEstateField('willToman', ($event.target as HTMLInputElement).value)"
+                >
+              </label>
+            </div>
+
+            <label
+              v-if="isWillOverThird"
+              class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning-border/80 bg-warning-surface/65 p-3 text-xs leading-6 text-foreground"
+            >
+              <input
+                v-model="form.estate.willApprovedByHeirs"
+                type="checkbox"
+                class="mt-1 h-4 w-4 shrink-0 accent-primary"
+              >
+              <span>
+                <strong>آیا همه وراث با این مبلغ وصیت موافق‌اند؟</strong>
+                <span class="block text-[11px] text-muted-foreground">
+                  مبلغ واردشده بیشتر از یک‌سوم اموال است؛ اگر وراث موافق نباشند، طبق قانون فقط تا یک‌سوم حساب می‌شود.
+                </span>
+              </span>
             </label>
           </div>
         </div>
@@ -1201,7 +1253,7 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             class="flex w-full items-center justify-between gap-2 text-right text-sm font-bold text-primary"
             @click="showSpecialFlags = !showSpecialFlags"
           >
-            <span>شرایط خاص پرونده (اختلاف، جنین یا وارث غایب)</span>
+            <span>شرایط خاص پرونده (اختیاری)</span>
             <ChevronDown
               aria-hidden="true"
               class="h-4 w-4 text-muted-foreground transition-transform"
@@ -1212,21 +1264,21 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           <div v-show="showSpecialFlags" class="mt-4 space-y-2.5">
             <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
               <input v-model="form.flags.hasDispute" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>بین وراث اختلاف وجود دارد یا یکی از وراث برای فروش یا تقسیم همکاری نمی‌کند.</span>
+              <span>بین وراث اختلاف هست یا کسی برای فروش و تقسیم همکاری نمی‌کند.</span>
             </label>
 
             <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
               <input v-model="form.flags.hasPregnancy" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>در زمان فوت، وارث جنین (حمل) وجود داشته است.</span>
+              <span>در زمان فوت، خانم باردار (فرزندِ به‌دنیا‌نیامده) وجود داشته است.</span>
             </label>
 
             <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
               <input v-model="form.flags.hasAbsentHeir" type="checkbox" class="h-4 w-4 accent-primary">
-              <span>یکی از وراث غایب مفقودالاثر است.</span>
+              <span>یکی از وراث ناپدید است و از زنده یا مرده بودنش خبری نیست.</span>
             </label>
 
-            <p class="pt-2 text-[11px] leading-6 text-muted-foreground">
-              موارد خاص نیازمند بررسی اختصاصی وکیل: قتل عمد مورث، اختلاف دین، طلاق یا عقد در مرض موت، فوت هم‌زمان، نکاح منقطع، حبوه، لعان و اجداد غیرهم‌درجه.
+            <p class="pt-1 text-[11px] leading-6 text-muted-foreground">
+              در موارد خاص مثل اختلاف دین، قتل یا طلاق در زمان بیماری، محاسبه نهایی نیاز به بررسی وکیل دارد.
             </p>
           </div>
         </div>
