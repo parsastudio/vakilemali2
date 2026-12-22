@@ -73,10 +73,12 @@ export function clearAdminAuthCookie(event: H3Event): void {
   clearAdminHintCookie(event);
 }
 
-export async function getAdminSession(event: H3Event): Promise<SessionDto> {
+export async function getAdminSessionWithExpiry(
+  event: H3Event,
+): Promise<{ session: SessionDto; remainingMaxAge: number | null }> {
   const token = getCookie(event, AUTH_COOKIE_NAME);
   if (!token) {
-    return toSessionDto(false);
+    return { session: toSessionDto(false), remainingMaxAge: null };
   }
 
   let secret: Uint8Array;
@@ -84,18 +86,28 @@ export async function getAdminSession(event: H3Event): Promise<SessionDto> {
     secret = getAuthSecretBytes(event);
   } catch (error) {
     logServerError('auth.secret_misconfigured', error);
-    return toSessionDto(false);
+    return { session: toSessionDto(false), remainingMaxAge: null };
   }
 
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     if (payload.role === 'admin') {
-      return toSessionDto(true);
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      const remainingMaxAge =
+        typeof payload.exp === 'number' && payload.exp > nowSeconds
+          ? Math.max(1, payload.exp - nowSeconds)
+          : null;
+      return { session: toSessionDto(true), remainingMaxAge };
     }
-    return toSessionDto(false);
+    return { session: toSessionDto(false), remainingMaxAge: null };
   } catch {
-    return toSessionDto(false);
+    return { session: toSessionDto(false), remainingMaxAge: null };
   }
+}
+
+export async function getAdminSession(event: H3Event): Promise<SessionDto> {
+  const { session } = await getAdminSessionWithExpiry(event);
+  return session;
 }
 
 export async function requireAdmin(event: H3Event): Promise<void> {
