@@ -8,7 +8,7 @@ import {
 
 let clientInFlightSession: Promise<SessionDto> | null = null;
 
-function setAdminHintStorage(enabled: boolean): void {
+export function setAdminHintStorage(enabled: boolean): void {
   if (!import.meta.client) return;
   try {
     if (enabled) {

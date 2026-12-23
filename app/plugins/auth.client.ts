@@ -1,9 +1,17 @@
 import { ADMIN_HINT_COOKIE_NAME } from '~/domain/auth';
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const { isHydrated, fetchSession, markGuest } = useAuth();
+  const { isAuthenticated, isHydrated, fetchSession, markGuest } = useAuth();
 
   function syncClientAuth(): void {
+    if (isAuthenticated.value) {
+      setAdminHintStorage(true);
+      if (!hasAdminHintCookie()) {
+        void fetchSession(true);
+      }
+      return;
+    }
+
     if (hasAnyAdminHint()) {
       void fetchSession(true);
     } else if (!isHydrated.value) {
