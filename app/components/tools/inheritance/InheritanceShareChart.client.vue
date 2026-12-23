@@ -57,8 +57,9 @@ const option = computed<DonutOption>(() => ({
       const item = raw as { dataIndex?: number };
       const slice = props.slices[item.dataIndex ?? 0];
       if (!slice) return '';
+      const percentText = toPersianDigits(String(slice.value).replace('.', '٫'));
       const amountRow = slice.amountLabel ? `<br/>مبلغ: ${slice.amountLabel}` : '';
-      return `<div dir="rtl" style="text-align:right;line-height:1.8"><strong>${slice.label}</strong><br/>سهم: <span dir="ltr">${slice.shareLabel}</span> (${toPersianDigits(slice.value)}٪)${amountRow}</div>`;
+      return `<div dir="rtl" style="text-align:right;line-height:1.8"><strong>${slice.label}</strong><br/>سهم: <span dir="ltr">${slice.shareLabel}</span> · ${percentText}٪${amountRow}</div>`;
     },
   },
   series: [
@@ -72,7 +73,7 @@ const option = computed<DonutOption>(() => ({
       labelLine: { show: false },
       emphasis: {
         scale: true,
-        scaleSize: 4,
+        scaleSize: 3,
       },
       data: props.slices.map((slice) => ({
         name: slice.label,

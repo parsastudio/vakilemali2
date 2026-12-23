@@ -4,7 +4,6 @@ import {
   ChevronDown,
   FileText,
   Info,
-  Pencil,
   Printer,
   RotateCcw,
 } from 'lucide-vue-next';
@@ -132,13 +131,13 @@ function getPrimaryAmount(row: InheritanceResultRow): ReadableToman {
 function getSecondaryMetaLine(row: InheritanceResultRow): string {
   if (row.totalAmountToman) {
     if (row.count > 1) {
-      return `سهم هر نفر (${formatSerializedFractionFa(row.perPersonShare)}) · جمع کل: ${formatReadableTomanFa(row.totalAmountToman).display}`;
+      return `نسبت ${formatSerializedFractionFa(row.perPersonShare)} · جمع کل گروه: ${formatReadableTomanFa(row.totalAmountToman).display}`;
     }
-    return `سهم قانونی: ${formatSerializedFractionFa(row.totalShare)} (${formatPercentFa(row.percent)})`;
+    return `سهم قانونی: ${formatSerializedFractionFa(row.totalShare)} · ${formatPercentFa(row.percent)}`;
   }
 
   if (row.count > 1) {
-    return `${formatPercentFa(row.perPersonPercent)} هر نفر · جمع ${toPersianDigits(row.count)} نفر: ${formatSerializedFractionFa(row.totalShare)}`;
+    return `${formatPercentFa(row.perPersonPercent)} برای هر نفر · جمع ${toPersianDigits(row.count)} نفر: ${formatSerializedFractionFa(row.totalShare)}`;
   }
   return `${formatPercentFa(row.percent)} از کل اموال`;
 }
@@ -235,7 +234,7 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
     </div>
 
     <div class="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end print:pb-3">
-      <div class="space-y-1">
+      <div class="space-y-1.5">
         <h2 class="text-xl font-bold text-primary sm:text-2xl print:text-lg">
           سهم هر یک از وراث
         </h2>
@@ -244,51 +243,54 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
         </p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary print:hidden"
-        @click="emit('editStep', 'heirs')"
-      >
-        <Pencil aria-hidden="true" class="h-3.5 w-3.5 text-accent" />
-        <span>ویرایش</span>
-      </button>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground print:hidden">
-      <span class="font-medium">تغییر سریع:</span>
-      <button
-        type="button"
-        class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
-        @click="emit('editStep', 'deceased')"
-      >
-        متوفی و همسر
-      </button>
-      <span class="text-border">•</span>
-      <button
-        type="button"
-        class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
-        @click="emit('editStep', 'heirs')"
-      >
-        وراث
-      </button>
-      <span class="text-border">•</span>
-      <button
-        type="button"
-        class="font-bold text-primary underline-offset-4 hover:text-accent-text hover:underline"
-        @click="emit('editStep', 'estate')"
-      >
-        مبلغ اموال
-      </button>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground print:hidden">
+        <span>ویرایش:</span>
+        <button
+          type="button"
+          class="font-bold text-primary underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+          @click="emit('editStep', 'deceased')"
+        >
+          متوفی و همسر
+        </button>
+        <span class="text-border">·</span>
+        <button
+          type="button"
+          class="font-bold text-primary underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+          @click="emit('editStep', 'heirs')"
+        >
+          وراث
+        </button>
+        <span class="text-border">·</span>
+        <button
+          type="button"
+          class="font-bold text-primary underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+          @click="emit('editStep', 'estate')"
+        >
+          مبلغ اموال
+        </button>
+      </div>
     </div>
 
     <div
       v-if="result.estateSummary && netEstateReadable"
-      class="print-avoid-break rounded-xl bg-surface-subtle/60 px-4 py-3.5 text-xs tabular-nums sm:px-5"
+      class="print-avoid-break rounded-l-xl border-r-3 border-r-accent bg-surface-subtle/65 px-5 py-4 text-xs tabular-nums"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <span class="font-medium text-muted-foreground">مبلغ قابل تقسیم بین وراث</span>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <span class="block text-xs font-bold text-primary">مبلغ قابل تقسیم بین وراث</span>
+          <p v-if="hasDeductions" class="text-[11px] leading-5 text-muted-foreground">
+            از {{ formatReadableTomanFa(result.estateSummary.grossToman).display }} کل اموال
+            <template v-if="BigInt(result.estateSummary.debtsToman) > 0n">
+              · کسر {{ formatReadableTomanFa(result.estateSummary.debtsToman).display }} بدهی و مهریه
+            </template>
+            <template v-if="BigInt(result.estateSummary.effectiveWillToman) > 0n">
+              · {{ formatReadableTomanFa(result.estateSummary.effectiveWillToman).display }} وصیت
+            </template>
+          </p>
+        </div>
+
         <div class="text-left">
-          <strong class="block text-base font-extrabold text-primary sm:text-lg">
+          <strong class="block text-lg font-extrabold leading-tight text-primary sm:text-xl">
             {{ netEstateReadable.display }}
           </strong>
           <span
@@ -299,16 +301,6 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
           </span>
         </div>
       </div>
-
-      <p v-if="hasDeductions" class="mt-1.5 text-[11px] leading-5 text-muted-foreground">
-        از {{ formatReadableTomanFa(result.estateSummary.grossToman).display }} کل اموال
-        <template v-if="BigInt(result.estateSummary.debtsToman) > 0n">
-          ، پس از کسر {{ formatReadableTomanFa(result.estateSummary.debtsToman).display }} بدهی و مهریه
-        </template>
-        <template v-if="BigInt(result.estateSummary.effectiveWillToman) > 0n">
-          و {{ formatReadableTomanFa(result.estateSummary.effectiveWillToman).display }} وصیت
-        </template>
-      </p>
     </div>
 
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 print:flex print:flex-row print:items-center print:gap-8">
@@ -332,21 +324,21 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
           <li
             v-for="{ row, colorVar, opacity } in decoratedRows"
             :key="row.key"
-            class="print-avoid-break py-4"
+            class="print-avoid-break -mx-2 rounded-lg px-2 py-4 transition-colors hover:bg-surface-subtle/40 print:mx-0 print:px-0 print:py-3.5"
           >
             <div class="flex items-start justify-between gap-4">
               <div class="flex min-w-0 flex-1 items-start gap-3">
                 <span
                   aria-hidden="true"
-                  class="mt-1.5 h-3 w-3 shrink-0 rounded-full"
+                  class="mt-2 h-2.5 w-2.5 shrink-0 rounded-full"
                   :style="{ backgroundColor: colorVar, opacity }"
                 />
 
                 <div class="min-w-0 space-y-0.5">
-                  <p class="text-sm font-bold text-primary sm:text-[15px]">
+                  <p class="text-sm font-bold leading-6 text-primary sm:text-[15px]">
                     {{ row.label }}
                   </p>
-                  <p v-if="getRowHint(row)" class="text-xs text-muted-foreground">
+                  <p v-if="getRowHint(row)" class="text-[11px] text-muted-foreground">
                     {{ getRowHint(row) }}
                   </p>
                   <p class="text-xs text-muted-foreground tabular-nums">
@@ -397,10 +389,10 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
               <button
                 type="button"
                 :aria-expanded="expandedKeys.includes(row.key)"
-                class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-primary print:hidden"
+                class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/85 transition-colors hover:text-primary print:hidden"
                 @click="toggleReason(row.key)"
               >
-                <span>چرا این سهم؟ (مستند قانونی)</span>
+                <span>چرا این سهم؟</span>
                 <ChevronDown
                   aria-hidden="true"
                   class="h-3.5 w-3.5 transition-transform"
@@ -479,7 +471,7 @@ const cleanSiteHost = computed(() => props.siteUrl.replace(/^https?:\/\//i, '').
       </template>
     </ToolsResultCallout>
 
-    <div class="hidden border-t border-border pt-3 text-[10px] leading-5 text-muted-foreground print:flex print:items-center print:justify-between print:gap-4">
+    <div class="hidden border-t border-border pt-4 text-[10px] leading-5 text-muted-foreground print:mt-8 print:flex print:items-center print:justify-between print:gap-4">
       <span>
         این برآورد جنبه راهنمایی اولیه دارد و جایگزین گواهی انحصار وراثت یا نظر کارشناسی رسمی نیست.
       </span>

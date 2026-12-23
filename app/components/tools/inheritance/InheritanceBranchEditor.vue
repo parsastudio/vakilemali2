@@ -75,15 +75,16 @@ const tierOptions = [
       </button>
     </div>
 
-    <div v-if="branches.length > 0" class="divide-y divide-border border-y border-border">
+    <div v-if="branches.length > 0" class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-subtle/35">
       <div
         v-for="(branch, idx) in branches"
         :key="branch.id"
-        class="space-y-3 py-4"
+        class="space-y-3 px-4 py-4"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold text-accent-text">
-            شاخه {{ toPersianDigits(idx + 1) }} — {{ branch.primaryBadge }}
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+            <span class="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>شاخه {{ toPersianDigits(idx + 1) }} — {{ branch.primaryBadge }}</span>
           </span>
 
           <button

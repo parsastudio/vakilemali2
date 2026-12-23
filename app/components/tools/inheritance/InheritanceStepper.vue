@@ -49,7 +49,10 @@ function increment(): void {
       </p>
     </div>
 
-    <div class="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface p-1">
+    <div
+      class="flex shrink-0 items-center gap-1.5 rounded-full border p-1 transition-colors"
+      :class="modelValue > 0 ? 'border-primary/35 bg-primary/4' : 'border-border bg-surface'"
+    >
       <button
         type="button"
         :disabled="modelValue <= min"
@@ -60,7 +63,10 @@ function increment(): void {
         <Minus class="h-3.5 w-3.5" />
       </button>
 
-      <span class="min-w-9 text-center text-sm font-bold tabular-nums text-primary">
+      <span
+        class="min-w-9 text-center text-sm tabular-nums transition-colors"
+        :class="modelValue > 0 ? 'font-extrabold text-primary' : 'font-medium text-muted-foreground'"
+      >
         {{ toPersianDigits(modelValue) }}<span v-if="unitLabel" class="mr-0.5 text-[10px] font-medium text-muted-foreground">{{ unitLabel }}</span>
       </span>
 
@@ -68,7 +74,12 @@ function increment(): void {
         type="button"
         :disabled="modelValue >= max"
         :aria-label="`افزایش ${label}`"
-        class="flex h-8 w-8 items-center justify-center rounded-full bg-surface-subtle text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-30"
+        class="flex h-8 w-8 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-30"
+        :class="
+          modelValue > 0
+            ? 'bg-primary text-primary-foreground hover:bg-primary-light'
+            : 'bg-surface-subtle text-primary hover:bg-primary hover:text-primary-foreground'
+        "
         @click="increment"
       >
         <Plus class="h-3.5 w-3.5" />

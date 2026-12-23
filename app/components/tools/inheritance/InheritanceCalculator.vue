@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  SlidersHorizontal,
 } from 'lucide-vue-next';
 import { toEnglishDigits, toPersianDigits } from '~/core/normalize';
 import { calculateInheritance } from '~/core/tools/inheritance';
@@ -208,19 +209,20 @@ const currentStepNumber = computed(() => {
   return 4;
 });
 
-const progressPercent = computed(() => {
-  if (step.value === 'deceased') return 25;
-  if (step.value === 'heirs' || step.value === 'other_relatives') return 55;
-  if (step.value === 'estate') return 82;
-  return 100;
-});
-
-const stepLabels = [
+const wizardSteps = [
   { key: 'deceased' as const, num: 1, label: 'متوفی و همسر' },
   { key: 'heirs' as const, num: 2, label: 'وراث زنده' },
   { key: 'estate' as const, num: 3, label: 'ارزش اموال' },
-  { key: 'report' as const, num: 4, label: 'گزارش نهایی' },
 ];
+
+const currentWizardStepLabel = computed(
+  () => wizardSteps.find((item) => item.num === currentStepNumber.value)?.label ?? '',
+);
+
+function handleStepClick(targetKey: 'deceased' | 'heirs' | 'estate', num: number): void {
+  if (num >= currentStepNumber.value) return;
+  handleEditStep(targetKey);
+}
 
 const hasDirectChildrenC1 = computed(
   () => form.class1.sons > 0 || form.class1.daughters > 0,
@@ -609,92 +611,112 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
 <template>
   <div ref="rootRef" class="mx-auto max-w-3xl scroll-mt-24 print:max-w-none">
     <nav
+      v-if="step !== 'report'"
       aria-label="مراحل محاسبه سهم‌الارث"
-      class="mb-8 print:hidden"
+      class="mb-8 border-b border-border pb-5 print:hidden"
     >
-      <div class="flex items-center justify-between gap-2 text-xs">
-        <span
-          v-for="item in stepLabels"
-          :key="item.key"
-          class="flex items-center gap-1.5 transition-colors"
-          :class="
-            currentStepNumber === item.num
-              ? 'font-bold text-primary'
-              : currentStepNumber > item.num
-                ? 'font-medium text-accent-text'
-                : 'text-muted-foreground'
-          "
-        >
-          <span
-            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums transition-colors"
+      <div class="flex items-center">
+        <template v-for="(item, idx) in wizardSteps" :key="item.key">
+          <button
+            type="button"
+            :disabled="item.num >= currentStepNumber"
+            class="group flex shrink-0 items-center gap-2 rounded-lg text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
             :class="
               currentStepNumber === item.num
-                ? 'bg-primary text-primary-foreground'
+                ? 'font-bold text-primary'
                 : currentStepNumber > item.num
-                  ? 'bg-accent/15 text-accent-text'
-                  : 'bg-surface-subtle text-muted-foreground'
+                  ? 'font-medium text-accent-text hover:text-primary'
+                  : 'text-muted-foreground'
             "
+            @click="handleStepClick(item.key, item.num)"
           >
-            <Check v-if="currentStepNumber > item.num" aria-hidden="true" class="h-3.5 w-3.5" />
-            <template v-else>{{ toPersianDigits(item.num) }}</template>
-          </span>
-          <span class="hidden sm:inline">{{ item.label }}</span>
-        </span>
+            <span
+              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums transition-colors"
+              :class="
+                currentStepNumber === item.num
+                  ? 'bg-primary text-primary-foreground'
+                  : currentStepNumber > item.num
+                    ? 'bg-accent/15 text-accent-text group-hover:bg-accent/25'
+                    : 'bg-surface-subtle text-muted-foreground'
+              "
+            >
+              <Check v-if="currentStepNumber > item.num" aria-hidden="true" class="h-3.5 w-3.5" />
+              <template v-else>{{ toPersianDigits(item.num) }}</template>
+            </span>
+            <span class="hidden sm:inline">{{ item.label }}</span>
+          </button>
+
+          <div
+            v-if="idx < wizardSteps.length - 1"
+            aria-hidden="true"
+            class="mx-3 h-px flex-1 transition-colors duration-300"
+            :class="currentStepNumber > item.num ? 'bg-accent' : 'bg-border'"
+          />
+        </template>
       </div>
 
-      <div class="mt-3 h-1 w-full overflow-hidden rounded-full bg-surface-subtle">
-        <div
-          class="h-full rounded-full bg-accent transition-all duration-300"
-          :style="{ width: `${progressPercent}%` }"
-        />
-      </div>
+      <p class="mt-2.5 text-[11px] font-bold text-accent-text sm:hidden">
+        گام {{ toPersianDigits(currentStepNumber) }} از ۳: {{ currentWizardStepLabel }}
+      </p>
     </nav>
 
-    <div v-if="step === 'deceased'" class="flex min-h-[450px] flex-col gap-8 sm:min-h-[470px]">
+    <div v-if="step === 'deceased'" class="flex min-h-[450px] flex-col gap-7 sm:min-h-[470px]">
       <div class="space-y-1.5">
-        <p class="text-xs font-bold text-accent-text">گام ۱ از ۳</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
           مشخصات متوفی و همسر دائم
         </h2>
         <p class="text-sm text-muted-foreground">
-          پاسخ‌ها را انتخاب کنید تا سهم قانونی هر وارث دقیق و مستند محاسبه شود.
+          پاسخ‌ها را انتخاب کنید تا سهم قانونی هر وارث دقیق و شفاف محاسبه شود.
         </p>
       </div>
 
       <div class="flex-1 divide-y divide-border">
-        <div class="space-y-3 pb-7">
+        <div class="space-y-3 pb-6">
           <p class="text-sm font-bold text-foreground">جنسیت متوفی چه بوده است؟</p>
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
               :aria-pressed="form.deceasedGender === 'male'"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              class="flex h-14 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-5 sm:text-base"
               :class="
                 form.deceasedGender === 'male'
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="setDeceasedGender('male')"
             >
-              مرد
+              <span>مرد</span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="form.deceasedGender === 'male' ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="form.deceasedGender === 'male'" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
+
             <button
               type="button"
               :aria-pressed="form.deceasedGender === 'female'"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base"
+              class="flex h-14 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-5 sm:text-base"
               :class="
                 form.deceasedGender === 'female'
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="setDeceasedGender('female')"
             >
-              زن
+              <span>زن</span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="form.deceasedGender === 'female' ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="form.deceasedGender === 'female'" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
           </div>
         </div>
 
-        <div class="space-y-3 pt-7">
+        <div class="space-y-3 pt-6">
           <p class="text-sm font-bold text-foreground">
             {{ form.deceasedGender === 'male' ? 'آیا متوفی همسر دائم (زوجه) زنده دارد؟' : 'آیا متوفی شوهر دائم زنده دارد؟' }}
           </p>
@@ -702,28 +724,41 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <button
               type="button"
               :aria-pressed="form.spouseCount > 0"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-14 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-5"
               :class="
                 form.spouseCount > 0
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="setSpouseAlive(true)"
             >
-              بله، زنده است
+              <span>بله، زنده است</span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="form.spouseCount > 0 ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="form.spouseCount > 0" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
+
             <button
               type="button"
               :aria-pressed="form.spouseCount === 0"
-              class="flex h-14 items-center justify-center rounded-xl border text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex h-14 items-center justify-between rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-5"
               :class="
                 form.spouseCount === 0
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="setSpouseAlive(false)"
             >
-              ندارد / فوت شده
+              <span>ندارد / فوت شده</span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="form.spouseCount === 0 ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="form.spouseCount === 0" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
           </div>
 
@@ -744,32 +779,32 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
               />
             </div>
           </div>
+
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2 text-[11px] text-muted-foreground">
+            <span>مشاهده مثال آماده:</span>
+            <button
+              type="button"
+              class="font-bold text-primary/80 underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+              @click="applyPreset('male_family')"
+            >
+              همسر + پسر و دختر
+            </button>
+            <span class="text-border">·</span>
+            <button
+              type="button"
+              class="font-bold text-primary/80 underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+              @click="applyPreset('female_parents')"
+            >
+              شوهر + پدر و مادر
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="mt-auto flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
-          <span>مثال سریع:</span>
-          <button
-            type="button"
-            class="font-bold text-primary/80 underline-offset-4 hover:text-accent-text hover:underline"
-            @click="applyPreset('male_family')"
-          >
-            همسر + پسر و دختر
-          </button>
-          <span class="text-border">•</span>
-          <button
-            type="button"
-            class="font-bold text-primary/80 underline-offset-4 hover:text-accent-text hover:underline"
-            @click="applyPreset('female_parents')"
-          >
-            شوهر + پدر و مادر
-          </button>
-        </div>
-
+      <div class="mt-auto flex items-center justify-end border-t border-border pt-6">
         <button
           type="button"
-          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-8 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:w-auto"
           @click="goToStep('heirs')"
         >
           <span>ادامه</span>
@@ -780,7 +815,6 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
 
     <div v-else-if="step === 'heirs'" class="flex min-h-[450px] flex-col gap-6 sm:min-h-[470px]">
       <div class="space-y-1.5">
-        <p class="text-xs font-bold text-accent-text">گام ۲ از ۳</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
           پدر، مادر و فرزندان زنده متوفی
         </h2>
@@ -906,16 +940,17 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           </div>
         </div>
 
-        <div class="mt-5 rounded-xl bg-surface-subtle/65 px-4 py-3 text-xs leading-6">
-          <button
-            type="button"
-            class="inline-flex flex-wrap items-center gap-1.5 font-bold text-primary transition-colors hover:text-accent-text"
-            @click="enterOtherRelatives"
-          >
-            <span>هیچ‌کدام از پدر، مادر، فرزندان یا نوه‌ها زنده نیستند — بررسی سایر اقوام (خواهر و برادر، اجداد، عمو و دایی)</span>
-            <ChevronLeft aria-hidden="true" class="h-4 w-4 shrink-0" />
-          </button>
-        </div>
+        <button
+          type="button"
+          class="mt-5 flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface-subtle/50 px-4 py-3 text-right transition-colors hover:border-primary/40 hover:bg-surface-subtle"
+          @click="enterOtherRelatives"
+        >
+          <span class="min-w-0">
+            <span class="block text-xs font-bold text-primary">هیچ‌کدام زنده نیستند؟</span>
+            <span class="block text-[11px] text-muted-foreground">بررسی خواهر و برادر، پدربزرگ و مادربزرگ، عمو و دایی</span>
+          </span>
+          <ChevronLeft aria-hidden="true" class="h-4 w-4 shrink-0 text-accent" />
+        </button>
 
         <div class="mt-3 min-h-[1.5rem] text-xs leading-6">
           <p v-if="!hasAnyClass1Heir && form.spouseCount > 0" class="text-muted-foreground">
@@ -959,7 +994,6 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
           <ArrowRight aria-hidden="true" class="h-3.5 w-3.5" />
           <span>بازگشت به پدر، مادر، فرزندان و نوه‌ها</span>
         </button>
-        <p class="text-xs font-bold text-accent-text">گام ۲ از ۳ — سایر اقوام</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
           کدام گروه از نزدیکان متوفی در قید حیات هستند؟
         </h2>
@@ -1248,44 +1282,71 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
 
     <div v-else-if="step === 'estate'" class="flex min-h-[450px] flex-col gap-6 sm:min-h-[470px]">
       <div class="space-y-1.5">
-        <p class="text-xs font-bold text-accent-text">گام ۳ از ۳ (اختیاری)</p>
         <h2 class="text-xl font-bold text-primary sm:text-2xl">
           محاسبه مبلغ تومانی و شرایط خاص
         </h2>
         <p class="text-sm text-muted-foreground">
-          اگر فقط سهم کسری و درصد را می‌خواهید، مستقیماً گزارش نهایی را ببینید.
+          این گام اختیاری است؛ اگر فقط نسبت قانونی را می‌خواهید، مستقیماً گزارش را ببینید.
         </p>
       </div>
 
       <div class="flex-1 divide-y divide-border border-y border-border">
         <div class="space-y-4 py-5">
-          <p class="text-sm font-bold text-foreground">آیا می‌خواهید مبلغ تومانی هر وارث هم حساب شود؟</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               :aria-pressed="!form.estate.enabled"
-              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 !form.estate.enabled
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="form.estate.enabled = false"
             >
-              خیر، فقط سهم کسری و درصد
+              <span class="space-y-0.5">
+                <span class="block text-sm font-bold">فقط نسبت قانونی</span>
+                <span
+                  class="block text-[11px]"
+                  :class="!form.estate.enabled ? 'text-primary-foreground/75' : 'text-muted-foreground'"
+                >
+                  کسر و درصد سهم هر وارث
+                </span>
+              </span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="!form.estate.enabled ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="!form.estate.enabled" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
+
             <button
               type="button"
               :aria-pressed="form.estate.enabled"
-              class="flex h-13 items-center justify-center rounded-xl border px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               :class="
                 form.estate.enabled
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-surface text-foreground hover:border-primary/40'
+                  : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-surface-subtle/50'
               "
               @click="form.estate.enabled = true"
             >
-              بله، وارد کردن ارزش اموال
+              <span class="space-y-0.5">
+                <span class="block text-sm font-bold">همراه با مبلغ تومانی</span>
+                <span
+                  class="block text-[11px]"
+                  :class="form.estate.enabled ? 'text-primary-foreground/75' : 'text-muted-foreground'"
+                >
+                  برآورد مبلغ دقیق سهم هر نفر
+                </span>
+              </span>
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors"
+                :class="form.estate.enabled ? 'border-accent bg-accent text-accent-foreground' : 'border-input-border'"
+              >
+                <Check v-if="form.estate.enabled" aria-hidden="true" class="h-3 w-3" />
+              </span>
             </button>
           </div>
 
@@ -1297,24 +1358,24 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
             <div class="overflow-hidden px-0.5">
               <div class="space-y-5 pt-3 pb-1">
                 <p class="text-xs text-muted-foreground">
-                  مبلغ‌ها را به <strong class="text-primary">میلیون تومان</strong> وارد کنید (مثلاً برای ۲٫۵ میلیارد تومان بنویسید <span dir="ltr" class="font-bold text-foreground">2500</span>).
+                  مبلغ‌ها را به <strong class="text-primary">میلیون تومان</strong> بنویسید — مثلاً برای ۲٫۵ میلیارد تومان: <span dir="ltr" class="font-bold text-foreground">2500</span>
                 </p>
 
                 <div v-if="!isSplitActive" class="space-y-1">
                   <label class="block space-y-1">
                     <span class="block text-xs font-bold text-foreground">ارزش کل اموال متوفی</span>
                     <span class="block text-[11px] text-muted-foreground">جمع تقریبی پول نقد، خودرو، طلا، خانه و زمین</span>
-                    <div class="relative mt-1">
+                    <div class="mt-1 flex h-12 items-stretch overflow-hidden rounded-xl border border-input-border bg-input-bg transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                       <input
                         type="text"
                         inputmode="numeric"
                         dir="ltr"
                         :value="formatAmountInput(rawMoney.total)"
-                        placeholder="مثلاً 2500"
-                        class="h-12 w-full rounded-xl border border-input-border bg-input-bg pr-28 pl-3.5 text-left text-base font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                        placeholder="2500"
+                        class="min-w-0 flex-1 bg-transparent px-4 text-right text-base font-bold tabular-nums text-foreground outline-none placeholder:text-input-placeholder"
                         @input="updateMoneyField('total', ($event.target as HTMLInputElement).value)"
                       >
-                      <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                      <span class="flex shrink-0 items-center border-r border-border bg-surface-subtle/75 px-3.5 text-xs font-medium text-muted-foreground">
                         میلیون تومان
                       </span>
                     </div>
@@ -1349,18 +1410,18 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
                     <label class="block space-y-1">
                       <span class="block text-xs font-bold text-foreground">اموال قابل جابه‌جایی (منقول)</span>
                       <span class="block text-[11px] text-muted-foreground">پول نقد، حساب بانکی، خودرو، طلا و وسایل</span>
-                      <div class="relative mt-1">
+                      <div class="mt-1 flex h-11 items-stretch overflow-hidden rounded-xl border border-input-border bg-input-bg transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                         <input
                           type="text"
                           inputmode="numeric"
                           dir="ltr"
                           :value="formatAmountInput(rawMoney.movable)"
-                          placeholder="مثلاً 500"
-                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                          placeholder="500"
+                          class="min-w-0 flex-1 bg-transparent px-3.5 text-right text-sm font-bold tabular-nums text-foreground outline-none placeholder:text-input-placeholder"
                           @input="updateMoneyField('movable', ($event.target as HTMLInputElement).value)"
                         >
-                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                          میلیون تومان
+                        <span class="flex shrink-0 items-center border-r border-border bg-surface-subtle/75 px-3 text-[11px] font-medium text-muted-foreground">
+                          میلیون
                         </span>
                       </div>
                     </label>
@@ -1392,18 +1453,18 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
                     <label class="block space-y-1">
                       <span class="block text-xs font-bold text-foreground">ملک و زمین (غیرمنقول)</span>
                       <span class="block text-[11px] text-muted-foreground">خانه، آپارتمان، مغازه، زمین و باغ</span>
-                      <div class="relative mt-1">
+                      <div class="mt-1 flex h-11 items-stretch overflow-hidden rounded-xl border border-input-border bg-input-bg transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                         <input
                           type="text"
                           inputmode="numeric"
                           dir="ltr"
                           :value="formatAmountInput(rawMoney.immovable)"
-                          placeholder="مثلاً 2000"
-                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm font-bold tabular-nums text-foreground outline-none focus:border-primary"
+                          placeholder="2000"
+                          class="min-w-0 flex-1 bg-transparent px-3.5 text-right text-sm font-bold tabular-nums text-foreground outline-none placeholder:text-input-placeholder"
                           @input="updateMoneyField('immovable', ($event.target as HTMLInputElement).value)"
                         >
-                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                          میلیون تومان
+                        <span class="flex shrink-0 items-center border-r border-border bg-surface-subtle/75 px-3 text-[11px] font-medium text-muted-foreground">
+                          میلیون
                         </span>
                       </div>
                     </label>
@@ -1435,14 +1496,17 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
                 <button
                   v-if="hasWifeSelected"
                   type="button"
-                  class="text-xs font-bold text-accent-text underline-offset-4 hover:underline"
+                  class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-subtle/50 px-3 py-2 text-xs font-bold text-primary transition-colors hover:border-primary/40 hover:bg-surface-subtle"
                   @click="toggleSplitEstate"
                 >
-                  {{
-                    isSplitActive
-                      ? 'برگشت به وارد کردن یک عدد کلی'
-                      : 'تفکیک پول و وسایل از ملک و زمین برای سهم همسر زن (اختیاری)'
-                  }}
+                  <SlidersHorizontal aria-hidden="true" class="h-3.5 w-3.5 text-accent" />
+                  <span>
+                    {{
+                      isSplitActive
+                        ? 'برگشت به یک مبلغ کلی'
+                        : 'تفکیک پول و وسایل از ملک و زمین برای سهم همسر زن (اختیاری)'
+                    }}
+                  </span>
                 </button>
 
                 <div class="grid grid-cols-1 gap-4 border-t border-border/70 pt-4 sm:grid-cols-2">
@@ -1450,18 +1514,18 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
                     <label class="block space-y-1">
                       <span class="block text-xs font-bold text-foreground">بدهی‌ها و مهریه (اختیاری)</span>
                       <span class="block text-[11px] text-muted-foreground">وام، بدهی متوفی، مهریه و کفن‌ودفن</span>
-                      <div class="relative mt-1">
+                      <div class="mt-1 flex h-11 items-stretch overflow-hidden rounded-xl border border-input-border bg-input-bg transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                         <input
                           type="text"
                           inputmode="numeric"
                           dir="ltr"
                           :value="formatAmountInput(rawMoney.debts)"
-                          placeholder="مثلاً 200"
-                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                          placeholder="200"
+                          class="min-w-0 flex-1 bg-transparent px-3.5 text-right text-sm tabular-nums text-foreground outline-none placeholder:text-input-placeholder"
                           @input="updateMoneyField('debts', ($event.target as HTMLInputElement).value)"
                         >
-                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                          میلیون تومان
+                        <span class="flex shrink-0 items-center border-r border-border bg-surface-subtle/75 px-3 text-[11px] font-medium text-muted-foreground">
+                          میلیون
                         </span>
                       </div>
                     </label>
@@ -1493,18 +1557,18 @@ function handleEditStep(target: 'deceased' | 'heirs' | 'estate'): void {
                     <label class="block space-y-1">
                       <span class="block text-xs font-bold text-foreground">وصیت‌نامه (اختیاری)</span>
                       <span class="block text-[11px] text-muted-foreground">اگر متوفی مبلغی را وصیت کرده است</span>
-                      <div class="relative mt-1">
+                      <div class="mt-1 flex h-11 items-stretch overflow-hidden rounded-xl border border-input-border bg-input-bg transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                         <input
                           type="text"
                           inputmode="numeric"
                           dir="ltr"
                           :value="formatAmountInput(rawMoney.will)"
-                          placeholder="مثلاً 100"
-                          class="h-11 w-full rounded-xl border border-input-border bg-input-bg pr-24 pl-3.5 text-left text-sm tabular-nums text-foreground outline-none focus:border-primary"
+                          placeholder="100"
+                          class="min-w-0 flex-1 bg-transparent px-3.5 text-right text-sm tabular-nums text-foreground outline-none placeholder:text-input-placeholder"
                           @input="updateMoneyField('will', ($event.target as HTMLInputElement).value)"
                         >
-                        <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
-                          میلیون تومان
+                        <span class="flex shrink-0 items-center border-r border-border bg-surface-subtle/75 px-3 text-[11px] font-medium text-muted-foreground">
+                          میلیون
                         </span>
                       </div>
                     </label>
