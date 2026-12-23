@@ -1,20 +1,32 @@
 import { ADMIN_HINT_COOKIE_NAME } from '~/domain/auth';
 
-function hasAdminHintCookie(): boolean {
-  return document.cookie
-    .split(';')
-    .some((part) => part.trim() === `${ADMIN_HINT_COOKIE_NAME}=1`);
-}
-
-export default defineNuxtPlugin(async () => {
+export default defineNuxtPlugin((nuxtApp) => {
   const { isHydrated, fetchSession, markGuest } = useAuth();
-  if (isHydrated.value) {
-    return;
+
+  function syncClientAuth(): void {
+    if (hasAnyAdminHint()) {
+      void fetchSession(true);
+    } else if (!isHydrated.value) {
+      markGuest();
+    }
   }
 
-  if (hasAdminHintCookie()) {
-    await fetchSession(true);
-  } else {
-    markGuest();
-  }
+  onNuxtReady(() => {
+    syncClientAuth();
+  });
+
+  nuxtApp.hook('page:finish', () => {
+    if (!isHydrated.value && hasAnyAdminHint()) {
+      void fetchSession(true);
+    }
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== ADMIN_HINT_COOKIE_NAME) return;
+    if (event.newValue === '1') {
+      void fetchSession(true);
+    } else {
+      markGuest();
+    }
+  });
 });
